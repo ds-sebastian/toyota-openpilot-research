@@ -11,8 +11,9 @@ Plan and framing: [04](04_upstreaming.md). Details: [01](01_lta_what_limits_it.m
   −0.000786.
 - **Real-time check:** 50 Hz.
 - **Controller:** 1 °/frame rate cap.
-- **Engage gate:** steering does not start while the wheel is beyond the lateral-accel limit.
-- **Request consistency:** the limiter uses the request bits' `lat_active`.
+- **Engage gate:** steering does not start while the last angle sent (what the safety checks against) is beyond the
+  lateral-accel limit.
+- **Prerequisite, PR 1 (patch 0):** the limiter uses the request bits' `lat_active`, a separate upstream bug fix.
 
 ![limits](../img/lta_limits.png)
 
@@ -63,7 +64,7 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 | full opendbc suite | pass |
 | `test_models`, RAV4 2023 CI route | 7 / 7 |
 | openpilot `test_car_interfaces` (openpilot master, Sept 2026) with the patched opendbc, RAV4 2023 / RAV4 2022 / Corolla TSS2 | pass |
-| controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, both signs) | 0 blocked frames; without the gate 46 / 80 blocked |
+| controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, wheel returning at 5 / 50 / 100 °/s, offsets 0 / ±3°, both signs) | 0 blocked frames; fails 54 cases without the gate, 20 with a wheel-angle gate |
 | controller output replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
 | random trials 0-40 m/s with ±4.5° sensor offset (independent review) | 0 / 30,000 rejected |
 | real-time rate on logged timing | peak 14 frames per 250 ms against 16 |

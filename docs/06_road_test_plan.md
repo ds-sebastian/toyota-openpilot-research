@@ -9,9 +9,9 @@ Patch 1 now includes an engage gate and a controller test with the safety in the
 frame is blocked when engaging with the wheel past the cap, and steering starts once the wheel is inside it (03). On the road,
 check that engaging in a tight curve at speed starts steering once the wheel comes inside the limit, with no fault.
 
-## 1. Patch 1 + 2 on an LTA car (closes most of PR A and B)
+## 1. Patches 0 + 1 (and later 2) on an LTA car (closes most of PR 2 and PR 3)
 
-- **Build:** the fork the car runs, with `patches/01` and `02` applied to its opendbc.
+- **Build:** the fork the car runs, with `patches/00` and `01` applied to its opendbc (sunnypilot: `19` and `20`, see 11).
 - **Drive:**
   - normal mixed driving, at least 2 h with plenty of 5-15 m/s (turns, roundabouts, curvy roads);
   - engagements in curves;

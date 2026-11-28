@@ -7,16 +7,27 @@ Three opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/`
 
 **Sunnypilot ports** for the tester (11), on our sunnypilot opendbc `acc` branch; they also apply to sunnypilot's August
 2026 release:
-- `patches/20` (patch 1), `patches/21` (patch 2) and `patches/22` (patch 3);
+- `patches/19` (patch 0), `patches/20` (patch 1), `patches/21` (patch 2) and `patches/22` (patch 3);
 - sunnypilot's 1,139 Toyota safety tests (including its MADS lateral-only variants) and its full suite (10,266 tests) pass.
 
 | patch | changes | safety (panda) | evidence | |
 |---|---|---|---|---|
+| [00](../patches/00_opendbc_lta_request_cut_follows_wheel.patch) request-cut fix | while the request is cut by ≥ 500 driver torque, send the measured angle (limiter gets the request's `lat_active`) | unchanged | 6 episodes / 17 blocked frames in 15.3 h fixed; controller-with-safety test | ● |
 | [01](../patches/01_opendbc_lta_vehicle_model_limits.patch) vehicle-model limits | rate table → `apply_steer_angle_limits_vm` / `steer_angle_cmd_checks_vm` | changed | replay, EPS step rates, EPS-model simulation | ◐ |
 | [02](../patches/02_opendbc_lta_follow_wheel_on_override.patch) follow the wheel on override | command = measured angle while driver torque ≥ 150 | unchanged | replay; simulation shows a small snap-back gain and a small tracking cost | ○ |
 | [03](../patches/03_opendbc_lta_driver_blend_EXPERIMENT.patch) gradual yield | command blends toward the wheel from 40 to 150 driver torque | unchanged | none offline | ○ |
 
-Apply in an opendbc checkout: `git am patches/01_*.patch patches/02_*.patch`. Patch 3 goes on top of 02.
+Apply in an opendbc checkout: `git am patches/00_*.patch patches/01_*.patch` (then `02`, and `03` on top of 02, for the
+experiments).
+
+## Patch 0: the angle follows the wheel while the request is cut
+
+- **The bug (upstream).** Above `MAX_USER_TORQUE` (500) the controller clears the STEERING_LTA request bits, but its angle
+  limiter was given `CC.latActive` and kept rate-limiting toward the plan. Safety requires the measured angle while not
+  requesting, so it blocked those frames: 6 episodes (17 frames) in 15.3 engaged hours on the LTA car.
+- **The fix.** The limiter uses the same `lat_active` as the request bits (a one-word change).
+- **The test.** `TestToyotaLtaController.test_driver_override_request_cut` drives the controller with libsafety in the loop.
+  It fails on upstream and passes with the fix. The harness is reused by patch 1's engage test.
 
 ## Patch 1: vehicle-model lateral limits
 
@@ -32,12 +43,14 @@ Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint tab
 - **Controller:** `apply_steer_angle_limits_vm` with `CarControllerParams.ANGLE_LIMITS` =
   `AngleSteeringLimitsVM(94.9461, MAX_ANGLE_RATE=1.0)`, `STEER_STEP = 2` set for angle-control cars (STEERING_LTA is sent at
   50 Hz), and `VehicleModel(get_safety_CP())`, built only for angle control.
-  - **Engage gate:** LTA does not start steering while the torque-sensor angle is beyond the lateral-accel cap. Otherwise the
-    panda would block every frame until the wheel came back, since a command inside the cap is too large a jump and one
-    outside it is over the cap. Once steering, it stays active.
-  - **Request consistency:** the limiter uses the same `lat_active` as the request bits, which include the 500 driver-torque
-    cut-off. Upstream passes `CC.latActive`, so at ≥ 500 driver torque it sends a non-measured angle with the request off,
-    and the panda rejects that.
+  - **Engage gate:** LTA does not start steering while the last angle sent is beyond the lateral-accel cap. The panda checks
+    each command's step from the last one it accepted (`desired_angle_last`), which while inactive is the wheel angle.
+    - Without the gate: a command inside the cap is too large a jump from there, and one outside it is over the cap, so the
+      panda blocks every frame until the wheel comes back.
+    - Gating on the current wheel angle instead (the first version) still let a fast-returning wheel trip the step check.
+      The second review caught that at 50 °/s and 35 m/s.
+    - Once steering, it stays active.
+  - **50 Hz:** the angle block runs on `self.params.STEER_STEP` (2 for angle control).
   - **Kept from the original:** the comment on the EPS's internal ~1500 units/s torque-rate limit.
   - The 1 °/frame (50 °/s) cap covers the 95th percentile of desired angle rate at every speed (01).
   - It is the knee of the simulated sweep: about 80 % of the uncapped catch-up gain, at wheel rates the EPS was seen to reach
@@ -47,9 +60,12 @@ Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint tab
   - **Safety:** the Toyota angle tests get BYD's lateral-accel and jerk limit tests, with 50 Hz timers. They fail with a wrong
     steer ratio, slip factor, wheelbase or frequency, or with any of the rate, accel or real-time checks removed (checked by
     mutation in the adversarial review).
-  - **Controller with the safety in the loop** (`TestToyotaLtaController`, car tests): the wheel starts beyond the cap and
-    is brought back at 5 °/s, at 15, 25 and 35 m/s, both directions. Every frame must pass the compiled safety, no request
-    may be sent beyond the cap, and steering must start inside it. Without the gate, 46 of 80 frames are blocked.
+  - **Controller with the safety in the loop** (`TestToyotaLtaController`, car tests).
+    - Setup: the wheel starts beyond the cap and is brought back at 5, 50 and 100 °/s, at 15, 25 and 35 m/s, both
+      directions, with torque-sensor offsets of 0 and ±3°.
+    - Checks: every frame must pass the compiled safety, no request may be sent beyond the cap, and steering must start
+      inside it.
+    - It fails 54 cases without the gate, and 20 with a gate on the wheel angle.
   - **Platform guard:** `test_lta_platforms` (upstream) keeps RAV4 2023 the only angle platform, which `get_safety_CP`
     relies on.
 
@@ -89,7 +105,7 @@ Patch 2 adds "cuts" by design: while the driver overrides, the command follows t
   - The full opendbc suite passes, including the new controller test.
   - comma's route test (`test_models` on the RAV4 2023 CI route) passes 7 of 7.
   - ruff, ty and MISRA are clean.
-  - The sunnypilot port (`patches/20`) passes sunnypilot's Toyota and full suites.
+  - The sunnypilot ports (`patches/19`-`22`) pass sunnypilot's Toyota tests at every step and its full suite on the tip.
   - **Torque-control Toyotas are untouched.** Driven with the same random control sequence, their sent CAN is byte-identical
     with and without the patches (RAV4 2022, Corolla TSS2, Camry TSS2); only the RAV4 2023 changes. No RAV4 2023 route is
     in openpilot's process replay, so no expected diff there.

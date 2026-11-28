@@ -1,6 +1,6 @@
-From 2f150393b8736dce5bf961ebbfb6c00041266159 Mon Sep 17 00:00:00 2001
+From 6939d977fbc7f8d52548cced220d4d0d4017752c Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
-Date: Sat, 28 Nov 2026 02:04:22 -0500
+Date: Sat, 28 Nov 2026 02:16:42 -0500
 Subject: [PATCH] Toyota: LTA follows the wheel while the driver overrides
  (sunnypilot port, optional)
 
@@ -10,7 +10,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 5 insertions(+)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index 67a81b6..0caf50a 100644
+index 115bf8e..136b8ae 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
 @@ -142,6 +142,11 @@ class CarController(CarControllerBase, GasInterceptorCarController):
@@ -22,8 +22,8 @@ index 67a81b6..0caf50a 100644
 +        if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
 +          apply_angle = steering_angle
 +
-         # Don't start steering while the wheel is beyond the lateral accel limit, safety would block
-         # every frame until the driver brings it back
+         # Don't start steering while the last angle sent, which safety checks the next one against, is beyond the
+         # lateral accel limit: safety would block every frame until the driver brings the wheel back
          max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, self.params)
 -- 
 2.56.1

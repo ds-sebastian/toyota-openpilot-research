@@ -21,7 +21,8 @@ and a script in [`tools`](tools).
 | Why drivers press more on LTA | before they press in a curve the car is on the plan (median 0.985); the stiff-then-limp feel of angle control, not under-steering | ◐ derived | [02](docs/02_lta_vs_lka.md) |
 | EPS speed | after torque returns, the EPS moves the wheel at p90 19-26 °/s at every speed, above the current table | ◐ derived (no injection test) | [01](docs/01_lta_what_limits_it.md) |
 | Sharp curves (≥ 1.5 m/s²) | not the limiter or the offset: ~8 % EPS shortfall near its torque cut plus 3-5 % vehicle-model curvature, over ~1 min of data | ◐ derived | [01](docs/01_lta_what_limits_it.md) |
-| Patch 1: vehicle-model limits (**the upstream candidate**) | comma's 3.6 m/s³ / 3.6 m/s² scheme (Tesla, BYD); > 0.5 m/s² command cuts at 10-15 m/s 2.8 % → 0.13 %; simulated wheel error 1 s after a low-speed catch-up roughly halved; highway unchanged; engage gate for wheels beyond the cap; 0 of 2.75 M replayed frames rejected; comma's route test passes | ◐ replay + simulation, needs a road test | [03](docs/03_patches.md), [12](docs/12_eps_model_and_simulation.md) |
+| Patch 0: request-cut fix (**upstream PR 1**) | an upstream bug: with ≥ 500 driver torque the request is cut but a non-measured angle was sent, which the safety blocks (6 episodes in 15.3 h); one-word fix plus a controller-with-safety test | ● unit test | [03](docs/03_patches.md) |
+| Patch 1: vehicle-model limits (**upstream PR 2**) | comma's 3.6 m/s³ / 3.6 m/s² scheme (Tesla, BYD); > 0.5 m/s² command cuts at 10-15 m/s 2.8 % → 0.13 %; simulated wheel error 1 s after a low-speed catch-up roughly halved; highway unchanged; engage gate for wheels beyond the cap; 0 of 2.75 M replayed frames rejected; comma's route test passes | ◐ replay + simulation, needs a road test | [03](docs/03_patches.md), [12](docs/12_eps_model_and_simulation.md) |
 | Patch 2: follow the wheel during an override | smaller command jump at handback (p90 0.6 → 0.2 m/s²), but in simulation only slightly less snap-back and slightly worse tracking | ○ feel experiment | [03](docs/03_patches.md), [12](docs/12_eps_model_and_simulation.md) |
 | Patch 3: gradual yield (experiment) | blends the command toward the wheel from 40 to 150 driver torque, like the stock camera's ramp | ○ road test only | [03](docs/03_patches.md) |
 | Stock LTA blending | Toyota's camera lowers `PERCENTAGE` from 100 to 0 between ~40 and ~100 driver torque and leaves `TORQUE_WIND_DOWN` at 100 | ● logs (request side) | [05](docs/05_stock_lta_messages.md) |
@@ -57,8 +58,9 @@ and a script in [`tools`](tools).
    - the tester's routes through `tools/`;
    - lateral maneuver reports, master vs patch;
    - ideally an injection test and a second (North American) RAV4 2023+.
-3. **Upstream PR** ([04](docs/04_upstreaming.md), [13](docs/13_pr_evidence.md)): patch 1 as one PR, opened as a draft and
-   marked ready once the routes and reports are attached.
+3. **Upstream PRs** ([04](docs/04_upstreaming.md), [13](docs/13_pr_evidence.md)):
+   - PR 1, patch 0 (bug fix): can go now;
+   - PR 2, patch 1: opened as a draft and marked ready once the routes and reports are attached.
 4. **Experiments:** patch 2 (handback feel) and patch 3 (gradual yield), each against phase 1, only after phase 1 looks good.
 
 ## Layout
@@ -66,8 +68,8 @@ and a script in [`tools`](tools).
 - `docs/`: one page per topic, numbered.
 - `img/`: figures, made by `tools/lta_limits_figure.py`, plus dash photos.
 - `patches/`:
-  - `01`-`03`: opendbc LTA patches on opendbc master `66b40028`, as `git format-patch` files.
-  - `20`-`22`: the same for sunnypilot's opendbc (for testers, 11).
+  - `00`-`03`: opendbc LTA patches on opendbc master `66b40028`, as `git format-patch` files (00 + 01 are the upstream stack).
+  - `19`-`22`: the same for sunnypilot's opendbc (for testers, 11).
   - `10`-`11`: dash display patches.
 - `data/summaries/`: the anonymised numbers behind every page. Raw drives stay private.
 - `tools/`: extraction, analysis, safety replay and figure scripts, with a privacy check for this repo.

@@ -68,12 +68,18 @@ evidence.
 
 ## One PR or a stack?
 
-**One PR for patch 1.** It changes the safety, the controller and the tests together, and they have to ship together:
-- **Safety alone:** the panda allows commands the controller never sends. A reviewer would ask what it is for.
-- **Controller alone:** the controller sends commands today's panda rejects.
+**A stack of two PRs, then optional ones.**
 
-comma's own moves to these limits were single PRs: Tesla #2115, Ford #3405, and the BYD port with vehicle-model safety from
-the start. The diff is small (about 130 lines, half of it tests).
+- **PR 1, the request-cut fix (patch 0).** A real upstream bug, one word plus a test, standalone.
+  - It also brings in the controller-with-safety test harness, so PR 2's engage test is a small addition.
+  - Reviewers asked about scope twice in our own reviews; this keeps the limits PR focused.
+- **PR 2, the vehicle-model limits (patch 1).** One PR, because the safety, the controller and the tests have to ship
+  together:
+  - safety alone: the panda allows commands the controller never sends, and a reviewer would ask what it is for;
+  - controller alone: the controller sends commands today's panda rejects.
+
+  comma's own moves to these limits were single PRs: Tesla #2115, Ford #3405, and the BYD port with vehicle-model safety
+  from the start. The diff is small (about 160 lines, two thirds of it tests).
 
 **Patch 2 is not stacked on it.** The simulation does not show a tracking benefit (12), so it goes upstream only if road
 data shows drivers feel the difference, as its own PR. **Patch 3 stays in forks.**
@@ -90,6 +96,10 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
 | "unchanged above 20 m/s" overstated | should-fix | commit message now states the 1.7-2.8× wind-up step and the loss of up/down asymmetry |
 | torque-sensor offset skews the lateral-accel cap | should-fix | comment in `toyota.h`; offset sensitivity in 01 (cap binds on 0.0003 % of frames even with +4° extra) |
 | nothing guards "RAV4 2023 is the only LTA platform" | should-fix | upstream `test_lta_platforms` already does; referenced in the comment |
+| (second review) the gate checked the wheel angle, but safety checks the step from the last command it accepted: a fast-returning wheel (50 °/s at 35 m/s) still got frames blocked | blocker | gate on the last angle sent; test now covers 5 / 50 / 100 °/s returns and ±3° offsets (fails 20 cases with the old gate) |
+| (second review) the `lat_active` fix is a separate bug fix | should-fix | split into its own PR (patch 0) with its own test |
+| (second review) dead `continue` in the jerk test; angle block on `frame % 2` while `STEER_STEP` is 2; "a few degrees" unquantified | should-fix / nit | removed; `STEER_STEP`; "up to ~4 degrees" |
+| (second review) `MAX_ANGLE_RATE` reason needs a number | should-fix | every recorded LTA fault followed a wheel rate ≥ 100 °/s (01); the comment says so |
 | nested `class LTA` has no precedent; vehicle model built for every Toyota | nit | `ANGLE_LIMITS` at top level with `STEER_STEP = 2` for angle cars; vehicle model only for angle control |
 | `CC.latActive` vs `lat_active` mismatch (pre-existing) | nit | limiter uses `lat_active` |
 | deleted comment on the EPS torque-rate limit; hard-coded 17.452007 in a test; missing TODO | nit | restored / `self.DEG_TO_CAN` / TODO added |
@@ -99,21 +109,35 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
 1. **Road test first** ([06](06_road_test_plan.md)). It covers the missing items: an LTA car runs patch 1 + 2 with lateral
    maneuver mode at 20 and 30 mph, plus normal driving with engagements and overrides at 5-15 m/s. An injection-style test
    then confirms what the EPS does with faster commands and that it does not fault.
-2. **PR A: "Toyota: vehicle model lateral limits for LTA"** (patch 1).
+2. **PR 1: "Toyota: LTA angle follows the wheel while the request is cut"** (patch 0). Can go first, with no road test:
+   the bug and the fix are shown by the unit test with the safety in the loop.
+3. **PR 2: "Toyota: vehicle model lateral limits for LTA"** (patch 1).
    - Framing: comma's 0.9.9 plan, the lateral-accel-space goal from #3405, and simpler safety than the #28848 table.
    - Body: the limits plot; the census table (where the table binds, how much it costs); the EPS step-rate table and a route;
      the test results; the lateral maneuver reports.
    - Mention the engage gate (with its controller-in-the-loop test) and link the generic attempt #2746.
-3. **PR B, only with road evidence: "Toyota: LTA follows the wheel while the driver overrides"** (patch 2).
+4. **PR 3, only with road evidence: "Toyota: LTA follows the wheel while the driver overrides"** (patch 2).
    - Framing: a stale command that the EPS snaps to when torque returns.
    - Evidence: before / after routes with the handback step and driver re-override rates.
-4. **Patch 3 stays a fork experiment** until a road test shows lower pressing time. If it does, propose it with the stock
+5. **Patch 3 stays a fork experiment** until a road test shows lower pressing time. If it does, propose it with the stock
    camera's `PERCENTAGE` curve as the precedent ([05](05_stock_lta_messages.md)).
-5. **Forks.** sunnypilot and StarPilot carry Toyota LTA unchanged from upstream, so the same patches apply.
-6. **Process.** Open as drafts. Mark them ready only when routes and reports are attached; maintainers ask for "100% ready"
+6. **Forks.** sunnypilot and StarPilot carry Toyota LTA unchanged from upstream, so the same patches apply.
+7. **Process.** Open as drafts. Mark them ready only when routes and reports are attached; maintainers ask for "100% ready"
    before a review ping (opendbc #2503). The opendbc PR template asks for the dongle ID and route of the test drive.
 
-## Draft PR A body
+## Draft PR 1 body
+
+```
+Toyota: LTA angle follows the wheel while the request is cut
+
+Above MAX_USER_TORQUE the STEERING_LTA request bits are cleared, but the angle limiter was given CC.latActive and
+kept rate limiting toward the desired angle. Safety requires the measured angle while not requesting, so it blocked
+those frames (6 episodes, 17 frames in 15.3 engaged hours on a RAV4 2025). Use the same lat_active as the request bits.
+
+Adds TestToyotaLtaController, which drives the car controller with the safety in the loop; the new test fails before.
+```
+
+## Draft PR 2 body
 
 ```
 Toyota: vehicle model lateral limits for LTA

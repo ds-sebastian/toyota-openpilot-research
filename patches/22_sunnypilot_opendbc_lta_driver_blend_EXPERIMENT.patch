@@ -1,6 +1,6 @@
-From 0650b0f8b3667d8b923c3a22bc24765211018a85 Mon Sep 17 00:00:00 2001
+From 57609438927319d7b932d74bd7fc6ce6ba24a955 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
-Date: Sat, 28 Nov 2026 02:04:22 -0500
+Date: Sat, 28 Nov 2026 02:16:42 -0500
 Subject: [PATCH] Toyota: LTA yields to driver torque gradually (sunnypilot
  port, experiment)
 
@@ -11,7 +11,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 6 insertions(+), 4 deletions(-)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index 0caf50a..f096999 100644
+index 136b8ae..2cafd14 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
 @@ -142,10 +142,11 @@ class CarController(CarControllerBase, GasInterceptorCarController):
@@ -28,10 +28,10 @@ index 0caf50a..f096999 100644
 +                                                               self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE], [0., 1.])
 +        apply_angle += driver_blend * (steering_angle - apply_angle)
  
-         # Don't start steering while the wheel is beyond the lateral accel limit, safety would block
-         # every frame until the driver brings it back
+         # Don't start steering while the last angle sent, which safety checks the next one against, is beyond the
+         # lateral accel limit: safety would block every frame until the driver brings the wheel back
 diff --git a/opendbc/car/toyota/values.py b/opendbc/car/toyota/values.py
-index 6b3f982..b6222f3 100644
+index 66d10f8..e416217 100644
 --- a/opendbc/car/toyota/values.py
 +++ b/opendbc/car/toyota/values.py
 @@ -31,6 +31,7 @@ class CarControllerParams:

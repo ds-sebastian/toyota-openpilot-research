@@ -1,6 +1,6 @@
-From 81b8851f5ed4f0318f5ffff36ecb568496c09fcc Mon Sep 17 00:00:00 2001
+From 26369176cea81a4c3a45c843dbdec221458a1b45 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
-Date: Sat, 28 Nov 2026 02:02:10 -0500
+Date: Sat, 28 Nov 2026 02:14:38 -0500
 Subject: [PATCH] Toyota: LTA follows the wheel while the driver overrides
 
 While driver torque is over MAX_LTA_DRIVER_TORQUE_ALLOWANCE the LTA torque is
@@ -19,10 +19,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 5 insertions(+)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index 1aa06aea..f33ec877 100644
+index daaebc9b..054fef25 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
-@@ -135,6 +135,11 @@ class CarController(CarControllerBase):
+@@ -134,6 +134,11 @@ class CarController(CarControllerBase):
          steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
          apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
  
@@ -31,8 +31,8 @@ index 1aa06aea..f33ec877 100644
 +        if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
 +          apply_angle = steering_angle
 +
-         # Don't start steering while the wheel is beyond the lateral accel limit, safety would block
-         # every frame until the driver brings it back
+         # Don't start steering while the last angle sent, which safety checks the next one against, is beyond the
+         # lateral accel limit: safety would block every frame until the driver brings the wheel back
          max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, self.params)
 -- 
 2.56.1

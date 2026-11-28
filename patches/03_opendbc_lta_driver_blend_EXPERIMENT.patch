@@ -1,6 +1,6 @@
-From 07926c3436feaf906bc6d7bfee3df588e8db44c7 Mon Sep 17 00:00:00 2001
+From cf014565f6c4de66731957247bfad55beda63ca7 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
-Date: Sat, 28 Nov 2026 02:02:31 -0500
+Date: Sat, 28 Nov 2026 02:14:39 -0500
 Subject: [PATCH] Toyota: LTA yields to driver torque gradually (experiment)
 
 Blend the LTA angle command toward the measured wheel angle as driver torque
@@ -17,10 +17,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 6 insertions(+), 4 deletions(-)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index f33ec877..7899d902 100644
+index 054fef25..b8504cc1 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
-@@ -135,10 +135,11 @@ class CarController(CarControllerBase):
+@@ -134,10 +134,11 @@ class CarController(CarControllerBase):
          steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
          apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
  
@@ -34,10 +34,10 @@ index f33ec877..7899d902 100644
 +                                                               self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE], [0., 1.])
 +        apply_angle += driver_blend * (steering_angle - apply_angle)
  
-         # Don't start steering while the wheel is beyond the lateral accel limit, safety would block
-         # every frame until the driver brings it back
+         # Don't start steering while the last angle sent, which safety checks the next one against, is beyond the
+         # lateral accel limit: safety would block every frame until the driver brings the wheel back
 diff --git a/opendbc/car/toyota/values.py b/opendbc/car/toyota/values.py
-index c336375e..e69c5fb7 100644
+index 9feed28f..c868e403 100644
 --- a/opendbc/car/toyota/values.py
 +++ b/opendbc/car/toyota/values.py
 @@ -31,6 +31,7 @@ class CarControllerParams:

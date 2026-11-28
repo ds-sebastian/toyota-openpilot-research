@@ -1,24 +1,22 @@
-From 6873ab373f921cccb264a29fff12022a4b1c719a Mon Sep 17 00:00:00 2001
+From 6d30b5584af3899909dea0386041d9b90faa9c2d Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
-Date: Sat, 28 Nov 2026 02:04:22 -0500
+Date: Sat, 28 Nov 2026 02:16:42 -0500
 Subject: [PATCH] Toyota: vehicle model lateral limits for LTA (sunnypilot
  port)
 
-Port of opendbc 3a2e9e33: vehicle model angle limits (Tesla/BYD scheme) for the
-RAV4 2023+ LTA, 50 Hz real time check, 1 deg/frame controller cap, no engaging
-while the wheel is beyond the lateral accel limit.
+Port of opendbc c233fbda.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- opendbc/car/toyota/carcontroller.py     |  28 +++++--
- opendbc/car/toyota/tests/test_toyota.py |  66 +++++++++++++++-
- opendbc/car/toyota/values.py            |  18 ++---
- opendbc/safety/modes/toyota.h           |  19 ++---
- opendbc/safety/tests/test_toyota.py     | 101 ++++++++++++++++++++++--
- 5 files changed, 201 insertions(+), 31 deletions(-)
+ opendbc/car/toyota/carcontroller.py     | 30 ++++++--
+ opendbc/car/toyota/tests/test_toyota.py | 27 ++++++-
+ opendbc/car/toyota/values.py            | 18 ++---
+ opendbc/safety/modes/toyota.h           | 19 ++---
+ opendbc/safety/tests/test_toyota.py     | 97 +++++++++++++++++++++++--
+ 5 files changed, 160 insertions(+), 31 deletions(-)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index ab9445f..67a81b6 100644
+index eb12784..115bf8e 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
 @@ -1,7 +1,7 @@
@@ -56,15 +54,18 @@ index ab9445f..67a81b6 100644
      self.last_angle = 0
 +    self.lta_active = False
 +
-+    # Vehicle model used for LTA lateral limiting
++    # Vehicle model for LTA lateral limiting, only used with angle control
 +    if self.CP.steerControlType == SteerControlType.angle:
 +      self.VM = VehicleModel(get_safety_CP())
      self.alert_active = False
      self.last_standstill = False
      self.standstill_req = False
-@@ -128,12 +139,17 @@ class CarController(CarControllerBase, GasInterceptorCarController):
+@@ -126,14 +137,19 @@ class CarController(CarControllerBase, GasInterceptorCarController):
+       # If using LTA control, disable LKA and set steering angle command
+       apply_torque = 0
        apply_steer_req = False
-       if self.frame % 2 == 0:
+-      if self.frame % 2 == 0:
++      if self.frame % self.params.STEER_STEP == 0:
          # EPS uses the torque sensor angle to control with, offset to compensate
 +        steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
          apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
@@ -72,11 +73,11 @@ index ab9445f..67a81b6 100644
 -        # Angular rate limit based on speed
 -        self.last_angle = apply_std_steer_angle_limits(apply_angle, self.last_angle, CS.out.vEgoRaw,
 -                                                       CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg,
--                                                       CC.latActive, self.params.ANGLE_LIMITS)
-+        # Don't start steering while the wheel is beyond the lateral accel limit, safety would block
-+        # every frame until the driver brings it back
+-                                                       lat_active, self.params.ANGLE_LIMITS)
++        # Don't start steering while the last angle sent, which safety checks the next one against, is beyond the
++        # lateral accel limit: safety would block every frame until the driver brings the wheel back
 +        max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, self.params)
-+        self.lta_active = lat_active and (self.lta_active or abs(steering_angle) < max_angle)
++        self.lta_active = lat_active and (self.lta_active or abs(self.last_angle) < max_angle)
 +
 +        # Lateral accel and jerk limits from the vehicle model
 +        self.last_angle = apply_steer_angle_limits_vm(apply_angle, self.last_angle, CS.out.vEgoRaw, steering_angle,
@@ -94,92 +95,55 @@ index ab9445f..67a81b6 100644
        # the threshold, to limit max lateral acceleration and for driver torque blending respectively.
        full_torque_condition = (abs(CS.out.steeringTorqueEps) < self.params.STEER_MAX and
 diff --git a/opendbc/car/toyota/tests/test_toyota.py b/opendbc/car/toyota/tests/test_toyota.py
-index ff38d2b..002ddc9 100644
+index c3f2698..e880969 100644
 --- a/opendbc/car/toyota/tests/test_toyota.py
 +++ b/opendbc/car/toyota/tests/test_toyota.py
-@@ -1,12 +1,17 @@
+@@ -1,3 +1,4 @@
++import itertools
  import unittest
  
  from opendbc.can import CANPacker
--from opendbc.car import Bus, gen_empty_fingerprint
-+from opendbc.car import Bus, DT_CTRL, gen_empty_fingerprint, structs
+@@ -5,9 +6,12 @@ from opendbc.car import Bus, DT_CTRL, gen_empty_fingerprint, structs
  from opendbc.car.structs import CarParams, CarParamsSP
  from opendbc.car.toyota.interface import CarInterface
  from opendbc.car.fw_versions import build_fw_dict
 +from opendbc.car.lateral import get_max_angle_vm
 +from opendbc.car.toyota.carcontroller import get_safety_CP
-+from opendbc.car.vehicle_model import VehicleModel
-+from opendbc.safety.tests.common import CANPackerSafety
-+from opendbc.safety.tests.libsafety import libsafety_py
  from opendbc.car.toyota.fingerprints import FW_VERSIONS
 -from opendbc.car.toyota.values import CAR, DBC, ToyotaFlags, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
 +from opendbc.car.toyota.values import CAR, CarControllerParams, DBC, ToyotaFlags, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
                                                    FUZZY_EXCLUDED_PLATFORMS, get_platform_codes
++from opendbc.car.vehicle_model import VehicleModel
+ from opendbc.safety.tests.common import CANPackerSafety
+ from opendbc.safety.tests.libsafety import libsafety_py
  from opendbc.testing import fuzzy_test
- 
-@@ -198,3 +203,60 @@ class TestToyotaFingerprint(unittest.TestCase):
-         platforms_with_shared_codes |= {str(platform), *matches}
- 
-     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
-+
-+
-+class TestToyotaLtaController(unittest.TestCase):
-+  """Drives the LTA car controller with the panda safety in the loop."""
-+
-+  def setUp(self):
-+    self.CP = CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2023)
-+    self.CI = CarInterface(self.CP, CarParamsSP())
-+    self.safety = libsafety_py.libsafety
-+    self.safety.set_safety_hooks(self.CP.safetyConfigs[0].safetyModel.raw, self.CP.safetyConfigs[0].safetyParam)
-+    self.safety.init_tests()
-+    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
-+    self.frame = 0
-+
-+  def _step(self, speed: float, angle: float, lat_active: bool) -> tuple[bool, bool]:
-+    # STEERING_LTA is sent every other frame, run until one is sent
-+    while (result := self._frame(speed, angle, lat_active)) is None:
-+      pass
-+    return result
-+
-+  def _frame(self, speed: float, angle: float, lat_active: bool) -> tuple[bool, bool] | None:
-+    for _ in range(6):
-+      self.safety.safety_rx_hook(self.packer.make_can_msg_safety("WHEEL_SPEEDS", 0, {f"WHEEL_SPEED_{n}": speed * 3.6 for n in ("FR", "FL", "RR", "RL")}))
-+      self.safety.safety_rx_hook(self.packer.make_can_msg_safety("STEER_TORQUE_SENSOR", 0, {"STEER_ANGLE": angle}))
-+    self.safety.set_controls_allowed(True)
-+    self.CI.CS.out = structs.CarState(vEgo=speed, vEgoRaw=speed, steeringAngleDeg=angle)
-+    CC = structs.CarControl(latActive=lat_active, enabled=lat_active)
-+    CC.actuators.steeringAngleDeg = angle
-+    _, can_sends = self.CI.CC.update(CC.as_reader(), structs.CarControlSP(), self.CI.CS, int(self.frame * DT_CTRL * 1e9))
-+    self.frame += 1
-+    self.safety.set_timer(int(self.frame * DT_CTRL * 1e6))
-+    lta = [(addr, dat, bus) for addr, dat, bus in can_sends if addr == 0x191]
-+    if not lta:
-+      return None
-+    addr, dat, bus = lta[0]
-+    return bool(dat[0] & 1), self.safety.safety_tx_hook(libsafety_py.make_CANPacket(addr, bus, dat))
+@@ -238,3 +242,24 @@ class TestToyotaLtaController(unittest.TestCase):
+       self.assertEqual((True, True), self._step(10., 5., True, desired=15.))
+     for _ in range(50):
+       self.assertEqual((False, True), self._step(10., 5., True, desired=15., driver_torque=600.))
 +
 +  def test_engage_beyond_lateral_accel_limit(self):
 +    # Engaging with the wheel past the lateral accel limit: wait until the driver brings it back, never send a blocked command
 +    VM = VehicleModel(get_safety_CP())
-+    CCP = CarControllerParams(self.CP)
-+    for speed in (15., 25., 35.):
++    for speed, rate, offset in itertools.product((15., 25., 35.), (5., 50., 100.), (0., 3., -3.)):
 +      for sign in (-1, 1):
-+        self.setUp()
-+        max_angle = get_max_angle_vm(speed, VM, CCP)
-+        for _ in range(10):
-+          self._step(speed, sign * (max_angle + 5), False)
++        with self.subTest(speed=speed, rate=rate, offset=offset, sign=sign):
++          self.setUp()
++          max_angle = get_max_angle_vm(speed, VM, CarControllerParams(self.CP))
++          for _ in range(10):
++            self._step(speed, sign * (max_angle + 5), False, offset=offset)
 +
-+        steering = []
-+        angle = max_angle + 5
-+        while angle > max_angle - 3:
-+          angle -= 0.1
-+          request, tx = self._step(speed, sign * angle, True)
-+          self.assertTrue(tx, (speed, sign, angle))
-+          steering.append((angle, request))
-+        self.assertFalse(any(request for angle, request in steering if angle > max_angle))
-+        self.assertTrue(steering[-1][1])
++          steering = []
++          angle = max_angle + 5
++          while angle > max_angle - 3:
++            angle -= rate * DT_CTRL * 2  # STEERING_LTA period
++            request, tx = self._step(speed, sign * angle, True, offset=offset)
++            self.assertTrue(tx)
++            steering.append((angle, request))
++          self.assertFalse(any(request for angle, request in steering if angle > max_angle))
++          self.assertTrue(steering[-1][1])
 diff --git a/opendbc/car/toyota/values.py b/opendbc/car/toyota/values.py
-index 9147714..6b3f982 100644
+index 9147714..66d10f8 100644
 --- a/opendbc/car/toyota/values.py
 +++ b/opendbc/car/toyota/values.py
 @@ -4,7 +4,7 @@ from dataclasses import dataclass, field
@@ -208,7 +172,7 @@ index 9147714..6b3f982 100644
 -    ([5, 25], [0.36, 0.26]),
 +    # Lateral accel and jerk limits use the TOYOTA_RAV4_TSS2_2023 vehicle model, matching safety. The EPS has its own internal
 +    # limits on top: observed internal torque rate limit on TSS 2.5 Camry and RAV4 is ~1500 units/sec when using LTA
-+    # Limit angle rate for low speed comfort, within the rates the EPS was seen to steer at on the road
++    # Limit angle rate for low speed comfort and to avoid EPS faults: LTA faults when the wheel turns faster than ~100 deg/s
 +    MAX_ANGLE_RATE=1.0,  # deg/20ms frame
    )
  
@@ -222,7 +186,7 @@ index 9147714..6b3f982 100644
        self.ACCEL_MAX = 2.0
      else:
 diff --git a/opendbc/safety/modes/toyota.h b/opendbc/safety/modes/toyota.h
-index 217df38..46ce179 100644
+index 217df38..607d97d 100644
 --- a/opendbc/safety/modes/toyota.h
 +++ b/opendbc/safety/modes/toyota.h
 @@ -231,14 +231,15 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
@@ -241,7 +205,7 @@ index 217df38..46ce179 100644
 +  };
 +
 +  // NOTE: based off TOYOTA_RAV4_TSS2_2023 (the only LTA platform) to match openpilot.
-+  // The LTA angle is the torque sensor angle, a few degrees off the true angle, which skews the lateral accel limit slightly
++  // The LTA angle is the torque sensor angle, up to ~4 degrees off the true angle, which skews the lateral accel limit slightly
 +  static const AngleSteeringParams TOYOTA_STEERING_PARAMS = {
 +    .slip_factor = -0.0007860298321088328,  // calc_slip_factor(VM)
 +    .steer_ratio = 14.3,
@@ -259,7 +223,7 @@ index 217df38..46ce179 100644
        }
  
 diff --git a/opendbc/safety/tests/test_toyota.py b/opendbc/safety/tests/test_toyota.py
-index fce27ea..05640d0 100755
+index fce27ea..1014a66 100755
 --- a/opendbc/safety/tests/test_toyota.py
 +++ b/opendbc/safety/tests/test_toyota.py
 @@ -5,12 +5,15 @@ import random
@@ -280,7 +244,7 @@ index fce27ea..05640d0 100755
  from opendbc.safety.tests.gas_interceptor_common import GasInterceptorSafetyTest
  
  TOYOTA_COMMON_TX_MSGS = [[0x2E4, 0], [0x191, 0], [0x412, 0], [0x343, 0], [0x1D2, 0]]  # LKAS + LTA + ACC & PCM cancel cmds
-@@ -226,18 +229,106 @@ class TestToyotaSafetyAngle(TestToyotaSafetyBase, common.AngleSteeringSafetyTest
+@@ -226,18 +229,102 @@ class TestToyotaSafetyAngle(TestToyotaSafetyBase, common.AngleSteeringSafetyTest
    STEER_ANGLE_MAX = 94.9461  # deg
    DEG_TO_CAN = 17.452007  # 1 / 0.0573 deg to can
  
@@ -364,11 +328,7 @@ index fce27ea..05640d0 100755
 +        self._reset_speed_measurement(speed + 1)
 +        self.safety.set_desired_angle_last(0)
 +
-+        max_delta_float = get_max_angle_delta_vm(speed, self.VM, self.CCP)
-+        max_angle_can = self._safety_max_can(get_max_angle_vm(speed, self.VM, self.CCP))
-+        delta_can = self._safety_max_can(max_delta_float)
-+        if delta_can + 1 > min(max_angle_can, 32767):
-+          continue  # at low speed the lateral accel limit or the signal range is hit before the jerk limit
++        delta_can = self._safety_max_can(get_max_angle_delta_vm(speed, self.VM, self.CCP))
 +
 +        # Stay within limits
 +        # Up

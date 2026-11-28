@@ -1,0 +1,98 @@
+From b1325d864e7a1b881ddff4e5b5dcd12ce28469a8 Mon Sep 17 00:00:00 2001
+From: Toyota openpilot research <noreply@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 02:13:32 -0500
+Subject: [PATCH] Toyota: LTA angle follows the wheel while the request is cut
+
+Above MAX_USER_TORQUE the STEERING_LTA request bits are cleared, but the angle
+limiter was given CC.latActive and kept rate limiting toward the desired angle.
+Safety requires the measured angle while not requesting, so it blocked those
+frames. Use the same lat_active as the request bits.
+
+Seen in 6 episodes (17 blocked frames) over 15.3 engaged hours on a RAV4 2025.
+Adds a controller test with the safety in the loop.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ opendbc/car/toyota/carcontroller.py     |  2 +-
+ opendbc/car/toyota/tests/test_toyota.py | 44 ++++++++++++++++++++++++-
+ 2 files changed, 44 insertions(+), 2 deletions(-)
+
+diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
+index 8216a4f8..1423f637 100644
+--- a/opendbc/car/toyota/carcontroller.py
++++ b/opendbc/car/toyota/carcontroller.py
+@@ -124,7 +124,7 @@ class CarController(CarControllerBase):
+         # Angular rate limit based on speed
+         self.last_angle = apply_std_steer_angle_limits(apply_angle, self.last_angle, CS.out.vEgoRaw,
+                                                        CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg,
+-                                                       CC.latActive, self.params.ANGLE_LIMITS)
++                                                       lat_active, self.params.ANGLE_LIMITS)
+ 
+     self.last_torque = apply_torque
+ 
+diff --git a/opendbc/car/toyota/tests/test_toyota.py b/opendbc/car/toyota/tests/test_toyota.py
+index 5a1f170f..a3736510 100644
+--- a/opendbc/car/toyota/tests/test_toyota.py
++++ b/opendbc/car/toyota/tests/test_toyota.py
+@@ -1,11 +1,14 @@
+ import unittest
+ 
+-from opendbc.car import Bus
++from opendbc.car import Bus, DT_CTRL, structs
+ from opendbc.car.structs import CarParams
+ from opendbc.car.fw_versions import build_fw_dict
+ from opendbc.car.toyota.fingerprints import FW_VERSIONS
++from opendbc.car.toyota.interface import CarInterface
+ from opendbc.car.toyota.values import CAR, DBC, ToyotaFlags, FW_QUERY_CONFIG, PLATFORM_CODE_ECUS, \
+                                                   FUZZY_EXCLUDED_PLATFORMS, get_platform_codes, match_fw_to_car_fuzzy
++from opendbc.safety.tests.common import CANPackerSafety
++from opendbc.safety.tests.libsafety import libsafety_py
+ from opendbc.testing import fuzzy_test
+ 
+ Ecu = CarParams.Ecu
+@@ -166,3 +169,42 @@ class TestToyotaFingerprint(unittest.TestCase):
+         platforms_with_shared_codes |= {str(platform), *matches}
+ 
+     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
++
++
++class TestToyotaLtaController(unittest.TestCase):
++  """Drives the LTA car controller with the panda safety in the loop."""
++
++  def setUp(self):
++    self.CP = CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2023)
++    self.CI = CarInterface(self.CP)
++    self.safety = libsafety_py.libsafety
++    self.safety.set_safety_hooks(self.CP.safetyConfigs[0].safetyModel.raw, self.CP.safetyConfigs[0].safetyParam)
++    self.safety.init_tests()
++    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
++    self.frame = 0
++
++  def _step(self, speed: float, angle: float, lat_active: bool, desired: float | None = None, offset: float = 0.,
++            driver_torque: float = 0.) -> tuple[bool, bool]:
++    """Runs the controller until it sends STEERING_LTA. angle is the torque sensor angle. Returns (request, safety allowed)"""
++    while True:
++      for _ in range(6):
++        self.safety.safety_rx_hook(self.packer.make_can_msg_safety("WHEEL_SPEEDS", 0, {f"WHEEL_SPEED_{n}": speed * 3.6 for n in ("FR", "FL", "RR", "RL")}))
++        self.safety.safety_rx_hook(self.packer.make_can_msg_safety("STEER_TORQUE_SENSOR", 0, {"STEER_ANGLE": angle}))
++      self.safety.set_controls_allowed(True)
++      self.CI.CS.out = structs.CarState(vEgo=speed, vEgoRaw=speed, steeringAngleDeg=angle - offset, steeringAngleOffsetDeg=offset,
++                                        steeringTorque=driver_torque)
++      CC = structs.CarControl(latActive=lat_active, enabled=lat_active)
++      CC.actuators.steeringAngleDeg = (angle if desired is None else desired) - offset
++      _, can_sends = self.CI.CC.update(CC.as_reader(), self.CI.CS, int(self.frame * DT_CTRL * 1e9))
++      self.frame += 1
++      self.safety.set_timer(int(self.frame * DT_CTRL * 1e6))
++      for addr, dat, bus in can_sends:
++        if addr == 0x191:
++          return bool(dat[0] & 1), self.safety.safety_tx_hook(libsafety_py.make_CANPacket(addr, bus, dat))
++
++  def test_driver_override_request_cut(self):
++    # Above MAX_USER_TORQUE the request is cut: the angle must follow the wheel, not the plan, or safety blocks it
++    for _ in range(50):
++      self.assertEqual((True, True), self._step(10., 5., True, desired=15.))
++    for _ in range(50):
++      self.assertEqual((False, True), self._step(10., 5., True, desired=15., driver_torque=600.))
+-- 
+2.56.1
+

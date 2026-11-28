@@ -6,7 +6,7 @@ report, not to keep going.
 
 ## What changes
 
-Phase 1 (`patches/20`) replaces the angle-rate table with comma's vehicle-model limits (03):
+Phase 1 (`patches/19` + `patches/20`) replaces the angle-rate table with comma's vehicle-model limits (03):
 - **Below about 15 m/s (35 mph)** openpilot may turn the wheel up to 50 °/s instead of 12-15 °/s.
 - **Above 20 m/s** almost nothing changes.
 
@@ -37,13 +37,13 @@ So the patch needs a branch that builds on the device:
 
    ```bash
    cd /data/openpilot/opendbc_repo
-   git apply --check /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch && \
-     git apply /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch
+   git apply --check /data/19_sunnypilot_opendbc_lta_request_cut_follows_wheel.patch /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch && \
+     git apply /data/19_sunnypilot_opendbc_lta_request_cut_follows_wheel.patch /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch
    ls /data/openpilot/prebuilt 2>/dev/null && echo "PREBUILT: stop, this branch will not rebuild the panda"
    sudo reboot
    ```
 
-   - Copy the patch to `/data/` first (for example with `scp`).
+   - Copy the two patches to `/data/` first (for example with `scp`).
    - If `--check` fails, stop. Your version differs; send the output of `git log -1` in `/data/openpilot/opendbc_repo`.
 3. **Let the build finish.** The first boot rebuilds openpilot and the panda firmware (10-20 min on the device). pandad then
    reflashes the panda because its firmware signature changed. Look for "Flashing panda" in the manager output
@@ -116,12 +116,12 @@ These numbers are what an upstream PR needs (04).
 
 The tester needs a branch that builds on the device (so the panda is reflashed) and carries the ARS510 `acc` profile plus
 patch 20.
-- The opendbc side is ready as branch `toyota-lta-vm-limits-sunnypilot` (three commits: patches 20, 21, 22) in the local
+- The opendbc side is ready as branch `toyota-lta-vm-limits-sunnypilot` (four commits: patches 19, 20, 21, 22) in the local
   sunnypilot opendbc checkout, on top of the `acc` branch.
 - The fork `ds-sebastian/sunnypilot` is from 2023 and needs a fresh branch from sunnypilot `master`.
 
 ```bash
-# 1. publish the opendbc commits (phase 1 = the first commit; 21 / 22 stay for phase 2)
+# 1. publish the opendbc commits (phase 1 = the first two commits; 21 / 22 stay for phase 2)
 git -C <sunnypilot-opendbc-acc checkout> push origin toyota-lta-vm-limits-sunnypilot
 
 # 2. a sunnypilot branch whose opendbc_repo points at patch 20
@@ -129,7 +129,7 @@ git clone --filter=blob:none https://github.com/sunnypilot/sunnypilot sp-lta && 
 git checkout -b lta-vm-limits-test origin/master
 git submodule update --init --filter=blob:none opendbc_repo
 git -C opendbc_repo fetch https://github.com/ds-sebastian/opendbc toyota-lta-vm-limits-sunnypilot
-git -C opendbc_repo checkout <sha of "Toyota: vehicle model lateral limits for LTA (sunnypilot port)">
+git -C opendbc_repo checkout <sha of "Toyota: vehicle model lateral limits for LTA (sunnypilot port)", the second commit>
 git add opendbc_repo && git commit -m "opendbc: Toyota LTA vehicle model limits (test)"
 git remote add mine https://github.com/ds-sebastian/sunnypilot && git push mine lta-vm-limits-test
 ```
