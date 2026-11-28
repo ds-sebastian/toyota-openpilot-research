@@ -17,7 +17,7 @@ and a script in [`tools`](tools).
 |---|---|---|---|
 | What limits LTA below 15 m/s | openpilot's angle-rate table (7.5-15 °/s) cuts the command 8-35 % of the time, in short catch-ups after engaging or after the driver lets go | ● replay | [01](docs/01_lta_what_limits_it.md) |
 | What limits LTA on the highway | not the rate table (binds ~1 %, ≤ 0.02 m/s²); tracking matches LKA below 1 Hz | ● replay | [01](docs/01_lta_what_limits_it.md), [02](docs/02_lta_vs_lka.md) |
-| Driver-torque cut | openpilot cuts LTA torque (`TORQUE_WIND_DOWN` 0) when driver torque ≥ 150: 15-20 % of engaged time; torque comes back ~2,500 times per hour | ● logs | [01](docs/01_lta_what_limits_it.md) |
+| Driver-torque cut | openpilot cuts LTA torque (`TORQUE_WIND_DOWN` 0) when driver torque ≥ 150: 15-20 % of engaged time; torque comes back ~1,500 times per engaged hour | ● logs | [01](docs/01_lta_what_limits_it.md) |
 | Why drivers press more on LTA | before they press in a curve the car is on the plan (median 0.985); the stiff-then-limp feel of angle control, not under-steering | ◐ derived | [02](docs/02_lta_vs_lka.md) |
 | EPS speed | after torque returns, the EPS moves the wheel at p90 19-26 °/s at every speed, above the current table | ◐ derived (no injection test) | [01](docs/01_lta_what_limits_it.md) |
 | Patch 1: vehicle-model limits | comma's 3.6 m/s³ / 3.6 m/s² scheme (Tesla, BYD); > 0.5 m/s² command cuts at 10-15 m/s 2.8 % → 0.13 %; 0 of 2.75 M replayed frames rejected by the safety | ◐ replay, needs a road test | [03](docs/03_patches.md) |
@@ -26,6 +26,8 @@ and a script in [`tools`](tools).
 | Stock LTA blending | Toyota's camera lowers `PERCENTAGE` from 100 to 0 between ~40 and ~100 driver torque and leaves `TORQUE_WIND_DOWN` at 100 | ● logs (request side) | [05](docs/05_stock_lta_messages.md) |
 | Getting it merged | what comma asks for, precedents, the open #28847 question, PR plan | ● sources | [04](docs/04_upstreaming.md) |
 | Road test plan | the drives and the injection test that would close the open points | | [06](docs/06_road_test_plan.md) |
+| comma precedents, LTA history | ~17 angle / curvature limit PRs with what was asked for; every Toyota LTA PR since 2023 | ● sources | [09](docs/09_comma_precedents_and_lta_history.md) |
+| How forks drive LTA | no field raises EPS authority; no closed loop on Toyota; the fork precedents for feedback and blending | ● code reads | [10](docs/10_how_forks_drive_lta.md) |
 | Dash: LTA icon and follow-up dots | 0x412 `LKAS_STATUS` 2 = green icon, `BARRIERS` 0 = highlight off, bit 38 = the three dots | ● on the dash | [07](docs/07_dash_lta_display.md) |
 
 ## Can LTA beat LKA?
@@ -54,7 +56,7 @@ and a script in [`tools`](tools).
 
 ## Data
 
-- **LTA car:** a 2025 RAV4 Hybrid on LTA, 71 drives, 13.5 engaged hours above 5 m/s.
+- **LTA car:** a 2025 RAV4 Hybrid on LTA, 71 drives: 15.3 engaged hours in all, 13.5 above 5 m/s, 9.1 with the driver not pressing and above 1 m/s.
 - **LKA car:**
   - On LKA torque control: a RAV4 Hybrid whose steering ECU (EPS firmware `8965B42371`) upstream fingerprints as 2023 (LTA). It
     was run as the RAV4 2022 platform, 19.6 engaged hours.

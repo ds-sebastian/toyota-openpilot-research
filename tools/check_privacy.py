@@ -7,7 +7,7 @@
 Drives in this repo are anonymised (A/B/C, D1-D4, relative times). This blocks what usually leaks when results are
 exported from a research workspace: openpilot route and dongle IDs, Toyota VINs, GPS coordinates, local home paths,
 device paths and private IP addresses. A line that must contain a match (for example this file's own patterns) can
-end with `privacy-ok`.
+end with `privacy-ok` (or, in markdown, an HTML comment ending in it).
 """
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def scan(paths: list[Path]) -> list[str]:
     except UnicodeDecodeError:
       continue
     for n, line in enumerate(text.splitlines(), 1):
-      if line.rstrip().endswith("privacy-ok"):
+      if line.rstrip().endswith(("privacy-ok", "privacy-ok -->")):
         continue
       for name, pat in PATTERNS.items():
         m = pat.search(line)

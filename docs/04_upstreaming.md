@@ -33,7 +33,7 @@ evidence.
 
 - [openpilot #28735](https://github.com/commaai/openpilot/pull/28735) and [#28847](https://github.com/commaai/openpilot/pull/28847)
   (2023) set the current table. In #28847 sshane wrote that the EPS on a TSS 2.5 vehicle "limits jerk to 2.0 m/s^2 [sic] up so it doesn't
-  make sense to try to request more", from an injection test on his Camry. He also wrote that with the lower limits and full torque "it
+  make sense to try to request more", from an injection test (the PR names a TSS 2.5 vehicle; a comment about `SETME_X64` mentions his Camry). He also wrote that with the lower limits and full torque "it
   feels similar to varying SETME_X64", meaning less oscillation.
 - [#28848](https://github.com/commaai/openpilot/pull/28848): sshane called speed-interpolated rate checks plus a torque limit "super
   complicated to do cleanly in panda". That is an argument for replacing the table with the vehicle model.
@@ -93,8 +93,8 @@ apply_steer_angle_limits_vm, as planned in the 0.9.9 release ("such as Toyota RA
 
 Why: below 15 m/s the table (15 -> 7.5 deg/s) cuts the command on 8-35 % of engaged frames, losing up to 1.7 m/s^2,
 almost all in catch-ups after engaging or after an override. Above 20 m/s it binds on ~1 % and nothing changes.
-The EPS moves the wheel at 19-26 deg/s (p90) when it has a gap to close, so the table is not the EPS limit.
+In the fastest tenth of torque returns with a gap to close, the EPS moved the wheel at 19-26 deg/s, so the table is not the EPS limit.
 
 Validation: <route on this branch>, lateral maneuver reports master vs branch <links>, safety tests (100 % line and
-branch coverage, mutation test clean), replay of 13.5 engaged hours through the new safety: 0 rejected frames.
+branch coverage, mutation test clean), replay of 15.3 engaged LTA hours through the new safety (speeds rebuilt from vEgo, synthetic clock): 0 rejected frames.
 ```

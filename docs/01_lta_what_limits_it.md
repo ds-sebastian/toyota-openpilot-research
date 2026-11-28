@@ -51,7 +51,7 @@ The replayed table reproduces the logged command to within 0.37° (p99).
 ## The driver-torque cut is the biggest control-side event
 
 - **How often.** openpilot winds LTA torque down whenever `|steeringTorque|` ≥ 150 (safety enforces the same). On the LTA car that
-  is 14.8 % of engaged time. Torque comes back about 2,500 times per engaged hour (often a hand resting near the threshold).
+  is 14.8 % of engaged time. Torque comes back about 1,500 times per engaged hour (22,918 returns in 15.3 engaged hours) (often a hand resting near the threshold).
 - **Who is pushing.** In curves where the driver is at or over 150 (51 min of 13.5 h), the driver pushes into the turn 98 % of
   the time. Relative to LTA's command, the wheel is:
   - past it 64 % (the driver wants more than LTA),
@@ -75,7 +75,7 @@ The replayed table reproduces the logged command to within 0.37° (p99).
 
 ## How fast the EPS can move the wheel
 
-comma lowered the LTA wind-up table in openpilot #28847 (2023, a TSS 2.5 Camry) after an injection test: "the EPS on a TSS 2.5
+comma lowered the LTA wind-up table in openpilot #28847 (2023) after an injection test on a TSS 2.5 car: "the EPS on a TSS 2.5
 vehicle limits jerk to 2.0 m/s^2 [sic] up so it doesn't make sense to try to request more".
 
 The logs contain a natural test of what the EPS can do: torque returns with the command several degrees from the wheel. To keep
@@ -92,8 +92,9 @@ self-centring and the driver out of it, only events count where:
 | 15-25 | 380 | 3.6° | 19 / 36 | 9.4 |
 | 25-40 | 100 | 2.6° | 19 / 22 | 7.5 |
 
-So the EPS on this car moves the wheel at least 2-2.5× faster than the table allows, at every speed (◐: the medians are near
-0 because many returns are followed by a new override; this is not an injection test). The proposed limits (03) stay within
+So in the fastest tenth of these events, the EPS on this car moved the wheel 2-2.5× faster than the table allows, at every speed.
+(◐: the rate is a 0.5 s maximum of a 1 °/s-resolution signal; the medians are near 0 because many returns are followed by a
+new override or the wheel barely moves; this is not an injection test.) The proposed limits (03) stay within
 these observed rates above about 15 m/s. Below that they allow up to 50 °/s, which the EPS reached at p99.
 
 ![EPS step rates](../img/lta_eps_step_rates.png)

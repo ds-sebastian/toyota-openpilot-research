@@ -26,8 +26,9 @@
    to within 0.37° p99); open-loop vehicle-model limiter; EPS torque cap; tracking lag; offset and steer-ratio distributions.
 3. **`lta_vm_replay.py`** (inside a patched opendbc checkout).
    - Runs the current, patch 1 and patch 1 + 2 controllers over every engaged run.
-   - Sends patch 1 + 2's commands through the compiled safety (libsafety) with the logged speed and torque-sensor angle as rx
-     messages.
+   - Sends patch 1 + 2's commands through the compiled safety (libsafety) with wheel speeds rebuilt from the logged `vEgo` and
+     the logged torque-sensor angle as rx messages, on a synthetic 20 ms clock. The 50 Hz real-time check is therefore checked
+     separately on the logged frame timing.
    - Carries limiter state across consecutive segments.
    - Reports rejections, lateral accel lost to each limiter, and the torque-return step.
 4. **`lta_vs_lka_metrics.py`, `lta_extra_stats.py`.**

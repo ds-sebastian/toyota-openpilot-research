@@ -54,7 +54,8 @@ Patch 2 adds "cuts" by design: while the driver overrides, the command follows t
 
 **Safety checks**
 - **Replay through the safety.** 2,753,634 engaged LTA frames from patch 1 + 2, run through the patched compiled safety (libsafety)
-  with the logged speeds and torque-sensor angles: 0 rejected.
+  with wheel speeds rebuilt from the logged `vEgo` (the speed the controller used) and the logged torque-sensor angles,
+  on a synthetic 20 ms clock: 0 rejected. The real-time check is covered separately from the logged frame timing.
 - **Real-time check.** The logged 0x191 timing peaks at 14 frames per 250 ms against the new limit of 16.
 - **Lateral-accel cap never bound.** Peak demand was 85 % of the cap, and 919 engagement starts reached at most 70 %. That
   includes the 1.6-4.1° torque-sensor offset, which the panda cannot see.
@@ -64,7 +65,7 @@ Patch 2 adds "cuts" by design: while the driver overrides, the command follows t
 **Risks a reviewer will raise**
 - **Engaging past the cap.** Engaging while the wheel is past the lateral-accel cap blocks steering until the wheel comes back
   within one jerk step. This is new for Toyota, and Tesla and BYD share it. It happened in none of the 919 engagements.
-- **Oscillation.** #28847 also said the lower table removed oscillation at full torque on a Camry. Above 20 m/s patch 1 changes
+- **Oscillation.** In #28847 sshane also wrote that the lower table at full torque felt like the less oscillating `SETME_X64` setting he tried on his Camry. Above 20 m/s patch 1 changes
   little in practice, because the table bound on about 1 % of frames there. Below 15 m/s, faster commands could bring that
   oscillation back. That needs a road check.
 - **One car.** The EPS evidence comes from one 2025 RAV4 Hybrid. North American and Japanese builds handle driver torque
@@ -92,6 +93,9 @@ if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
   - The smaller gap is partly true by construction: the command is near the wheel when torque returns.
   - What is not shown offline is the closed-loop result, whether drivers re-override less.
   - The logs show re-overrides rising from 75 % to 87 % as the step grows past 0.8 m/s², which supports the direction.
+- **Return to the plan is faster, not slower:** the command-to-plan gap 0.2 s after torque returns is p99 0.70 m/s² (current
+  1.73); after 0.5 s it is 0.38 m/s² (current 1.72). Patch 1's faster limits carry the command back to the plan
+  ([`lta_handback_return.json`](../data/summaries/lta_handback_return.json)).
 - **Cost:** in the 22 % of override frames where the wheel is short of the command, following the wheel moves the command away
   from the plan until the driver lets go.
 - **Precedent:** none upstream for this exact rule. Angle cars whose EPS drops out on override (Tesla, PSA) command the
@@ -111,6 +115,15 @@ apply_angle += driver_blend * (steering_angle - apply_angle)
   a driver-torque allowance and a maximum. Both are torque-side.
 - **Aim:** break the stiff-then-limp loop that makes LTA drivers press 70-90 % of curve time (02).
 - **Status:** untested. It needs a road test with pressing time, torque-cut share and lane position compared with patch 1 + 2.
+- **openpilot-side risk:** for Toyota, openpilot flags angle saturation when \|desired − measured\| > 2.5° for `steerLimitTimer`
+  while the driver is not pressing. A resting hand below the pressed threshold now moves the wheel off the plan by design, so
+  the road test must count steer-saturated alerts.
+
+## openpilot side
+
+For Toyota, openpilot does not use the sent angle (`actuatorsOutput`) for control. `steer_limited_by_safety` only feeds the
+saturation check on Tesla and Hyundai, so patches 1 and 2 change nothing in openpilot's own logic. Saturation on Toyota uses
+desired against measured angle and is suspended while the driver presses.
 
 ## Tried and rejected
 

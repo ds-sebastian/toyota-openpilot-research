@@ -41,4 +41,4 @@ The same holds in the 4,267 frames where the camera, not openpilot, was in contr
   the EPS under openpilot. "openpilot is stronger than stock between 40 and 150" is therefore inferred (◐), from the request
   side only. The panda does not check `PERCENTAGE`.
 - **Before using `PERCENTAGE` in openpilot:** a supervised injection test (06) would show whether it scales EPS torque or the
-  internal rate limits. #28847 noted that varying `SETME_X64` (`TORQUE_WIND_DOWN`) lowered both on a Camry.
+  internal rate limits. In a #28847 comment, sshane noted that varying `SETME_X64` (now `TORQUE_WIND_DOWN`) lowered both on his Camry.

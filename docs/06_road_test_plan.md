@@ -3,6 +3,13 @@
 What would close the open points in 01-05, in order. Each item lists the build, what to drive, and what to compute. The
 tools in [`tools/`](../tools) work on any rlog list (`lta_extract_ticks.py LOGS.txt`, with a group name per line).
 
+## 0. Precondition: engage past the lateral-accel cap
+
+Before driving patch 1, add an opendbc safety test: at about 12 m/s, hold the measured angle 10° past the cap with lateral
+inactive, then engage. Count the frames the safety blocks with the real reset logic, and check that the controller does not
+fault the EPS while blocked (compare opendbc #2745 / #2746, which handle this generically). On the road, avoid engaging mid-curve
+until this is understood.
+
 ## 1. Patch 1 + 2 on an LTA car (closes most of PR A and B)
 
 - **Build:** the fork the car runs, with `patches/01` and `02` applied to its opendbc.
@@ -39,12 +46,13 @@ tools in [`tools/`](../tools) work on any rlog list (`lta_extract_ticks.py LOGS.
 
 ## 4. Patch 3 experiment (can LTA beat LKA on workload)
 
-- **Build:** patches 01 + 03 (03 includes 02's behaviour at the cut).
+- **Build:** patches 01, 02 and 03 in order (03 replaces 02's threshold with the gradual blend, equal to 02 at the cut).
 - **Drive:** the same routes as test 1, same driver, at least 1 h each build. Ideally the owner's car on LKA as well, for a
   same-driver comparison.
 - **Compute (`lta_extra_stats.py`):** driver pressing share in curves, torque-cut share, driver torque p50 / p90, hands-off
   tracking, lane position from the model.
-- **Pass:** pressing in curves well below today's 70-90 %, toward LKA's 38 %, with no loss in tracking.
+- **Pass:** pressing in curves well below today's 70-90 %, toward LKA's 38 %, with no loss in tracking and no rise in
+  steer-saturated alerts (`selfdriveState` / `onroadEvents` `steerSaturated`).
 
 ## 5. Second LTA car variant
 
