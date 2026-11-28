@@ -33,6 +33,9 @@ The replayed table reproduces the logged command to within 0.37° (p99).
 | 15-20 | 74 | 3.2 % | 0.04 | 0.16 % |
 | 20-40 | 338 | 1.0-1.6 % | ≤ 0.02 | ≤ 0.01 % |
 
+- **The same on a second car.** The LKA car's 13 min on LTA (Japanese-built EPS): the table binds on 31 % of frames below
+  10 m/s and on 4.5 % at 10-20 m/s, and 1.8 % / 1.1 % of frames lose more than 0.5 m/s²
+  ([`second_car_census.json`](../data/summaries/second_car_census.json)).
 - **When it binds.** In short catch-ups: 541 episodes losing more than 0.5 m/s², median 0.16 s. 97-99.6 % of the frames losing
   more than 0.2 m/s² come within 2 s of an engagement or of the end of a driver override.
 - **What the driver feels.** In those frames the wheel is often ahead of the lagging command (46 % by more than 1°), so the EPS

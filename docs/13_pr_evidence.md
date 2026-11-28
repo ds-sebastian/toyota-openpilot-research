@@ -32,7 +32,8 @@ Plan and framing: [04](04_upstreaming.md). Details: [01](01_lta_what_limits_it.m
 | 15-20 | 3.2 % | 0.04 | 0.16 % → 0 |
 | 20-40 | 1.0-1.6 % | ≤ 0.02 | ≤ 0.01 % → 0 |
 
-97-99.6 % of the frames losing more than 0.2 m/s² come within 2 s of engaging or of the end of a driver override.
+97-99.6 % of the frames losing more than 0.2 m/s² come within 2 s of engaging or of the end of a driver override. On a
+second car (13 min on LTA, Japanese-built EPS) the table binds on 31 % of frames below 10 m/s and 4.5 % at 10-20 m/s.
 
 ## What the wheel does (EPS model, 0.12° held-out RMS; 0.17° on a second car)
 
