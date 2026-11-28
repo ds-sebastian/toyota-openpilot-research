@@ -32,10 +32,11 @@ Phase 2 is optional, after phase 1 looks good, in order:
   have a `/data/openpilot/prebuilt` file and no build files. sunnypilot `master` has the build files and builds on the
   device (checked 2026-11-28; its opendbc is synced to the same upstream commit the patches were made on).
 
-**Step 0 (always): make sure the branch builds on the device**, over SSH:
+**Step 0 (always, after installing the branch and before applying anything): make sure it builds on the device.** Over
+SSH:
 
 ```bash
-[ -e /data/openpilot/prebuilt ] && { echo "PREBUILT: stop, this branch cannot rebuild the panda"; exit 1; }
+if [ -e /data/openpilot/prebuilt ]; then echo "PREBUILT: stop, this branch cannot rebuild the panda"; else echo "OK: builds on device"; fi
 ```
 
 If it prints PREBUILT, stop and install a building branch first (path A or B).
@@ -61,8 +62,8 @@ sudo reboot
 - If `--check` fails, stop. sunnypilot `master` has moved; send the output of `git log -1` in
   `/data/openpilot/opendbc_repo`.
 - The baseline is the same `master` before applying.
-- Revert: `cd /data/openpilot/opendbc_repo && git checkout -- opendbc && sudo reboot`. The panda is reflashed with the
-  stock safety on that boot.
+- Revert: `cd /data/openpilot/opendbc_repo && git checkout -- opendbc`, then run the ARS510 installer again (the checkout
+  also removes its hook), then `sudo reboot`. The panda is reflashed with the stock safety on that boot.
 
 **Both paths: after the first boot.**
 1. **Let the build finish.** The first boot rebuilds openpilot and the panda firmware (10-20 min on the device). pandad
@@ -102,7 +103,7 @@ sudo reboot
 | dash LTA / steering fault, "steering temporarily unavailable", PCS or LTA warning light | the EPS dropped LTA. Today this already happens about 16 times per engaged hour, always when the wheel turns faster than ~100 °/s at low speed, usually because you turned it quickly yourself. New would be faults **without** a fast hand turn | take over, note the time and whether you were turning the wheel; report; revert if faults appear without a fast hand turn |
 | openpilot "TAKE CONTROL" / steer-saturated alert more often than usual | the wheel is not reaching the plan | note time; report |
 | wheel shakes or oscillates at low speed (parking lots, slow turns) | rate limit too high for this EPS at low speed | report with time; this is the main risk from comma's 2023 tuning notes |
-| wheel snaps or yanks when you let go after steering | the handback step; phase 2 `patches/21` targets this | note it; compare with the baseline |
+| wheel snaps or yanks when you let go after steering | the handback step; phase 2a (`patches/32`) targets this | note it; compare with the baseline |
 | turns at 15-35 mph feel more confident, less lag after engaging or letting go | expected improvement | note the places |
 | highway feels the same | expected | |
 | highway feels twitchier | not expected (replay shows the same command) | report with time |
