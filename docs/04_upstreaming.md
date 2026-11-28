@@ -58,6 +58,7 @@ evidence.
 | comma's route test (`test_models`, RAV4 2023 CI route) | ● 7 / 7 pass | ● |
 | where the wheel goes, not just the command | ◐ EPS-model simulation: low-speed catch-up error 1 s after the event roughly halved (12) | ◐ slightly worse tracking, slightly less snap-back (12) |
 | highway unchanged | ● command differs > 1 CAN unit on 0.8 % of frames above 20 m/s; jitter 0.148° → 0.150° | n/a |
+| other Toyotas unchanged | ● torque-control platforms send byte-identical CAN; no RAV4 2023 route in openpilot process replay | ● |
 | rebut #28847 ("EPS limits jerk") | ◐ EPS-driven wheel rates 19-26 °/s p90 on one car, not an injection test | n/a |
 | route on the PR branch | ○ missing | ○ missing |
 | lateral maneuver reports, master vs branch | ○ missing | ○ optional |

@@ -58,7 +58,7 @@ Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint tab
 | speed | 5 m/s | 10 | 15 | 20 | 25 | 30 | 35 |
 |---|---|---|---|---|---|---|---|
 | current wind-up / unwind °/s | 15 / 18 | 13 / 17 | 11 / 16 | 9.4 / 14 | 7.5 / 13 | 7.5 / 13 | 7.5 / 13 |
-| patch 1 °/s (cap 50) | 50 | 50 | 42 | 26 | 19 | 15 | 12.7 |
+| patch 1 °/s (cap 50) | 50 | 50 | 41 | 26 | 19 | 15 | 12.7 |
 
 - **Slip factor matters:** without it the limits at 30 m/s would be 1.7× lower.
 - **Steer ratio:** the stock 14.3 is used, as in `CarSpecs`, where paramsd learns 16.4-17.5 on the LTA car. The angle limits
@@ -90,6 +90,9 @@ Patch 2 adds "cuts" by design: while the driver overrides, the command follows t
   - comma's route test (`test_models` on the RAV4 2023 CI route) passes 7 of 7.
   - ruff, ty and MISRA are clean.
   - The sunnypilot port (`patches/20`) passes sunnypilot's Toyota and full suites.
+  - **Torque-control Toyotas are untouched.** Driven with the same random control sequence, their sent CAN is byte-identical
+    with and without the patches (RAV4 2022, Corolla TSS2, Camry TSS2); only the RAV4 2023 changes. No RAV4 2023 route is
+    in openpilot's process replay, so no expected diff there.
 - **Real-car offsets.** An independent probe in the adversarial review drove libsafety with the controller's output for
   300 random trials at 0-40 m/s with ±4.5° sensor offsets: 0 of 30,000 frames rejected.
 
@@ -181,5 +184,6 @@ desired against measured angle and is suspended while the driver presses.
 | Use `PERCENTAGE` < 100 | the stock camera does, but what the EPS does with it is unobserved; panda does not check it. Needs an injection test (06). |
 | `SETME_X3` other values | 1 is the TSS 2.5 value (≈ 3000 torque per comma), 3 would lower it; 0 / 2 untried. |
 | Raise the 1500 EPS torque cut | binds ≤ 0.2 % of frames. |
+| Debounce the driver-torque cut to the panda's sample window | the cut chatters: 26,384 cut episodes, median 80 ms, 39 % ≤ 40 ms, median gap 180 ms. But the ≤ 40 ms blips are only 4 % of cut time and remove at most ~60 torque units each (EPS ramp 1500 units/s), while a debounce adds up to 100 ms of resistance at real override starts. Not adopted. |
 | Closed-loop angle correction (P on yaw error) | `latcontrol_angle` is open loop upstream; tracking below 1 Hz already matches LKA. It would be an openpilot change, not opendbc. |
 | Filter the command (Nissan style) | the wheel jitter is equal on LTA and LKA (0.22°). |

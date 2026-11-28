@@ -1,0 +1,82 @@
+# 13 PR evidence pack (patch 1)
+
+Everything a reviewer of "Toyota: vehicle model lateral limits for LTA" is likely to ask for, in one place.
+Plan and framing: [04](04_upstreaming.md). Details: [01](01_lta_what_limits_it.md), [03](03_patches.md),
+[12](12_eps_model_and_simulation.md).
+
+## The change
+
+- **Limits:** TOYOTA_RAV4_TSS2_2023 (LTA) moves from the 2023 speed-breakpoint table to comma's vehicle-model angle limits
+  (Tesla, BYD): 3.6 m/s³ lateral jerk and 3.6 m/s² lateral accel. Model: steer ratio 14.3, wheelbase 2.68986 m, slip factor
+  −0.000786.
+- **Real-time check:** 50 Hz.
+- **Controller:** 1 °/frame rate cap.
+- **Engage gate:** steering does not start while the wheel is beyond the lateral-accel limit.
+- **Request consistency:** the limiter uses the request bits' `lat_active`.
+
+![limits](../img/lta_limits.png)
+
+| speed | 5 m/s | 10 | 15 | 20 | 25 | 30 | 35 |
+|---|---|---|---|---|---|---|---|
+| current wind-up / unwind °/s | 15 / 18 | 13 / 17 | 11 / 16 | 9.4 / 14 | 7.5 / 13 | 7.5 / 13 | 7.5 / 13 |
+| new (controller) °/s | 50 | 50 | 41 | 26 | 19 | 15 | 12.7 |
+| new lateral-accel cap ° (torque-sensor frame) | 94.9 (EPS max) | 85 | 41 | 26 | 19 | 15 | 12.7 |
+
+## Why: where the current table binds (one 2025 RAV4 Hybrid, 13.5 engaged h above 5 m/s)
+
+| speed m/s | table binds | lost lateral accel p99 | frames losing > 0.5 m/s², current → new |
+|---|---|---|---|
+| 0-5 | 35 % | 0.26 m/s² | 0.33 % → 0.03 % |
+| 5-10 | 23 % | 0.64 | 1.76 % → 0.33 % |
+| 10-15 | 8.0 % | 1.47 | 2.81 % → 0.13 % |
+| 15-20 | 3.2 % | 0.04 | 0.16 % → 0 |
+| 20-40 | 1.0-1.6 % | ≤ 0.02 | ≤ 0.01 % → 0 |
+
+97-99.6 % of the frames losing more than 0.2 m/s² come within 2 s of engaging or of the end of a driver override.
+
+## What the wheel does (EPS model, 0.12° held-out RMS; 0.17° on a second car)
+
+| event, 3-15 m/s | wheel error to plan, mean over 1 s, p90: current → new | at 1 s, p90 |
+|---|---|---|
+| after a torque return (1,868) | 0.290 → 0.191 m/s² | 0.275 → 0.144 |
+| after engaging (102) | 0.234 → 0.168 | 0.237 → 0.107 |
+
+Results hold with the EPS capped at 30 °/s. Above 15 m/s the change is small (0.255 → 0.244).
+
+## The EPS is not the limit the table assumed
+
+When torque returns, the command is further from centre than the wheel, the EPS torque points toward the command and the
+driver isn't pushing that way. In the fastest tenth of those events the EPS moved the wheel at 19-26 °/s at every speed,
+2-2.5× the current wind-up limit.
+
+![EPS step rates](../img/lta_eps_step_rates.png)
+
+## Safety and regressions
+
+| check | result |
+|---|---|
+| Toyota safety tests (incl. new lateral accel / jerk tests, 50 Hz timers) | pass; fail on wrong steer ratio, slip factor, wheelbase, frequency, or any check removed |
+| coverage | 100 % line and branch |
+| mutation test | 1,904 / 1,904 killed |
+| MISRA, ruff, ty | clean |
+| full opendbc suite | pass |
+| `test_models`, RAV4 2023 CI route | 7 / 7 |
+| controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, both signs) | 0 blocked frames; without the gate 46 / 80 blocked |
+| controller output replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
+| random trials 0-40 m/s with ±4.5° sensor offset (independent review) | 0 / 30,000 rejected |
+| real-time rate on logged timing | peak 14 frames per 250 ms against 16 |
+| lateral-accel cap with logged offsets (1.6-4.1°) | never binds; peak demand 85 % |
+| cap with +4° extra offset error | binds on 0.0003 % of frames |
+| highway (> 20 m/s) | command differs > 1 CAN unit on 0.8 % of frames; jitter 0.148° → 0.150° |
+| torque-control Toyotas | byte-identical CAN |
+
+## Known limits, stated up front
+
+- **Panda looseness.** The safety allows more than before:
+  - at low speed: about 10 °/frame at 5 m/s, against 0.36;
+  - at 20-35 m/s: a 1.7-2.8× larger, symmetric wind-up step.
+
+  This matches Tesla and BYD. The controller is what holds 1 °/frame.
+- **`max_angle` is enforced only while inactive**, as before. A shared hardening belongs in its own PR.
+- **Steer ratio.** The stock 14.3 against a learned ~16.8 makes the limits about 15 % tighter in true lateral accel.
+- **One car's EPS evidence (◐), no injection test, no road drive with the patch yet.** These are the missing items in 04.

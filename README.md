@@ -31,6 +31,7 @@ and a script in [`tools`](tools).
 | EPS model and simulation | fitted EPS response (0.12° held-out RMS), catch-up simulation, `MAX_ANGLE_RATE` sweep | ◐ model | [12](docs/12_eps_model_and_simulation.md) |
 | comma precedents, LTA history | ~17 angle / curvature limit PRs with what was asked for; every Toyota LTA PR since 2023 | ● sources | [09](docs/09_comma_precedents_and_lta_history.md) |
 | How forks drive LTA | no field raises EPS authority; no closed loop on Toyota; the fork precedents for feedback and blending | ● code reads | [10](docs/10_how_forks_drive_lta.md) |
+| PR evidence pack | every table and figure for the upstream PR in one page | | [13](docs/13_pr_evidence.md) |
 | Dash: LTA icon and follow-up dots | 0x412 `LKAS_STATUS` 2 = green icon, `BARRIERS` 0 = highlight off, bit 38 = the three dots | ● on the dash | [07](docs/07_dash_lta_display.md) |
 
 ## Can LTA beat LKA?
