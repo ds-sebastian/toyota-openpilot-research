@@ -100,6 +100,11 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
 | (second review) the `lat_active` fix is a separate bug fix | should-fix | split into its own PR (patch 0) with its own test |
 | (second review) dead `continue` in the jerk test; angle block on `frame % 2` while `STEER_STEP` is 2; "a few degrees" unquantified | should-fix / nit | removed; `STEER_STEP`; "up to ~4 degrees" |
 | (second review) `MAX_ANGLE_RATE` reason needs a number | should-fix | every recorded LTA fault followed a wheel rate ≥ 100 °/s (01); the comment says so |
+| (third review) fuzz with the safety in the loop, 300 seeds × 3000 frames | — | 0 rejections with physical inputs; base 66b40028 fails 100 / 100 seeds during the request cut (PR 1 fixes it) |
+| (third review) clip-after-rate-limit in the shared helper exceeds the cap while accelerating at the limit (≥ 7 m/s² to hit the safety) | should-fix | documented in the PR 2 message; shared code, a separate change |
+| (third review) commit-message numbers mixed controller and safety values (0.36 vs 0.30 wind-up) | should-fix | corrected |
+| (third review) why is the gate Toyota-only; PR 2 depends on PR 1's harness | should-fix | answered in the PR 2 body; "stacked on PR 1" stated |
+| (third review) `setUp()` in a subTest loop; redundant term; harness doesn't feed driver torque to the safety | nit | `_reset()` helper; removed; driver torque fed |
 | nested `class LTA` has no precedent; vehicle model built for every Toyota | nit | `ANGLE_LIMITS` at top level with `STEER_STEP = 2` for angle cars; vehicle model only for angle control |
 | `CC.latActive` vs `lat_active` mismatch (pre-existing) | nit | limiter uses `lat_active` |
 | deleted comment on the EPS torque-rate limit; hard-coded 17.452007 in a test; missing TODO | nit | restored / `self.DEG_TO_CAN` / TODO added |
@@ -143,26 +148,32 @@ Adds TestToyotaLtaController, which drives the car controller with the safety in
 ```
 Toyota: vehicle model lateral limits for LTA
 
+Stacked on #<PR 1> (reuses its controller-with-safety test harness).
+
 Moves the RAV4 2023+ (LTA) from the speed-breakpoint angle table to steer_angle_cmd_checks_vm /
 apply_steer_angle_limits_vm, as planned in the 0.9.9 release ("such as Toyota RAV4 2023+"): 3.6 m/s^3 jerk and
-3.6 m/s^2 lateral accel from the TOYOTA_RAV4_TSS2_2023 vehicle model, 50 Hz real time check, 1 deg/frame controller cap.
+3.6 m/s^2 lateral accel from the TOYOTA_RAV4_TSS2_2023 vehicle model, 50 Hz real time check, 1 deg/frame
+controller cap.
 
-Requires PR 1.
-
-Why: below 15 m/s the table (15 -> 12 deg/s) cuts the command on 8-35 % of engaged frames (up to 1.47 m/s^2 at p99),
+Why: below 15 m/s the table (15 -> 11 deg/s) cuts the command on 8-35 % of engaged frames (up to 1.5 m/s^2 at p99),
 almost all in catch-ups right after engaging or after an override. Above 20 m/s it binds on ~1 % of frames.
 In the fastest tenth of torque returns with a gap to close, the EPS moved the wheel at 19-26 deg/s, so the table
 is not the EPS limit.
 
 Behaviour notes:
-- the safety allows 1.7-2.8x the old wind-up step at 20-35 m/s, symmetric; the controller's command differs from
-  the table's on 0.8 % of highway frames
+- low speed: safety allows ~10 deg/frame at 5 m/s (old 0.30 up / 0.36 down), like Tesla/BYD; the 1 deg/frame
+  controller cap keeps commands at half the wheel rate that preceded every LTA fault in the logs (>= 100 deg/s)
+- 20-35 m/s: safety allows a 1.7-2.8x larger, symmetric wind-up step; unwind ~3 % tighter above 33 m/s; the sent
+  command differs from the table's on 0.8 % of highway frames
 - the controller doesn't start steering while the last angle sent is beyond the lateral accel limit (otherwise
-  safety blocks every frame until the wheel comes back); tested with the safety in the loop
-- the 1 deg/frame controller cap keeps commands at half the wheel rate that preceded every LTA fault in the logs
-  (>= 100 deg/s); the panda allows more at low speed, as for Tesla and BYD
+  safety blocks every frame until the wheel comes back). Tesla's EPS gates engagement on hands-on state; Toyota has
+  no equivalent, so the controller waits. Tested with the safety in the loop at 5-100 deg/s wheel returns and +-3 deg
+  offsets. A generic version could live in apply_steer_angle_limits_vm (see #2746)
+- the shared helper clips to the lateral accel limit after the rate limit, so accelerating at the limit can exceed
+  the 1 deg/frame cap; reaching the safety's jerk limit that way takes >= 7 m/s^2 of acceleration
 
 Validation: <route on this branch>, lateral maneuver reports master vs branch <links>.
 Safety tests with 100 % line and branch coverage, mutation test clean, test_models on the RAV4 2023 route.
-Replay of the new limits over 15.3 engaged LTA hours through the new safety: 0 rejected frames.
+Replay of the new limits over 15.3 engaged LTA hours through the new safety: 0 rejected frames; a 300-seed
+randomized controller + safety fuzz (speed, angle, offset, driver torque, lat / controls toggling): 0 rejected.
 ```

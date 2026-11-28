@@ -1,7 +1,10 @@
-From c233fbda919dbb3c5046bbc0fa541204e46b3c4d Mon Sep 17 00:00:00 2001
+From dc03029f1bd1398b36455dff681ebc99602ff1e9 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 02:14:15 -0500
 Subject: [PATCH] Toyota: vehicle model lateral limits for LTA
+
+Stacked on "Toyota: LTA angle follows the wheel while the request is cut"
+(its controller-with-safety test harness is reused here).
 
 Move the RAV4 2023+ (LTA) from the speed breakpoint angle table to the vehicle
 model limits Tesla and BYD use (steer_angle_cmd_checks_vm /
@@ -9,38 +12,41 @@ apply_steer_angle_limits_vm): 3.6 m/s^3 lateral jerk and 3.6 m/s^2 lateral accel
 from the TOYOTA_RAV4_TSS2_2023 vehicle model, 50 Hz real time check, and a
 1 deg/frame (50 deg/s) controller rate cap.
 
-Why: below 15 m/s the table (15 -> 12 deg/s wind-up) cut the command on 8-35 %
-of engaged frames, losing up to 1.7 m/s^2, almost all in catch-ups right after
-engaging or a driver override. Above 20 m/s it bound on ~1 % of frames.
+Why: below 15 m/s the table (15 -> 11 deg/s wind-up) cut the command on 8-35 %
+of engaged frames, losing up to 1.5 m/s^2 (p99), almost all in catch-ups right
+after engaging or a driver override. Above 20 m/s it bound on ~1 % of frames.
 
-What safety allows now:
-- low speed: much more, like Tesla/BYD (~10 deg/frame at 5 m/s vs 0.36, more
-  below). The controller cap is what limits the command: every LTA fault in
-  15.3 h of logs followed a wheel rate >= 100 deg/s (p10 141), so 50 deg/s keeps
-  a 2x margin
-- 20-35 m/s: a 1.7-2.8x larger, symmetric wind-up step (0.56 vs 0.20 deg/frame
-  at 20 m/s); the sent command differs from the table's on 0.8 % of highway
-  frames
+What changes:
+- low speed: safety allows much more, like Tesla/BYD (~10 deg/frame at 5 m/s
+  vs the old 0.30 up / 0.36 down); the controller's 1 deg/frame cap is what
+  keeps the rate low. Every LTA fault in 15.3 h of logs followed a wheel rate
+  >= 100 deg/s (p10 141). The shared helper applies the lateral accel clip after
+  the rate limit, so the cap can be exceeded while accelerating at the limit;
+  this needs >= 7 m/s^2 of acceleration to reach the safety's jerk limit.
+- 20-35 m/s: safety allows a 1.7-2.8x larger wind-up step (0.56 vs 0.20
+  deg/frame at 20 m/s); unwind is symmetric now and ~3 % tighter above 33 m/s.
+  The sent command differs from the table's on 0.8 % of highway frames.
 - the model uses the stock steer ratio 14.3 where paramsd learns ~16.8, so the
   angle limits are ~15 % tighter in practice; the LTA angle is the torque sensor
   angle (1.6-4.1 deg off the true angle seen), which never made the lateral
-  accel limit bind
+  accel limit bind.
 
 Don't start steering while the last angle sent is beyond the lateral accel
 limit: safety checks the next command against it and would block every frame
-until the driver brings the wheel back.
+until the driver brings the wheel back. Tesla's EPS needs hands-on state to
+engage; Toyota has no equivalent, so the controller waits.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- opendbc/car/toyota/carcontroller.py     | 31 ++++++--
+ opendbc/car/toyota/carcontroller.py     | 34 ++++++---
  opendbc/car/toyota/tests/test_toyota.py | 27 ++++++-
  opendbc/car/toyota/values.py            | 18 ++---
  opendbc/safety/modes/toyota.h           | 19 ++---
  opendbc/safety/tests/test_toyota.py     | 96 +++++++++++++++++++++++--
- 5 files changed, 161 insertions(+), 30 deletions(-)
+ 5 files changed, 162 insertions(+), 32 deletions(-)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index 1423f637..daaebc9b 100644
+index 1423f637..40907633 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
 @@ -1,7 +1,7 @@
@@ -111,17 +117,27 @@ index 1423f637..daaebc9b 100644
  
      self.last_torque = apply_torque
  
-@@ -144,7 +161,7 @@ class CarController(CarControllerBase):
+@@ -144,16 +161,15 @@ class CarController(CarControllerBase):
  
      # STEERING_LTA does not seem to allow more rate by sending faster, and may wind up easier
      if self.frame % 2 == 0 and self.CP.flags & ToyotaFlags.TSS2:
 -      lta_active = lat_active and self.CP.steerControlType == SteerControlType.angle
-+      lta_active = self.lta_active and self.CP.steerControlType == SteerControlType.angle
        # cut steering torque with TORQUE_WIND_DOWN when either EPS torque or driver torque is above
        # the threshold, to limit max lateral acceleration and for driver torque blending respectively.
        full_torque_condition = (abs(CS.out.steeringTorqueEps) < self.params.STEER_MAX and
+                                abs(CS.out.steeringTorque) < self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE)
+ 
+       # TORQUE_WIND_DOWN at 0 ramps down torque at roughly the max down rate of 1500 units/sec
+-      torque_wind_down = 100 if lta_active and full_torque_condition else 0
++      torque_wind_down = 100 if self.lta_active and full_torque_condition else 0
+       can_sends.append(toyotacan.create_lta_steer_command(self.packer, self.CP.steerControlType, self.last_angle,
+-                                                          lta_active, self.frame // 2, torque_wind_down))
++                                                          self.lta_active, self.frame // 2, torque_wind_down))
+ 
+       if self.CP.flags & ToyotaFlags.SECOC.value:
+         lta_steer_2 = toyotacan.create_lta_steer_command_2(self.packer, self.frame // 2)
 diff --git a/opendbc/car/toyota/tests/test_toyota.py b/opendbc/car/toyota/tests/test_toyota.py
-index a3736510..8328883c 100644
+index edb2c83f..a930c1e0 100644
 --- a/opendbc/car/toyota/tests/test_toyota.py
 +++ b/opendbc/car/toyota/tests/test_toyota.py
 @@ -1,12 +1,16 @@
@@ -142,7 +158,7 @@ index a3736510..8328883c 100644
  from opendbc.safety.tests.common import CANPackerSafety
  from opendbc.safety.tests.libsafety import libsafety_py
  from opendbc.testing import fuzzy_test
-@@ -208,3 +212,24 @@ class TestToyotaLtaController(unittest.TestCase):
+@@ -213,3 +217,24 @@ class TestToyotaLtaController(unittest.TestCase):
        self.assertEqual((True, True), self._step(10., 5., True, desired=15.))
      for _ in range(50):
        self.assertEqual((False, True), self._step(10., 5., True, desired=15., driver_torque=600.))
@@ -153,7 +169,7 @@ index a3736510..8328883c 100644
 +    for speed, rate, offset in itertools.product((15., 25., 35.), (5., 50., 100.), (0., 3., -3.)):
 +      for sign in (-1, 1):
 +        with self.subTest(speed=speed, rate=rate, offset=offset, sign=sign):
-+          self.setUp()
++          self._reset()
 +          max_angle = get_max_angle_vm(speed, VM, CarControllerParams(self.CP))
 +          for _ in range(10):
 +            self._step(speed, sign * (max_angle + 5), False, offset=offset)

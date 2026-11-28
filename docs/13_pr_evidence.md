@@ -67,6 +67,7 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 | controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, wheel returning at 5 / 50 / 100 °/s, offsets 0 / ±3°, both signs) | 0 blocked frames; fails 54 cases without the gate, 20 with a wheel-angle gate |
 | patch 1 controller limits replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
 | random trials 0-40 m/s with ±4.5° sensor offset (independent review) | 0 / 30,000 rejected |
+| randomized fuzz, controller + safety, 300 seeds × 3000 frames (speed 0-45 m/s, angle ±500°, offset ±5°, driver torque incl. 500 boundary, lat and controls toggling; third review) | 0 rejected with physical inputs; base 66b40028 fails 100 / 100 seeds (fixed by PR 1) |
 | real-time rate on logged timing | peak 14 frames per 250 ms against 16 |
 | lateral-accel cap with logged offsets (1.6-4.1°) | never binds; peak demand 85 % |
 | cap with +4° extra offset error | binds on 0.0003 % of frames |
@@ -81,6 +82,8 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
   - at 20-35 m/s: a 1.7-2.8× larger, symmetric wind-up step.
 
   This matches Tesla and BYD. The controller is what holds 1 °/frame.
+- **Accelerating at the lateral-accel limit** can exceed the 1 °/frame cap, because the shared helper clips after the rate
+  limit. Reaching the safety's jerk limit that way takes ≥ 7 m/s² of acceleration.
 - **`max_angle` is enforced only while inactive**, as before. A shared hardening belongs in its own PR.
 - **Steer ratio.** The stock 14.3 against a learned ~16.8 makes the limits about 15 % tighter in true lateral accel.
 - **One car's EPS evidence (◐), no injection test, no road drive with the patch yet.** PR 2 stays a draft until these are

@@ -1,4 +1,4 @@
-From 57609438927319d7b932d74bd7fc6ce6ba24a955 Mon Sep 17 00:00:00 2001
+From e057d73f3840031a60af89a3e7cc1b823b948db2 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 02:16:42 -0500
 Subject: [PATCH] Toyota: LTA yields to driver torque gradually (sunnypilot
@@ -11,7 +11,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 6 insertions(+), 4 deletions(-)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index 136b8ae..2cafd14 100644
+index d973e62..680a277 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
 @@ -142,10 +142,11 @@ class CarController(CarControllerBase, GasInterceptorCarController):

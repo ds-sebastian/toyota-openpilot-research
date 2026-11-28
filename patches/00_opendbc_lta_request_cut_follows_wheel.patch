@@ -1,4 +1,4 @@
-From b1325d864e7a1b881ddff4e5b5dcd12ce28469a8 Mon Sep 17 00:00:00 2001
+From 84204bb721af86e0c3e71208072b017b59df45a3 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 02:13:32 -0500
 Subject: [PATCH] Toyota: LTA angle follows the wheel while the request is cut
@@ -14,8 +14,8 @@ Adds a controller test with the safety in the loop.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  opendbc/car/toyota/carcontroller.py     |  2 +-
- opendbc/car/toyota/tests/test_toyota.py | 44 ++++++++++++++++++++++++-
- 2 files changed, 44 insertions(+), 2 deletions(-)
+ opendbc/car/toyota/tests/test_toyota.py | 49 ++++++++++++++++++++++++-
+ 2 files changed, 49 insertions(+), 2 deletions(-)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
 index 8216a4f8..1423f637 100644
@@ -31,7 +31,7 @@ index 8216a4f8..1423f637 100644
      self.last_torque = apply_torque
  
 diff --git a/opendbc/car/toyota/tests/test_toyota.py b/opendbc/car/toyota/tests/test_toyota.py
-index 5a1f170f..a3736510 100644
+index 5a1f170f..edb2c83f 100644
 --- a/opendbc/car/toyota/tests/test_toyota.py
 +++ b/opendbc/car/toyota/tests/test_toyota.py
 @@ -1,11 +1,14 @@
@@ -50,7 +50,7 @@ index 5a1f170f..a3736510 100644
  from opendbc.testing import fuzzy_test
  
  Ecu = CarParams.Ecu
-@@ -166,3 +169,42 @@ class TestToyotaFingerprint(unittest.TestCase):
+@@ -166,3 +169,47 @@ class TestToyotaFingerprint(unittest.TestCase):
          platforms_with_shared_codes |= {str(platform), *matches}
  
      assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
@@ -60,6 +60,9 @@ index 5a1f170f..a3736510 100644
 +  """Drives the LTA car controller with the panda safety in the loop."""
 +
 +  def setUp(self):
++    self._reset()
++
++  def _reset(self):
 +    self.CP = CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2023)
 +    self.CI = CarInterface(self.CP)
 +    self.safety = libsafety_py.libsafety
@@ -74,7 +77,9 @@ index 5a1f170f..a3736510 100644
 +    while True:
 +      for _ in range(6):
 +        self.safety.safety_rx_hook(self.packer.make_can_msg_safety("WHEEL_SPEEDS", 0, {f"WHEEL_SPEED_{n}": speed * 3.6 for n in ("FR", "FL", "RR", "RL")}))
-+        self.safety.safety_rx_hook(self.packer.make_can_msg_safety("STEER_TORQUE_SENSOR", 0, {"STEER_ANGLE": angle}))
++        # the safety keeps the last few samples, keep them all equal to this frame's
++        self.safety.safety_rx_hook(self.packer.make_can_msg_safety("STEER_TORQUE_SENSOR", 0, {"STEER_ANGLE": angle,
++                                                                                               "STEER_TORQUE_DRIVER": driver_torque}))
 +      self.safety.set_controls_allowed(True)
 +      self.CI.CS.out = structs.CarState(vEgo=speed, vEgoRaw=speed, steeringAngleDeg=angle - offset, steeringAngleOffsetDeg=offset,
 +                                        steeringTorque=driver_torque)

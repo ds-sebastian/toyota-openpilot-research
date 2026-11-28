@@ -1,4 +1,4 @@
-From 26369176cea81a4c3a45c843dbdec221458a1b45 Mon Sep 17 00:00:00 2001
+From 2d6d7274b3ed25c40da57c5c504c853c98aa1f91 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 02:14:38 -0500
 Subject: [PATCH] Toyota: LTA follows the wheel while the driver overrides
@@ -19,7 +19,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 5 insertions(+)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index daaebc9b..054fef25 100644
+index 40907633..c75bbc3f 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
 @@ -134,6 +134,11 @@ class CarController(CarControllerBase):

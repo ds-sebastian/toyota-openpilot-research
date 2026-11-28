@@ -1,6 +1,6 @@
-From d8b08570c4f550cdffbeac39b43d85c539984eea Mon Sep 17 00:00:00 2001
+From 5ec245f8c8f6926006a05cec20dcc1f2118e8167 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
-Date: Sat, 28 Nov 2026 02:18:04 -0500
+Date: Sat, 28 Nov 2026 02:38:37 -0500
 Subject: [PATCH] Toyota: LTA dash icons and follow-up dots (on top of the LTA
  limit patches)
 
@@ -11,7 +11,7 @@ Subject: [PATCH] Toyota: LTA dash icons and follow-up dots (on top of the LTA
  3 files changed, 18 insertions(+), 4 deletions(-)
 
 diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
-index 054fef25..e87a76ed 100644
+index c75bbc3f..47aa88cd 100644
 --- a/opendbc/car/toyota/carcontroller.py
 +++ b/opendbc/car/toyota/carcontroller.py
 @@ -61,6 +61,7 @@ class CarController(CarControllerBase):
@@ -22,7 +22,7 @@ index 054fef25..e87a76ed 100644
  
      # Vehicle model for LTA lateral limiting, only used with angle control
      if self.CP.steerControlType == SteerControlType.angle:
-@@ -308,10 +309,17 @@ class CarController(CarControllerBase):
+@@ -307,10 +308,17 @@ class CarController(CarControllerBase):
          # forcing the pcm to disengage causes a bad fault sound so play a good sound instead
          send_ui = True
  
