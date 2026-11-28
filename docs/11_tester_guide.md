@@ -72,8 +72,8 @@ So the patch needs a branch that builds on the device:
    - highway lane keeping and gentle highway curves.
 3. **If comfortable:** engage once in a gentle curve at 25-35 mph.
    - Expected: steering starts normally.
-   - Possible: in a tight curve at speed, openpilot may not steer for a moment until the wheel is back within the
-     lateral-accel limit. Take over if needed and note the time.
+   - By design: in a tight curve at speed, LTA does not start steering until the wheel is back within the lateral-accel
+     limit. Steer yourself until then, and note the time if it takes long.
 4. **Optional, comma-style evidence:** the lateral maneuvers tool (`tools/lateral_maneuvers`) at 20 and 30 mph on an empty road,
    on both builds, if your fork exposes it.
 

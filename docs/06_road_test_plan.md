@@ -3,12 +3,11 @@
 What would close the open points in 01-05, in order. Each item lists the build, what to drive, and what to compute. The
 tools in [`tools/`](../tools) work on any rlog list (`lta_extract_ticks.py LOGS.txt`, with a group name per line).
 
-## 0. Precondition: engage past the lateral-accel cap
+## 0. Precondition: engage past the lateral-accel cap (done)
 
-Before driving patch 1, add an opendbc safety test: at about 12 m/s, hold the measured angle 10° past the cap with lateral
-inactive, then engage. Count the frames the safety blocks with the real reset logic, and check that the controller does not
-fault the EPS while blocked (compare opendbc #2745 / #2746, which handle this generically). On the road, avoid engaging mid-curve
-until this is understood.
+Patch 1 now includes an engage gate and a controller test with the safety in the loop (`TestToyotaLtaController`): no
+frame is blocked when engaging with the wheel past the cap, and steering starts once the wheel is inside it (03). On the road,
+check that engaging in a tight curve at speed starts steering once the wheel comes inside the limit, with no fault.
 
 ## 1. Patch 1 + 2 on an LTA car (closes most of PR A and B)
 

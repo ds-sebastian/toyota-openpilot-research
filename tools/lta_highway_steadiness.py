@@ -24,7 +24,7 @@ OLD = AngleSteeringLimits(94.9461, ([5, 25], [0.3, 0.15]), ([5, 25], [0.36, 0.26
 
 def main():
   VM = VehicleModel(get_safety_CP())
-  P = CarControllerParams.LTA
+  P = CarControllerParams(get_safety_CP())
   hf = {"current": [], "patch_1": []}
   step = {"current": [], "patch_1": []}
   differ = n = 0

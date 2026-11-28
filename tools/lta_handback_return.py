@@ -24,7 +24,7 @@ OLD = AngleSteeringLimits(94.9461, ([5, 25], [0.3, 0.15]), ([5, 25], [0.36, 0.26
 
 def main():
   VM = VehicleModel(get_safety_CP())
-  P = CarControllerParams.LTA
+  P = CarControllerParams(get_safety_CP())
   allow = CarControllerParams.MAX_LTA_DRIVER_TORQUE_ALLOWANCE
   res = {k: {10: [], 25: []} for k in ("current", "patch_1_2")}
   returns = frames = 0

@@ -21,5 +21,16 @@
  "baseline_delayed_cmd_rms_deg_p50_p90": [
   0.2594070905766708,
   0.6165617521906545
- ]
+ ],
+ "second_car_validation": {
+  "second_car_runs": 8,
+  "model_rms_deg_p50_p90": [
+   0.17330865985204702,
+   0.2660879381184855
+  ],
+  "baseline_rms_deg_p50_p90": [
+   0.34317479504640336,
+   0.4673757107996826
+  ]
+ }
 }

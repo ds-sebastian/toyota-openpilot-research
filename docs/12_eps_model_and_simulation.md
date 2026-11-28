@@ -17,6 +17,9 @@ on one car, extrapolated to faster commands).
     delay, and a negligible load deficit in the linear range.
 - **Held-out free-run simulation:** wheel angle error 0.12° RMS median (p90 0.44°). A "wheel = command" baseline gives
   0.26° (p90 0.62°).
+- **Second car, same model, no refit:** the LKA car's 13 min on LTA (Japanese-built EPS `8965B42371`, 8 stretches):
+  0.17° RMS median (p90 0.27°), against a 0.34° baseline. The EPS response carries over between the two cars, a 2025
+  Hybrid and an earlier Japanese-built Hybrid.
 - **Limits of the model:**
   - It is linear and was fitted on the rates the EPS saw under today's table.
   - Faster commands are bracketed by an EPS rate cap of 30 °/s, 50 °/s or none.

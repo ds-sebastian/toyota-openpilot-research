@@ -29,14 +29,29 @@ Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint tab
   - vehicle-model parameters of `TOYOTA_RAV4_TSS2_2023`, the only LTA platform: steer ratio 14.3, wheelbase 2.68986 m, slip
     factor −0.000786 (`calc_slip_factor`);
   - `max_angle`, the inactive-angle check, the torque wind-down checks and SecOC are unchanged.
-- **Controller:** `apply_steer_angle_limits_vm`, with `CarControllerParams.LTA` (`STEER_STEP = 2`,
-  `AngleSteeringLimitsVM(94.9461, MAX_ANGLE_RATE=1.0)`) and `VehicleModel(get_safety_CP())`.
+- **Controller:** `apply_steer_angle_limits_vm` with `CarControllerParams.ANGLE_LIMITS` =
+  `AngleSteeringLimitsVM(94.9461, MAX_ANGLE_RATE=1.0)`, `STEER_STEP = 2` set for angle-control cars (STEERING_LTA is sent at
+  50 Hz), and `VehicleModel(get_safety_CP())`, built only for angle control.
+  - **Engage gate:** LTA does not start steering while the torque-sensor angle is beyond the lateral-accel cap. Otherwise the
+    panda would block every frame until the wheel came back, since a command inside the cap is too large a jump and one
+    outside it is over the cap. Once steering, it stays active.
+  - **Request consistency:** the limiter uses the same `lat_active` as the request bits, which include the 500 driver-torque
+    cut-off. Upstream passes `CC.latActive`, so at ≥ 500 driver torque it sends a non-measured angle with the request off,
+    and the panda rejects that.
+  - **Kept from the original:** the comment on the EPS's internal ~1500 units/s torque-rate limit.
   - The 1 °/frame (50 °/s) cap covers the 95th percentile of desired angle rate at every speed (01).
   - It is the knee of the simulated sweep: about 80 % of the uncapped catch-up gain, at wheel rates the EPS was seen to reach
     (12).
   - The panda allows the full vehicle-model step, as for Tesla and BYD.
-- **Tests:** the Toyota angle tests get the lateral-accel and jerk limit tests BYD has, with 50 Hz timers. They fail when the
-  slip factor in `toyota.h` does not match the controller.
+- **Tests:**
+  - **Safety:** the Toyota angle tests get BYD's lateral-accel and jerk limit tests, with 50 Hz timers. They fail with a wrong
+    steer ratio, slip factor, wheelbase or frequency, or with any of the rate, accel or real-time checks removed (checked by
+    mutation in the adversarial review).
+  - **Controller with the safety in the loop** (`TestToyotaLtaController`, car tests): the wheel starts beyond the cap and
+    is brought back at 5 °/s, at 15, 25 and 35 m/s, both directions. Every frame must pass the compiled safety, no request
+    may be sent beyond the cap, and steering must start inside it. Without the gate, 46 of 80 frames are blocked.
+  - **Platform guard:** `test_lta_platforms` (upstream) keeps RAV4 2023 the only angle platform, which `get_safety_CP`
+    relies on.
 
 **Limits it gives:** 3.6 m/s³ jerk and 3.6 m/s² lateral accel. In wheel-angle rate:
 
@@ -68,12 +83,29 @@ Patch 2 adds "cuts" by design: while the driver overrides, the command follows t
 - **Real-time check.** The logged 0x191 timing peaks at 14 frames per 250 ms against the new limit of 16.
 - **Lateral-accel cap never bound.** Peak demand was 85 % of the cap, and 919 engagement starts reached at most 70 %. That
   includes the 1.6-4.1° torque-sensor offset, which the panda cannot see.
-- **Test suites.** Toyota safety tests 324 pass; coverage 100 % line and branch; mutation test 1,904 / 1,904 killed;
-  `test_car_interfaces` passes; ruff, ty and MISRA are clean.
+- **Test suites:**
+  - Toyota safety tests pass, and coverage is 100 % line and branch.
+  - Mutation test: 1,904 of 1,904 mutants killed.
+  - The full opendbc suite passes, including the new controller test.
+  - comma's route test (`test_models` on the RAV4 2023 CI route) passes 7 of 7.
+  - ruff, ty and MISRA are clean.
+  - The sunnypilot port (`patches/20`) passes sunnypilot's Toyota and full suites.
+- **Real-car offsets.** An independent probe in the adversarial review drove libsafety with the controller's output for
+  300 random trials at 0-40 m/s with ±4.5° sensor offsets: 0 of 30,000 frames rejected.
 
 **Risks a reviewer will raise**
-- **Engaging past the cap.** Engaging while the wheel is past the lateral-accel cap blocks steering until the wheel comes back
-  within one jerk step. This is new for Toyota, and Tesla and BYD share it. It happened in none of the 919 engagements.
+- **Engaging past the cap: handled.** The engage gate waits until the wheel is inside the cap. Tesla and BYD don't have this;
+  the community PR opendbc #2746 tries a generic fix in the shared code. It was never needed in the 919 recorded
+  engagements (worst 70 % of the cap).
+- **The panda is looser at low speed.**
+  - With its 1 m/s speed fudge, the panda allows about 158 °/frame below 2 m/s, 40 at 3 m/s, 10 at 5 m/s and 2.1 at
+    10 m/s, against 0.27-0.36 °/frame before.
+  - The 1 °/frame cap is controller-only, as for Tesla and BYD (whose controllers cap at 5 °/frame).
+  - `max_angle` (94.9°) is still only enforced while inactive, as before. A shared hardening (enforce `max_angle` while
+    active in `steer_angle_cmd_checks_vm`) would cover all vehicle-model cars and belongs in its own PR.
+- **Highway: the panda allows more, the controller sends the same.** The wind-up step allowed at 20-35 m/s is 1.7-2.8× the
+  old table's (0.56 vs 0.20 °/frame at 20 m/s) and symmetric. The old asymmetric up/down jerk (about 2.0 up, 3.5 down m/s³ at
+  75 mph) is gone. The stock 14.3 steer ratio against the learned ~16.8 keeps about 15 % of physical margin.
 - **Oscillation.** In #28847 sshane also wrote that the lower table at full torque felt like the less oscillating `SETME_X64` setting he tried on his Camry. Above 20 m/s patch 1 changes
   little in practice, because the table bound on about 1 % of frames there. Below 15 m/s, faster commands could bring that
   oscillation back. That needs a road check.

@@ -2,7 +2,7 @@
 """LTA study: replay the proposed Toyota LTA limiter (vehicle model + follow the wheel on override)
 
 For every engaged LTA run in the per-frame table (lta_extract_ticks.py): feed the logged desired angle (torque-sensor
-frame) through the proposed controller limiter (apply_steer_angle_limits_vm with CarControllerParams.LTA) and through
+frame) through the proposed controller limiter (apply_steer_angle_limits_vm with CarControllerParams(get_safety_CP())) and through
 today's limiter (apply_std_steer_angle_limits with the old table), then send the proposed command through libsafety
 with the logged wheel speed and torque-sensor angle as rx messages. Reports safety rejections (must be 0) and the
 lateral accel each limiter loses against the desired angle, by speed bin.
@@ -89,8 +89,8 @@ def main():
       drv = abs(a[i, C["tq_drv"]])
       override = drv >= CarControllerParams.MAX_LTA_DRIVER_TORQUE_ALLOWANCE
       # proposed controller: vehicle-model limits, and follow the wheel while the driver overrides
-      last_new = apply_steer_angle_limits_vm(meas_ts if override else des, last_new, v, meas_ts, True, CarControllerParams.LTA, VM)
-      last_vm = apply_steer_angle_limits_vm(des, last_vm, v, meas_ts, True, CarControllerParams.LTA, VM)
+      last_new = apply_steer_angle_limits_vm(meas_ts if override else des, last_new, v, meas_ts, True, CarControllerParams(get_safety_CP()), VM)
+      last_vm = apply_steer_angle_limits_vm(des, last_vm, v, meas_ts, True, CarControllerParams(get_safety_CP()), VM)
       last_old = apply_std_steer_angle_limits(des, last_old, v, meas_ts, True, OLD)
       if drv_prev >= CarControllerParams.MAX_LTA_DRIVER_TORQUE_ALLOWANCE and not override:
         for k, x in (("old", last_old), ("vm", last_vm), ("new", last_new)):

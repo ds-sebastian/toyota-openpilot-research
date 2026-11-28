@@ -35,7 +35,7 @@ def main():
   p = eps["params"]
   d = eps["delay_frames"]
   VM = VehicleModel(get_safety_CP())
-  P = CarControllerParams.LTA
+  P = CarControllerParams(get_safety_CP())
   allow = CarControllerParams.MAX_LTA_DRIVER_TORQUE_ALLOWANCE
   res = {kind: {c: {n: [] for n in ("current", "patch_1", "patch_1_2")} for c in CAPS} for kind in ("torque_return", "engage")}
   speeds = {kind: [] for kind in res}
