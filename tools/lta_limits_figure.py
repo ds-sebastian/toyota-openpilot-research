@@ -191,7 +191,8 @@ def main():
               label=f"crossed 50 °/s but stayed < 100: {100 * cb['fault_within_0p5s']:.2f} % of {cb['crossings']}")
     ax.axvspan(0, 18, color=GREY, alpha=0.25, label="current table (≤ 18 °/s)")
     ax.axvline(50, color=BLUE, lw=2, label="patch 1 controller cap (50 °/s)")
-    ax.axvline(fj["peak_rate_before_p10_p50_p90"][0], color="k", ls=":", label=f"p10 wheel rate before a fault ({fj['peak_rate_before_p10_p50_p90'][0]:.0f} °/s)")
+    p10 = fj["peak_rate_before_p10_p50_p90"][0]
+    ax.axvline(p10, color="k", ls=":", label=f"p10 wheel rate before a fault ({p10:.0f} °/s)")
     ax.set(xlabel="steering-wheel rate (°/s)", ylabel="% followed by an LTA fault", xlim=(0, 210),
            title=f"LTA faults follow fast wheel motion ({fj['onsets']} faults, all ≥ 100 °/s)")
     ax.legend(frameon=False, fontsize=7, loc="upper left")
