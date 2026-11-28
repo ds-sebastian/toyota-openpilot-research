@@ -1,6 +1,7 @@
 # 13 PR evidence pack (patch 1)
 
 Everything a reviewer of "Toyota: vehicle model lateral limits for LTA" is likely to ask for, in one place.
+The idea and initial plan come from [smasher816](https://github.com/smasher816) (README, Credits).
 Plan and framing: [04](04_upstreaming.md). Details: [01](01_lta_what_limits_it.md), [03](03_patches.md),
 [12](12_eps_model_and_simulation.md).
 

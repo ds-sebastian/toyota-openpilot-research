@@ -32,6 +32,10 @@ experiments).
 
 ## Patch 1: vehicle-model lateral limits
 
+The idea and the initial plan come from [smasher816](https://github.com/smasher816) (Rowan): swap `toyota.h` from `steer_angle_cmd_checks` to
+`steer_angle_cmd_checks_vm`, with an `AngleSteeringParams` built from the RAV4's wheelbase, steer ratio and
+`calc_slip_factor` (README, Credits).
+
 comma's 0.9.9 release post said other angle cars, "such as Toyota RAV4 2023+", would move to the vehicle-model angle limiting.
 Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint table from 2023.
 
