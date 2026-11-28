@@ -153,8 +153,10 @@ git add opendbc_repo && git commit -m "opendbc: Toyota LTA vehicle model limits 
 git remote add mine https://github.com/ds-sebastian/sunnypilot && git push mine lta-vm-limits-test
 ```
 
-- **Tester install:** `installer.comma.ai/ds-sebastian/lta-vm-limits-test`, then the ARS510 installer. Check once on a
-  bench device or with the tester that the ARS510 installer accepts sunnypilot `master`.
+- **Tester install:** `installer.comma.ai/ds-sebastian/lta-vm-limits-test`, then the ARS510 installer.
+- **Checked offline on 2026-11-28:** the ARS510 installer installs into a sunnypilot `master` tree carrying patches 30-31 and
+  its `--check` is clean. The Toyota tests pass on that tree, and the controller + safety fuzz is clean (0 / 100). Not yet
+  checked on a device: the on-device build and the panda reflash.
 - **If sunnypilot `master` moves past `6ae14e59`:** rebase the four commits onto its new `opendbc_repo` commit and rerun the
   Toyota tests:
   `python -m unittest opendbc.car.toyota.tests.test_toyota` and `cd opendbc/safety/tests && python -m unittest test_toyota`.

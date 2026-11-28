@@ -63,7 +63,8 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 | MISRA, ruff, ty | clean |
 | full opendbc suite | pass |
 | `test_models`, RAV4 2023 CI route | 7 / 7 |
-| openpilot `test_car_interfaces` (openpilot master, Sept 2026) with the patched opendbc, RAV4 2023 / RAV4 2022 / Corolla TSS2 | pass |
+| openpilot unit tests (openpilot master, Sept 2026) with the patched opendbc: `selfdrive/car/tests` (257) and `selfdrive/controls/tests` (11) | same result as with stock opendbc: all pass except one module per directory that fails to import in this environment either way (longitudinal maneuver plant) |
+| tester tree: sunnypilot `master` (2026-11-28) + patches 30-31 + the ARS510 `acc` installer | installer installs and `--check`s cleanly; Toyota car / safety / interface tests pass; fuzz 0 / 100 |
 | controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, wheel returning at 5 / 50 / 100 °/s, offsets 0 / ±3°, both signs) | 0 blocked frames; fails 54 cases without the gate, 20 with a wheel-angle gate |
 | patch 1 controller limits replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
 | random trials 0-40 m/s with ±4.5° sensor offset (independent review) | 0 / 30,000 rejected |

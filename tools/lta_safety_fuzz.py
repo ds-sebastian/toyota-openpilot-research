@@ -11,6 +11,7 @@ Run with PYTHONPATH at the opendbc tree to test:
   python lta_safety_fuzz.py --seeds 300 [--copies 6] [--controls-toggle] [--negative-torque] [--out result.json]
 """
 import argparse
+import inspect
 import json
 import math
 import random
@@ -28,7 +29,9 @@ T0 = [0]
 class Harness:
   def __init__(self, copies):
     self.CP = CarInterface.get_non_essential_params(CAR.TOYOTA_RAV4_TSS2_2023)
-    self.CI = CarInterface(self.CP)
+    # sunnypilot's interfaces take an extra CarParamsSP / CarControlSP
+    self.sp = "CP_SP" in inspect.signature(CarInterface.__init__).parameters
+    self.CI = CarInterface(self.CP, structs.CarParamsSP()) if self.sp else CarInterface(self.CP)
     self.safety = libsafety_py.libsafety
     self.safety.set_safety_hooks(self.CP.safetyConfigs[0].safetyModel.raw, self.CP.safetyConfigs[0].safetyParam)
     self.safety.init_tests()
@@ -46,7 +49,8 @@ class Harness:
     self.CI.CS.out = structs.CarState(vEgo=v, vEgoRaw=v, steeringAngleDeg=angle_q - offset, steeringAngleOffsetDeg=offset, steeringTorque=drv)
     CC = structs.CarControl(latActive=lat, enabled=lat)
     CC.actuators.steeringAngleDeg = desired - offset
-    _, sends = self.CI.CC.update(CC.as_reader(), self.CI.CS, int(self.frame * DT_CTRL * 1e9))
+    sp_args = (structs.CarControlSP(),) if self.sp else ()
+    _, sends = self.CI.CC.update(CC.as_reader(), *sp_args, self.CI.CS, int(self.frame * DT_CTRL * 1e9))
     self.frame += 1
     self.safety.set_timer(int(self.frame * DT_CTRL * 1e6) % (1 << 32))
     for addr, dat, bus in sends:
