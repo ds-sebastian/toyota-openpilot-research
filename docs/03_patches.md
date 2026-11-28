@@ -184,6 +184,12 @@ apply_angle += driver_blend * (steering_angle - apply_angle)
   a driver-torque allowance and a maximum. Both are torque-side.
 - **Aim:** break the stiff-then-limp loop that makes LTA drivers press 70-90 % of curve time (02).
 - **Status:** untested. It needs a road test with pressing time, torque-cut share and lane position compared with patch 1 + 2.
+- **No offline estimate is possible**
+  ([`lta_patch3_estimate.json`](../data/summaries/lta_patch3_estimate.json), `tools/lta_patch3_estimate.py`).
+  - A linear fit of EPS torque on LTA frames gives only 1.7 torque units per degree of command-to-wheel gap (R² 0.48),
+    dominated by lateral-accel load and the driver's own torque.
+  - So the "stiff hold" the driver feels is not a simple angle-error torque in this data, and its change under patch 3
+    cannot be predicted from logs.
 - **openpilot-side risk:** for Toyota, openpilot flags angle saturation when \|desired − measured\| > 2.5° for `steerLimitTimer`
   while the driver is not pressing. A resting hand below the pressed threshold now moves the wheel off the plan by design, so
   the road test must count steer-saturated alerts.
