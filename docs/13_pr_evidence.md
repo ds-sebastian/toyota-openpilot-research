@@ -61,6 +61,7 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 | MISRA, ruff, ty | clean |
 | full opendbc suite | pass |
 | `test_models`, RAV4 2023 CI route | 7 / 7 |
+| openpilot `test_car_interfaces` (openpilot master, Sept 2026) with the patched opendbc, RAV4 2023 / RAV4 2022 / Corolla TSS2 | pass |
 | controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, both signs) | 0 blocked frames; without the gate 46 / 80 blocked |
 | controller output replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
 | random trials 0-40 m/s with ±4.5° sensor offset (independent review) | 0 / 30,000 rejected |
