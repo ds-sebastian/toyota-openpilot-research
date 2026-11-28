@@ -36,12 +36,12 @@ def main():
       cross = np.where(act & (rate >= b) & (np.diff(np.r_[0, (rate >= b).astype(int)]) == 1))[0]
       hazard[b][0] += len(cross)
       hazard[b][1] += sum(1 for i in cross if fault[i:i + 25].any())
-  O = np.array(onsets, dtype=float)
-  out = {"engaged_hours": frames / 180000, "onsets": len(O), "onsets_per_engaged_hour": len(O) / (frames / 180000),
-         "speed_p50_p90": np.percentile(O[:, 0], [50, 90]).tolist(),
-         "peak_rate_before_p10_p50_p90": np.percentile(O[:, 1], [10, 50, 90]).tolist(),
-         "share_peak_rate_ge_100": float((O[:, 1] >= 100).mean()), "share_driver_gt_150": float((O[:, 2] > 150).mean()),
-         "share_torque_cut": float(O[:, 3].mean()),
+  ons = np.array(onsets, dtype=float)
+  out = {"engaged_hours": frames / 180000, "onsets": len(ons), "onsets_per_engaged_hour": len(ons) / (frames / 180000),
+         "speed_p50_p90": np.percentile(ons[:, 0], [50, 90]).tolist(),
+         "peak_rate_before_p10_p50_p90": np.percentile(ons[:, 1], [10, 50, 90]).tolist(),
+         "share_peak_rate_ge_100": float((ons[:, 1] >= 100).mean()), "share_driver_gt_150": float((ons[:, 2] > 150).mean()),
+         "share_torque_cut": float(ons[:, 3].mean()),
          "hazard_by_rate": {str(b): {"crossings": n, "fault_within_0p5s": k / max(n, 1)} for b, (n, k) in hazard.items()}}
   (D / "lta_baseline_faults.json").write_text(json.dumps(out, indent=1))
   print(json.dumps(out, indent=1))
