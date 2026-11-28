@@ -81,7 +81,7 @@ So the patch needs a branch that builds on the device:
 
 | what you see or feel | what it means | what to do |
 |---|---|---|
-| dash LTA / steering fault, "steering temporarily unavailable", PCS or LTA warning light | the EPS rejected a command (possible EPS rate limit we have not seen) | take over, note the time and speed, report; revert if it repeats |
+| dash LTA / steering fault, "steering temporarily unavailable", PCS or LTA warning light | the EPS dropped LTA. Today this already happens about 16 times per engaged hour, always when the wheel turns faster than ~100 °/s at low speed, usually because you turned it quickly yourself. New would be faults **without** a fast hand turn | take over, note the time and whether you were turning the wheel; report; revert if faults appear without a fast hand turn |
 | openpilot "TAKE CONTROL" / steer-saturated alert more often than usual | the wheel is not reaching the plan | note time; report |
 | wheel shakes or oscillates at low speed (parking lots, slow turns) | rate limit too high for this EPS at low speed | report with time; this is the main risk from comma's 2023 tuning notes |
 | wheel snaps or yanks when you let go after steering | the handback step; phase 2 `patches/21` targets this | note it; compare with the baseline |

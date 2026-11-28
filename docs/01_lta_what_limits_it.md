@@ -102,6 +102,25 @@ these observed rates above about 15 m/s. Below that they allow up to 50 °/s, wh
 
 ![EPS step rates](../img/lta_eps_step_rates.png)
 
+## When the EPS faults LTA
+
+The LTA car's drives contain 247 LTA fault onsets (`EPS_STATUS.LTA_STATE` 25, 21 or 9: temporary faults, about 16 per
+engaged hour) on today's limits ([`lta_baseline_faults.json`](../data/summaries/lta_baseline_faults.json)).
+- **Every one followed a steering-wheel rate of at least 100 °/s** in the half second before (p10 141, median 183, p90
+  260 °/s).
+- **They happened at low speed** (median 3.2 m/s, p90 5.3 m/s), mostly with the driver turning the wheel: driver torque
+  above 150 in 71 %, LTA torque cut in 81 %.
+- **How the risk rises with rate:** after the wheel rate crosses a threshold, a fault follows within 0.5 s in
+
+  | rate crossed | 50 °/s | 75 | 100 | 125 | 150 | 200 |
+  |---|---|---|---|---|---|---|
+  | share followed by a fault | 3.8 % | 12 % | 23 % | 39 % | 48 % | 51 % |
+
+So this EPS faults LTA when the wheel turns faster than about 100-140 °/s, much like the 100 °/s rule openpilot already
+works around for LKA. These are driver-caused today: openpilot's table allows at most 18 °/s. Patch 1's 1 °/frame (50 °/s)
+controller cap keeps openpilot's own commands at half the lowest fault-associated rate. This is the EPS reason for the
+value, alongside the simulated knee (12).
+
 ## Sharp curves: where the curvature goes
 
 Above 1.5 m/s² LTA reaches less of the plan than LKA (02). Each link is split out with openpilot's own vehicle model, using
