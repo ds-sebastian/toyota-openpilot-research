@@ -100,7 +100,7 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
 | (second review) the `lat_active` fix is a separate bug fix | should-fix | split into its own PR (patch 0) with its own test |
 | (second review) dead `continue` in the jerk test; angle block on `frame % 2` while `STEER_STEP` is 2; "a few degrees" unquantified | should-fix / nit | removed; `STEER_STEP`; "up to ~4 degrees" |
 | (second review) `MAX_ANGLE_RATE` reason needs a number | should-fix | every recorded LTA fault followed a wheel rate ≥ 100 °/s (01); the comment says so |
-| (third review) fuzz with the safety in the loop, 300 seeds × 3000 frames | — | 0 rejections with physical inputs; base 66b40028 fails 100 / 100 seeds during the request cut (PR 1 fixes it) |
+| (third review, then our own fuzz) fuzz with the safety in the loop, 300 seeds × 3000 frames | — | base fails 300 / 300 during the request cut (PR 1 fixes it); PR 2: 2-3 / 300 at the lateral-accel limit with ~9 m/s² speed rises, from the shared helper's clip-after-rate-limit; patch 05 (shared, separate PR) reorders it: 0 / 300 |
 | (third review) clip-after-rate-limit in the shared helper exceeds the cap while accelerating at the limit (≥ 7 m/s² to hit the safety) | should-fix | documented in the PR 2 message; shared code, a separate change |
 | (third review) commit-message numbers mixed controller and safety values (0.36 vs 0.30 wind-up) | should-fix | corrected |
 | (third review) why is the gate Toyota-only; PR 2 depends on PR 1's harness | should-fix | answered in the PR 2 body; "stacked on PR 1" stated |
@@ -121,14 +121,17 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
    - Body: the limits plot; the census table (where the table binds, how much it costs); the EPS step-rate table and a route;
      the test results; the lateral maneuver reports.
    - Mention the engage gate (with its controller-in-the-loop test) and link the generic attempt #2746.
-4. **PR 3, only with road evidence: "Toyota: LTA follows the wheel while the driver overrides"** (patch 2).
+4. **Shared PR, any time: "lateral: apply the vehicle model lateral accel limit before the jerk limit"** (patch 05).
+   A 4-line reorder in `apply_steer_angle_limits_vm` (Tesla, BYD, Toyota). Fuzz evidence: 2-3 / 300 → 0 / 300 on PR 2.
+   Tesla and BYD tests pass.
+5. **PR 3, only with road evidence: "Toyota: LTA follows the wheel while the driver overrides"** (patch 2).
    - Framing: a stale command that the EPS snaps to when torque returns.
    - Evidence: before / after routes with the handback step and driver re-override rates.
-5. **Patch 3 stays a fork experiment** until a road test shows lower pressing time. If it does, propose it with the stock
+6. **Patch 3 stays a fork experiment** until a road test shows lower pressing time. If it does, propose it with the stock
    camera's `PERCENTAGE` curve as the precedent ([05](05_stock_lta_messages.md)).
-6. **Forks.** sunnypilot and StarPilot carry Toyota LTA code like upstream's, but their opendbc trees differ, so forks need
+7. **Forks.** sunnypilot and StarPilot carry Toyota LTA code like upstream's, but their opendbc trees differ, so forks need
    ports (sunnypilot: `patches/19`-`22`).
-7. **Process.** Open as drafts. Mark them ready only when routes and reports are attached; maintainers ask for "100% ready"
+8. **Process.** Open as drafts. Mark them ready only when routes and reports are attached; maintainers ask for "100% ready"
    before a review ping (opendbc #2503). The opendbc PR template asks for the dongle ID and route of the test drive.
 
 ## Draft PR 1 body
@@ -162,7 +165,8 @@ is not the EPS limit.
 
 Behaviour notes:
 - low speed: safety allows ~10 deg/frame at 5 m/s (old 0.30 up / 0.36 down), like Tesla/BYD; the 1 deg/frame
-  controller cap keeps commands at half the wheel rate that preceded every LTA fault in the logs (>= 100 deg/s)
+  controller cap keeps commands at half the lowest wheel rate LTA faults were seen at in the logs (>= 100 deg/s,
+  driver-driven)
 - 20-35 m/s: safety allows a 1.7-2.8x larger, symmetric wind-up step; unwind ~3 % tighter above 33 m/s; the sent
   command differs from the table's on 0.8 % of highway frames
 - the controller doesn't start steering while the last angle sent is beyond the lateral accel limit (otherwise
@@ -175,5 +179,7 @@ Behaviour notes:
 Validation: <route on this branch>, lateral maneuver reports master vs branch <links>.
 Safety tests with 100 % line and branch coverage, mutation test clean, test_models on the RAV4 2023 route.
 Replay of the new limits over 15.3 engaged LTA hours through the new safety: 0 rejected frames; a 300-seed
-randomized controller + safety fuzz (speed, angle, offset, driver torque, lat / controls toggling): 0 rejected.
+randomized controller + safety fuzz (300 seeds, speed, angle, offset, driver torque, lat / controls toggling):
+2-3 / 300 seeds rejected, all at the lateral accel limit while accelerating ~9 m/s^2, from the shared helper's
+clip-after-rate-limit (separate PR: <lateral: apply the lateral accel limit before the jerk limit>, 0 / 300 with it).
 ```

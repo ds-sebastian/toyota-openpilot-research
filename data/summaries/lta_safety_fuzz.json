@@ -1,0 +1,31 @@
+{
+ "description": "controller + compiled safety fuzz (tools/lta_safety_fuzz.py): 300 seeds x 3000 frames (100 Hz) each; value = seeds with any rejected STEERING_LTA. Configs: c6 = 6 rx samples per frame; c1 = 1 sample; ca = controls_allowed toggling; neg = negative driver torque. Speed noise up to 0.1 m/s per 10 ms frame.",
+ "trees": {
+  "base": "opendbc master 66b40028",
+  "pr1": "PR 1 (84204bb7)",
+  "pr2": "PR 2 (dc03029f; ac4a4ce3 differs only in a comment)",
+  "pr2_clip_first": "PR 2 + lateral: lateral accel limit before the jerk limit (patch 05)"
+ },
+ "failed_seeds": {
+  "base": {
+   "c6": 300
+  },
+  "pr1": {
+   "c6": 0,
+   "c1": 0,
+   "ca": 0,
+   "neg": 0
+  },
+  "pr2": {
+   "c6": 2,
+   "c1": 2,
+   "ca": 3,
+   "neg": 2
+  },
+  "pr2_clip_first": {
+   "c6": 0,
+   "ca": 0
+  }
+ },
+ "pr2_failures": "all at the lateral-accel limit while speed rose ~9 m/s^2 for a few frames: the shared helper clips after the rate limit; fixed by patch 05"
+}

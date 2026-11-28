@@ -6,7 +6,8 @@ report, not to keep going.
 
 ## What changes
 
-Phase 1 is patches 0 + 1 (`patches/19` + `patches/20`, already included in the prepared test branch). It replaces the
+Phase 1 is patches 0 + 1 (`patches/30` + `patches/31` on sunnypilot master; already included in the prepared test
+branch). It replaces the
 angle-rate table with comma's vehicle-model limits (03):
 - **Below about 15 m/s (35 mph)** openpilot may turn the wheel up to 50 °/s instead of 12-15 °/s.
 - **Above 20 m/s** almost nothing changes.
@@ -17,18 +18,19 @@ You should notice:
 - no change in highway lane keeping.
 
 Phase 2 is optional, after phase 1 looks good, in order:
-- **2a, `patches/21` (follow the wheel while you override), against phase 1:** the wheel should not pull back when you
+- **2a, `patches/32` (follow the wheel while you override), against phase 1:** the wheel should not pull back when you
   let go.
-- **2b, `patches/22` (gradual yield), on top of 21, against 2a:** LTA should give way gently when you rest a hand on the
-  wheel instead of fighting, then going limp at the cut. 22 does not apply without 21.
+- **2b, `patches/33` (gradual yield), on top of 32, against 2a:** LTA should give way gently when you rest a hand on the
+  wheel instead of fighting, then going limp at the cut. 33 does not apply without 32.
 
 ## Install
 
 **The panda firmware must be rebuilt.** Patch 1 changes the panda's safety code as well as the Python controller.
 - **What goes wrong without a rebuild:** the device keeps the old safety in the panda, which blocks the faster commands.
   You would see "Controls mismatch" or "CAN error", or LTA dropping out at low speed.
-- **Release branches cannot rebuild.** sunnypilot's release branches (`release-tizi` …) are prebuilt: they have a
-  `/data/openpilot/prebuilt` file and no build files.
+- **Only `master` rebuilds.** sunnypilot's `dev`, `staging` and release branches (`release-tizi` …) are prebuilt: they
+  have a `/data/openpilot/prebuilt` file and no build files. sunnypilot `master` has the build files and builds on the
+  device (checked 2026-11-28; its opendbc is synced to the same upstream commit the patches were made on).
 
 **Step 0 (always): make sure the branch builds on the device**, over SSH:
 
@@ -38,25 +40,27 @@ Phase 2 is optional, after phase 1 looks good, in order:
 
 If it prints PREBUILT, stop and install a building branch first (path A or B).
 
-**Path A (preferred): the prepared test branch.** The maintainer gives you an installer URL for a branch that already
-contains the ARS510 `acc` profile and patches 19 + 20.
-- Install it from the device's software settings; nothing to apply by hand.
-- The baseline for comparison is the same build without the two commits. The maintainer provides a matching baseline
-  branch, or use your current build if it is sunnypilot with the same ARS510 `acc` version.
+**Path A (preferred): the prepared test branch.** The maintainer gives you an installer URL for a branch of sunnypilot
+`master` that already contains patches 30 + 31.
+- Install it from the device's software settings, then the ARS510 `acc` profile with the ARS510 installer as usual.
+- The baseline for comparison is sunnypilot `master` at the same commit without the two patches (the maintainer names it),
+  with the same ARS510 `acc` install.
 - Revert: install your previous branch again from the software settings.
 
-**Path B: a sunnypilot branch that builds on the device, plus the patches.**
+**Path B: sunnypilot `master` plus the patches.** Install `master` (installer URL `installer.comma.ai/sunnypilot/master`),
+then the ARS510 `acc` profile, then:
 
 ```bash
 cd /data/openpilot/opendbc_repo
-git apply --check /data/19_sunnypilot_opendbc_lta_request_cut_follows_wheel.patch /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch && \
-  git apply /data/19_sunnypilot_opendbc_lta_request_cut_follows_wheel.patch /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch
+git apply --check /data/30_sunnypilot_master_lta_request_cut_follows_wheel.patch /data/31_sunnypilot_master_lta_vehicle_model_limits.patch && \
+  git apply /data/30_sunnypilot_master_lta_request_cut_follows_wheel.patch /data/31_sunnypilot_master_lta_vehicle_model_limits.patch
 sudo reboot
 ```
 
 - Copy the two patches to `/data/` first (for example with `scp`).
-- If `--check` fails, stop. Your version differs; send the output of `git log -1` in `/data/openpilot/opendbc_repo`.
-- The baseline is the same branch before applying.
+- If `--check` fails, stop. sunnypilot `master` has moved; send the output of `git log -1` in
+  `/data/openpilot/opendbc_repo`.
+- The baseline is the same `master` before applying.
 - Revert: `cd /data/openpilot/opendbc_repo && git checkout -- opendbc && sudo reboot`. The panda is reflashed with the
   stock safety on that boot.
 
@@ -128,29 +132,29 @@ These numbers are what an upstream PR needs (04).
 
 ## For the maintainer: building the test branch
 
-The tester needs a branch that builds on the device (so the panda is reflashed) and carries the ARS510 `acc` profile plus
-patch 20.
-- The opendbc side is ready as branch `toyota-lta-vm-limits-sunnypilot` (four commits: patches 19, 20, 21, 22) in the local
-  sunnypilot opendbc checkout, on top of the `acc` branch.
-- The fork `ds-sebastian/sunnypilot` is from 2023 and needs a fresh branch from sunnypilot `master`.
+- **Branches ready, not pushed:**
+  - `toyota-lta-sunnypilot-master`: four commits (patches 30-33) on sunnypilot opendbc `master` `6ae14e59` (2026-11-27),
+    which is what sunnypilot `master` pins. It is in the local sunnypilot opendbc repository.
+  - `toyota-lta-vm-limits-sunnypilot`: the same on our ARS510 `acc` opendbc branch (patches 19-22). Use it only if the
+    test branch should carry `acc` in opendbc instead of through the installer.
+- **Your fork:** `ds-sebastian/sunnypilot` is from 2023.
 
 ```bash
-# 1. publish the opendbc commits (phase 1 = the first two commits; 21 / 22 stay for phase 2)
-git -C <sunnypilot-opendbc-acc checkout> push origin toyota-lta-vm-limits-sunnypilot
+# 1. publish the opendbc commits
+git -C <sunnypilot opendbc repo> push https://github.com/ds-sebastian/opendbc toyota-lta-sunnypilot-master
 
-# 2. a sunnypilot branch whose opendbc_repo points at patch 20
+# 2. a sunnypilot master branch whose opendbc_repo points at patch 31 (phase 1)
 git clone --filter=blob:none https://github.com/sunnypilot/sunnypilot sp-lta && cd sp-lta
 git checkout -b lta-vm-limits-test origin/master
 git submodule update --init --filter=blob:none opendbc_repo
-git -C opendbc_repo fetch https://github.com/ds-sebastian/opendbc toyota-lta-vm-limits-sunnypilot
-git -C opendbc_repo checkout <sha of "Toyota: vehicle model lateral limits for LTA (sunnypilot port)", the second commit>
+git -C opendbc_repo fetch https://github.com/ds-sebastian/opendbc toyota-lta-sunnypilot-master
+git -C opendbc_repo checkout <sha of "Toyota: vehicle model lateral limits for LTA (sunnypilot master port)">
 git add opendbc_repo && git commit -m "opendbc: Toyota LTA vehicle model limits (test)"
 git remote add mine https://github.com/ds-sebastian/sunnypilot && git push mine lta-vm-limits-test
 ```
 
-- **Tester install:** `installer.comma.ai/ds-sebastian/lta-vm-limits-test` from the device's software settings, then the
-  ARS510 installer as usual.
-- **Check before handing it over:** the `acc` base commit of the opendbc branch must match what sunnypilot `master` expects
-  (the opendbc `acc` branch was cut from sunnypilot opendbc on 2026-11-19). If sunnypilot `master` has moved, rebase the four
-  commits onto its `opendbc_repo` commit and rerun the Toyota tests:
+- **Tester install:** `installer.comma.ai/ds-sebastian/lta-vm-limits-test`, then the ARS510 installer. Check once on a
+  bench device or with the tester that the ARS510 installer accepts sunnypilot `master`.
+- **If sunnypilot `master` moves past `6ae14e59`:** rebase the four commits onto its new `opendbc_repo` commit and rerun the
+  Toyota tests:
   `python -m unittest opendbc.car.toyota.tests.test_toyota` and `cd opendbc/safety/tests && python -m unittest test_toyota`.

@@ -1,0 +1,39 @@
+From d1a8e73601d7987bf48fab7202e48a9c1cf02b14 Mon Sep 17 00:00:00 2001
+From: Toyota openpilot research <noreply@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 02:14:38 -0500
+Subject: [PATCH] Toyota: LTA follows the wheel while the driver overrides
+
+While driver torque is over MAX_LTA_DRIVER_TORQUE_ALLOWANCE the LTA torque is
+wound down, but the angle command kept moving toward the plan, so when torque
+returned the EPS pulled the wheel toward a stale angle. Command the measured
+angle (through the same limits) while the driver overrides.
+
+Replayed on 15.3 engaged LTA hours: the command-to-wheel gap when torque
+returns drops from 4.8 to 1.2 deg (median) at 5-15 m/s; an EPS model
+simulation shows a modest snap-back reduction and slightly worse tracking, so
+this is a feel change to validate on the road.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ opendbc/car/toyota/carcontroller.py | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
+index 1da7dda..483d1e9 100644
+--- a/opendbc/car/toyota/carcontroller.py
++++ b/opendbc/car/toyota/carcontroller.py
+@@ -143,6 +143,11 @@ class CarController(CarControllerBase, GasInterceptorCarController):
+         steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+         apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+ 
++        # While the driver overrides, torque is wound down below. Follow the wheel so the EPS
++        # doesn't pull it back to a stale angle when torque returns
++        if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
++          apply_angle = steering_angle
++
+         # Don't start steering while the last angle sent, which safety checks the next one against, is beyond the
+         # lateral accel limit: safety would block every frame until the driver brings the wheel back
+         max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, self.params)
+-- 
+2.56.1
+

@@ -1,4 +1,4 @@
-From dc03029f1bd1398b36455dff681ebc99602ff1e9 Mon Sep 17 00:00:00 2001
+From ac4a4ce32f07b099c8aa9473d40b981bb1f738b5 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 02:14:15 -0500
 Subject: [PATCH] Toyota: vehicle model lateral limits for LTA
@@ -184,7 +184,7 @@ index edb2c83f..a930c1e0 100644
 +          self.assertFalse(any(request for angle, request in steering if angle > max_angle))
 +          self.assertTrue(steering[-1][1])
 diff --git a/opendbc/car/toyota/values.py b/opendbc/car/toyota/values.py
-index b78af2fe..9feed28f 100644
+index b78af2fe..e612554c 100644
 --- a/opendbc/car/toyota/values.py
 +++ b/opendbc/car/toyota/values.py
 @@ -4,7 +4,7 @@ from dataclasses import dataclass, field
@@ -213,7 +213,7 @@ index b78af2fe..9feed28f 100644
 -    ([5, 25], [0.36, 0.26]),
 +    # Lateral accel and jerk limits use the TOYOTA_RAV4_TSS2_2023 vehicle model, matching safety. The EPS has its own internal
 +    # limits on top: observed internal torque rate limit on TSS 2.5 Camry and RAV4 is ~1500 units/sec when using LTA
-+    # Limit angle rate for low speed comfort and to avoid EPS faults: LTA faults when the wheel turns faster than ~100 deg/s
++    # Limit angle rate for low speed comfort and to stay clear of EPS faults, only seen with the wheel turning faster than ~100 deg/s
 +    MAX_ANGLE_RATE=1.0,  # deg/20ms frame
    )
  

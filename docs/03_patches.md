@@ -5,10 +5,11 @@ Four opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/`]
 - **Patch 2 is optional.** After the EPS-model simulation (12) it is a feel experiment, not a tracking improvement.
 - **Patch 3 is a road-test experiment.**
 
-**Sunnypilot ports** for the tester (11), on our sunnypilot opendbc `acc` branch; `19` + `20` also apply to the source of
-sunnypilot's August 2026 opendbc (a prebuilt release cannot use them, 11):
-- `patches/19` (patch 0), `patches/20` (patch 1), `patches/21` (patch 2) and `patches/22` (patch 3);
-- sunnypilot's 1,139 Toyota safety tests (including its MADS lateral-only variants) and its full suite (10,266 tests) pass.
+**Sunnypilot ports** for testers (11):
+- `patches/30`-`33` on sunnypilot `master`'s opendbc (`6ae14e59`, synced to the same upstream commit). Toyota tests pass at
+  every step, and sunnypilot's full suite passes on the tip.
+- `patches/19`-`22` on our sunnypilot opendbc branch that carries the ARS510 `acc` profile. Same checks; `19` + `20` also
+  apply to the source of sunnypilot's August 2026 opendbc.
 
 | patch | changes | safety (panda) | evidence | |
 |---|---|---|---|---|

@@ -1,4 +1,4 @@
-From 2d6d7274b3ed25c40da57c5c504c853c98aa1f91 Mon Sep 17 00:00:00 2001
+From 3a859f3e295e1ab76d16de58620b53d524669182 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 02:14:38 -0500
 Subject: [PATCH] Toyota: LTA follows the wheel while the driver overrides

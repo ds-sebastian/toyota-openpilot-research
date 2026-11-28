@@ -1,4 +1,4 @@
-From e057d73f3840031a60af89a3e7cc1b823b948db2 Mon Sep 17 00:00:00 2001
+From a2c4eaf1e08f41d43824d673238cd47dc755e0d4 Mon Sep 17 00:00:00 2001
 From: Toyota openpilot research <noreply@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 02:16:42 -0500
 Subject: [PATCH] Toyota: LTA yields to driver torque gradually (sunnypilot
@@ -31,7 +31,7 @@ index d973e62..680a277 100644
          # Don't start steering while the last angle sent, which safety checks the next one against, is beyond the
          # lateral accel limit: safety would block every frame until the driver brings the wheel back
 diff --git a/opendbc/car/toyota/values.py b/opendbc/car/toyota/values.py
-index 66d10f8..e416217 100644
+index 77caeef..635863d 100644
 --- a/opendbc/car/toyota/values.py
 +++ b/opendbc/car/toyota/values.py
 @@ -31,6 +31,7 @@ class CarControllerParams:

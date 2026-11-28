@@ -67,13 +67,13 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 | controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, wheel returning at 5 / 50 / 100 °/s, offsets 0 / ±3°, both signs) | 0 blocked frames; fails 54 cases without the gate, 20 with a wheel-angle gate |
 | patch 1 controller limits replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
 | random trials 0-40 m/s with ±4.5° sensor offset (independent review) | 0 / 30,000 rejected |
-| randomized fuzz, controller + safety, 300 seeds × 3000 frames (speed 0-45 m/s, angle ±500°, offset ±5°, driver torque incl. 500 boundary, lat and controls toggling; third review) | 0 rejected with physical inputs; base 66b40028 fails 100 / 100 seeds (fixed by PR 1) |
+| randomized fuzz, controller + compiled safety, 300 seeds × 3000 frames ([`lta_safety_fuzz.json`](../data/summaries/lta_safety_fuzz.json), `tools/lta_safety_fuzz.py`: speed 0-45 m/s with noise up to 0.1 m/s per frame, angle ±500°, offset ±5°, driver torque incl. the 500 boundary, lat and controls toggling) | base fails 300 / 300 (the request-cut bug); PR 1: 0 / 300 in every configuration; PR 2: 2-3 / 300, all at the lateral-accel limit while speed rose ~9 m/s² for a few frames (shared helper clips after the rate limit); PR 2 + patch 05: 0 / 300. The limit never bound in the logs |
 | real-time rate on logged timing | peak 14 frames per 250 ms against 16 |
 | lateral-accel cap with logged offsets (1.6-4.1°) | never binds; peak demand 85 % |
 | cap with +4° extra offset error | binds on 0.0003 % of frames |
 | highway (> 20 m/s) | command differs > 1 CAN unit on 0.8 % of frames; jitter 0.148° → 0.150° |
 | torque-control Toyotas | byte-identical CAN |
-| EPS fault rate threshold | all 247 recorded LTA faults followed a wheel rate ≥ 100 °/s (p10 141); crossing 50 °/s while staying below 100: 1 fault in 4,725 (0.02 %); the 50 °/s controller cap leaves 2× margin (the panda allows more at low speed) |
+| EPS faults vs wheel rate | all 247 recorded LTA faults followed a wheel rate ≥ 100 °/s (p10 141), driven by the driver; crossing 50 °/s while staying below 100: 1 fault in 4,725 (0.02 %). The 50 °/s controller cap stays at half the lowest rate faults were seen at (the panda allows more at low speed). openpilot-driven 50 °/s is not yet observed. |
 
 ## Known limits, stated up front
 

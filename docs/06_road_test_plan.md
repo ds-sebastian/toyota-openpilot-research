@@ -11,7 +11,7 @@ check that engaging in a tight curve at speed starts steering once the wheel com
 
 ## 1. Patches 0 + 1 (and later 2) on an LTA car (closes most of PR 2 and PR 3)
 
-- **Build:** the fork the car runs, with `patches/00` and `01` applied to its opendbc (sunnypilot: `19` and `20`, see 11).
+- **Build:** the fork the car runs, with `patches/00` and `01` applied to its opendbc (sunnypilot master: `30` and `31`, see 11).
 - **Drive:**
   - normal mixed driving, at least 2 h with plenty of 5-15 m/s (turns, roundabouts, curvy roads);
   - engagements in curves;

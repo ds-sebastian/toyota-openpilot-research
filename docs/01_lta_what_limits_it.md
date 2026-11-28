@@ -124,8 +124,13 @@ When the wheel crossed 50 °/s but stayed below 100 °/s for the next half secon
 
 ![LTA faults vs wheel rate](../img/lta_faults_vs_rate.png)
 
-So this EPS faults LTA when the wheel turns faster than about 100-140 °/s, much like the 100 °/s rule openpilot already
-works around for LKA. These are driver-caused today: openpilot's table allows at most 18 °/s. Patch 1's 1 °/frame (50 °/s)
+So LTA faults were only seen with the wheel turning faster than about 100 °/s (most often 140-260 °/s), much like the
+100 °/s rule openpilot already works around for LKA.
+- **Who drove the wheel that fast.** Today, the driver: openpilot's table allows at most 18 °/s. Even the faults after a
+  torque return that started as EPS-driven motion (25 of 1,119 events with an EPS-driven peak of 30-66 °/s) reached
+  150-250 °/s before the fault. Those happened at about 2 m/s, with the wheel hundreds of degrees off centre, in parking
+  manoeuvres.
+- **What is not observed.** How the EPS reacts to openpilot itself commanding 50 °/s. Patch 1's 1 °/frame (50 °/s)
 controller cap keeps openpilot's own commands at half the lowest fault-associated rate. That margin is the controller's
 (as for Tesla and BYD); the panda itself allows much more at low speed (03). This is the EPS reason for the
 value, alongside the simulated knee (12).

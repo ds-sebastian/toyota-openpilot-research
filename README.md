@@ -69,13 +69,14 @@ Cross-car comparison (different cars, drivers and roads) on frames where the dri
 
 ## Patch map
 
-| patch | what | opendbc file | sunnypilot file | upstream |
-|---|---|---|---|---|
-| 0 | the angle follows the wheel while the request is cut (bug fix) | `00` | `19` | PR 1 |
-| 1 | vehicle-model limits + engage gate | `01` | `20` | PR 2 |
-| 2 | follow the wheel while the driver overrides (optional) | `02` | `21` | only with road evidence |
-| 3 | gradual yield to driver torque (experiment, on top of 2) | `03` | `22` | fork experiment |
-| — | dash LTA icon and follow-up dots | `10` (`10b` on top of 00-02) | — | separate |
+| patch | what | opendbc master | sunnypilot master (testers) | sunnypilot + ARS510 `acc` opendbc branch | upstream |
+|---|---|---|---|---|---|
+| 0 | the angle follows the wheel while the request is cut (bug fix) | `00` | `30` | `19` | PR 1 |
+| 1 | vehicle-model limits + engage gate | `01` | `31` | `20` | PR 2 |
+| 2 | follow the wheel while the driver overrides (optional) | `02` | `32` | `21` | only with road evidence |
+| 3 | gradual yield to driver torque (experiment, on top of 2) | `03` | `33` | `22` | fork experiment |
+| — | shared helper: lateral-accel limit before the jerk limit (fuzz finding) | `05` | — | — | separate shared PR |
+| — | dash LTA icon and follow-up dots | `10` (`10b` on top of 00-02) | — | — | separate |
 
 ## Layout
 
@@ -83,7 +84,8 @@ Cross-car comparison (different cars, drivers and roads) on frames where the dri
 - `img/`: figures, made by `tools/lta_limits_figure.py`, plus dash photos.
 - `patches/`:
   - `00`-`03`: opendbc LTA patches on opendbc master `66b40028`, as `git format-patch` files (00 + 01 are the upstream stack).
-  - `19`-`22`: the same for sunnypilot's opendbc (for testers, 11).
+  - `30`-`33`: the same for sunnypilot master's opendbc (testers, 11); `19`-`22` for our sunnypilot opendbc branch that
+    carries the ARS510 `acc` profile.
   - `10`-`11`: dash display patches.
 - `data/summaries/`: the anonymised numbers behind every page. Raw drives stay private.
 - `tools/`: extraction, analysis, safety replay and figure scripts, with a privacy check for this repo.
