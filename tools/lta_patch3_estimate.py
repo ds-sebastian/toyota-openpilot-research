@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """LTA study: can patch 3 (gradual yield) be estimated offline? Fit EPS torque on LTA frames with full torque above 8 m/s:
-  EPS torque ~ k_err * (command - wheel) + k_lat * desired lateral accel + k_drv * driver torque + c
+  EPS torque ~ k_err * (command - wheel) + k_latacc * desired lateral accel + k_drv * driver torque + c
 and compare the angle-error torque opposing a hands-on driver (40-150) in curves, current vs patch 3's blend.
 Writes lta_patch3_estimate.json. Result: the angle-error term is too small (and the fit too weak) to estimate it.
 """
@@ -36,7 +36,7 @@ def main():
   blend = np.clip((np.abs(drv) - 40) / 110, 0, 1)
   old = np.maximum(-np.sign(drv) * p[0] * err, 0)[m]
   new = np.maximum(-np.sign(drv) * p[0] * err * (1 - blend), 0)[m]
-  out = {"fit": {"k_err_per_deg": p[0], "k_lat": p[1], "k_drv": p[2], "c": p[3], "r2": r2, "n": len(err)},
+  out = {"fit": {"k_err_per_deg": p[0], "k_latacc": p[1], "k_drv": p[2], "c": p[3], "r2": r2, "n": len(err)},
          "curve_hands_on_frames": int(m.sum()), "opposing_torque_mean_current": float(old.mean()),
          "opposing_torque_mean_patch3": float(new.mean())}
   (D / "lta_patch3_estimate.json").write_text(json.dumps(out, indent=1))
