@@ -3,8 +3,8 @@
 
 From the per-frame table (lta_extract_ticks.py). Groups (frame-level steering mode from STEERING_LTA.STEER_REQUEST):
   LTA_car  ltacar*      RAV4 Hybrid 2025, LTA
-  LKA_car_on_LTA   lkacar-lta*      owner's car on LTA (StarPilot fingerprinted it as RAV4 2023, SCR-999); 12.6 engaged min
-  LKA_car   lkacar  owner's car on LKA torque control (RAV4 2022 platform)
+  LKA_car_on_LTA   lkacar-lta*      the LKA car run on LTA (one fork fingerprinted it as RAV4 2023); 12.6 engaged min
+  LKA_car   lkacar  the LKA car on LKA torque control (RAV4 2022 platform)
 Writes extra_stats.json (stock-camera PERCENTAGE bins are added by lta_stock_camera_census.py's analysis and kept).
 """
 from __future__ import annotations

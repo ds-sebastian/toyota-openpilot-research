@@ -64,7 +64,7 @@ Patches:
   - Upstream openpilot would need the same few lines.
 - **Replayed on that drive,** the rule shows steering with both lines 51 % of the time, a line missing 18 %, the dots 16 %, and
   not steering 14 %.
-- **On the road.** The full mapping has run on the LKA car since 2026-11-23, and the owner was happy with it after driving.
+- **On the road.** The full mapping has run on the LKA car since 2026-11-23, and the driver was happy with it after driving.
   The StarPilot commit is on `ds-sebastian/starpilot` branch `starpilot-toyota-dash-icons`.
 
 ## Upstreaming

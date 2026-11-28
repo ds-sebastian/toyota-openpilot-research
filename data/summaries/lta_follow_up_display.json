@@ -1,5 +1,5 @@
 {
-  "description": "Camera 0x412 LKAS_HUD byte 4 bit 6 (Motorola start bit 38) and the dash's LTA follow-up cruising display (three dots on the distance bars). Camera frames are the camera's own bus-2 0x412 at 1 Hz, sampled at 10 Hz and joined to openpilot's radarState leadOne. Dash observations are the owner's, with openpilot sending a modified LKAS_HUD.",
+  "description": "Camera 0x412 LKAS_HUD byte 4 bit 6 (Motorola start bit 38) and the dash's LTA follow-up cruising display (three dots on the distance bars). Camera frames are the camera's own bus-2 0x412 at 1 Hz, sampled at 10 Hz and joined to openpilot's radarState leadOne. Dash observations are the driver's, with openpilot sending a modified LKAS_HUD.",
   "camera_side": {
     "logs_with_lta_active": 74,
     "cars": 4,
@@ -21,7 +21,7 @@
       "bit38": 224,
       "total": 1162
     },
-    "openpilot_steering_during_bit38": "yes on every owner bit-38 frame; openpilot's own 0x412 then carried LKAS_STATUS 1, BARRIERS 1, bit 38 = 0"
+    "openpilot_steering_during_bit38": "yes on every driver bit-38 frame; openpilot's own 0x412 then carried LKAS_STATUS 1, BARRIERS 1, bit 38 = 0"
   },
   "dash_tests": [
     {
@@ -44,7 +44,7 @@
   "not_separated": "whether bit 38 draws the dots with LKAS_STATUS 1 and BARRIERS 1 (not tested)",
   "verdict": "bit 38 draws the follow-up dots (set: dots; cleared with everything else equal: none). BARRIERS 0 turns the lane-line highlight off. LKAS_STATUS 2 turns the LTA indicator green.",
   "openpilot_mapping_drive": {
-    "description": "20 min owner drive with the opendbc patch only (lane visibility from hudControl): what openpilot reported and what the rule would show with model-based lane visibility (StarPilot hysteresis replayed on modelV2 laneLineProbs).",
+    "description": "20 min driver drive with the opendbc patch only (lane visibility from hudControl): what openpilot reported and what the rule would show with model-based lane visibility (StarPilot hysteresis replayed on modelV2 laneLineProbs).",
     "hud_lane_flags_true_share": 1.0,
     "model_at_least_one_line_below_0_5_share": 0.44,
     "lta_follow_up_frames_sent": 0,

@@ -1,12 +1,12 @@
 # 03 Patches
 
-Three opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/`](../patches).
-- **Patch 1 is the upstream candidate.**
+Four opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/`](../patches) (map in the README).
+- **Patches 0 and 1 are the upstream stack** (PR 1 and PR 2).
 - **Patch 2 is optional.** After the EPS-model simulation (12) it is a feel experiment, not a tracking improvement.
 - **Patch 3 is a road-test experiment.**
 
-**Sunnypilot ports** for the tester (11), on our sunnypilot opendbc `acc` branch; they also apply to sunnypilot's August
-2026 release:
+**Sunnypilot ports** for the tester (11), on our sunnypilot opendbc `acc` branch; `19` + `20` also apply to the source of
+sunnypilot's August 2026 opendbc (a prebuilt release cannot use them, 11):
 - `patches/19` (patch 0), `patches/20` (patch 1), `patches/21` (patch 2) and `patches/22` (patch 3);
 - sunnypilot's 1,139 Toyota safety tests (including its MADS lateral-only variants) and its full suite (10,266 tests) pass.
 
@@ -93,7 +93,9 @@ Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint tab
 Patch 2 adds "cuts" by design: while the driver overrides, the command follows the wheel instead of the plan.
 
 **Safety checks**
-- **Replay through the safety.** 2,753,634 engaged LTA frames from patch 1 + 2, run through the patched compiled safety (libsafety)
+- **Replay through the safety.** Patch 1 alone: 0 of 2,753,634 engaged LTA frames rejected
+  ([`lta_vm_replay_patch1_only.json`](../data/summaries/lta_vm_replay_patch1_only.json)); the replay does not model the
+  request cut, so patch 0 is covered by its unit test instead. 2,753,634 engaged LTA frames from patch 1 + 2, run through the patched compiled safety (libsafety)
   with wheel speeds rebuilt from the logged `vEgo` (the speed the controller used) and the logged torque-sensor angles,
   on a synthetic 20 ms clock: 0 rejected. The real-time check is covered separately from the logged frame timing.
 - **Real-time check.** The logged 0x191 timing peaks at 14 frames per 250 ms against the new limit of 16.
@@ -199,7 +201,7 @@ desired against measured angle and is suspended while the driver presses.
 | Raise the 150 driver allowance | the stock camera yields from ~40. A higher allowance makes the stiff hold fight harder. Safety change, no evidence it helps. |
 | Use `PERCENTAGE` < 100 | the stock camera does, but what the EPS does with it is unobserved; panda does not check it. Needs an injection test (06). |
 | `SETME_X3` other values | 1 is the TSS 2.5 value (≈ 3000 torque per comma), 3 would lower it; 0 / 2 untried. |
-| Raise the 1500 EPS torque cut | binds ≤ 0.2 % of frames. |
+| Raise the 1500 EPS torque cut | binds ≤ 0.21 % of frames. |
 | Debounce the driver-torque cut to the panda's sample window | the cut chatters: 26,384 cut episodes, median 80 ms, 39 % ≤ 40 ms, median gap 180 ms. But the ≤ 40 ms blips are only 4 % of cut time and remove at most ~60 torque units each (EPS ramp 1500 units/s), while a debounce adds up to 100 ms of resistance at real override starts. Not adopted. |
 | Closed-loop angle correction (P on yaw error) | `latcontrol_angle` is open loop upstream; tracking below 1 Hz already matches LKA. It would be an openpilot change, not opendbc. |
 | Filter the command (Nissan style) | the wheel jitter is equal on LTA and LKA (0.22°). |

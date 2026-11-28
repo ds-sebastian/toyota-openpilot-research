@@ -23,7 +23,7 @@ Plan and framing: [04](04_upstreaming.md). Details: [01](01_lta_what_limits_it.m
 | new (controller) °/s | 50 | 50 | 41 | 26 | 19 | 15 | 12.7 |
 | new lateral-accel cap ° (torque-sensor frame) | 94.9 (EPS max) | 85 | 41 | 26 | 19 | 15 | 12.7 |
 
-## Why: where the current table binds (one 2025 RAV4 Hybrid, 13.5 engaged h above 5 m/s)
+## Why: where the current table binds (one 2025 RAV4 Hybrid; 9.1 h engaged, driver not pressing, above 1 m/s)
 
 | speed m/s | table binds | lost lateral accel p99 | frames losing > 0.5 m/s², current → new |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Plan and framing: [04](04_upstreaming.md). Details: [01](01_lta_what_limits_it.m
 | 15-20 | 3.2 % | 0.04 | 0.16 % → 0 |
 | 20-40 | 1.0-1.6 % | ≤ 0.02 | ≤ 0.01 % → 0 |
 
-97-99.6 % of the frames losing more than 0.2 m/s² come within 2 s of engaging or of the end of a driver override. On a
+96.5-100 % of the frames losing more than 0.2 m/s² come within 2 s of engaging or of the end of a driver override. On a
 second car (13 min on LTA, Japanese-built EPS) the table binds on 31 % of frames below 10 m/s and 4.5 % at 10-20 m/s.
 
 ## What the wheel does (EPS model, 0.12° held-out RMS; 0.17° on a second car)
@@ -49,7 +49,7 @@ Results hold with the EPS capped at 30 °/s. Above 15 m/s the change is small (0
 
 When torque returns, the command is further from centre than the wheel, the EPS torque points toward the command and the
 driver isn't pushing that way. In the fastest tenth of those events the EPS moved the wheel at 19-26 °/s at every speed,
-2-2.5× the current wind-up limit.
+1.5-2.5× the current wind-up limit.
 
 ![EPS step rates](../img/lta_eps_step_rates.png)
 
@@ -65,14 +65,14 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 | `test_models`, RAV4 2023 CI route | 7 / 7 |
 | openpilot `test_car_interfaces` (openpilot master, Sept 2026) with the patched opendbc, RAV4 2023 / RAV4 2022 / Corolla TSS2 | pass |
 | controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, wheel returning at 5 / 50 / 100 °/s, offsets 0 / ±3°, both signs) | 0 blocked frames; fails 54 cases without the gate, 20 with a wheel-angle gate |
-| controller output replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
+| patch 1 controller limits replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
 | random trials 0-40 m/s with ±4.5° sensor offset (independent review) | 0 / 30,000 rejected |
 | real-time rate on logged timing | peak 14 frames per 250 ms against 16 |
 | lateral-accel cap with logged offsets (1.6-4.1°) | never binds; peak demand 85 % |
 | cap with +4° extra offset error | binds on 0.0003 % of frames |
 | highway (> 20 m/s) | command differs > 1 CAN unit on 0.8 % of frames; jitter 0.148° → 0.150° |
 | torque-control Toyotas | byte-identical CAN |
-| EPS fault rate threshold | all 247 recorded LTA faults followed a wheel rate ≥ 100 °/s (p10 141); crossing 50 °/s while staying below 100: 1 fault in 4,725 (0.02 %); the 50 °/s cap leaves 2× margin |
+| EPS fault rate threshold | all 247 recorded LTA faults followed a wheel rate ≥ 100 °/s (p10 141); crossing 50 °/s while staying below 100: 1 fault in 4,725 (0.02 %); the 50 °/s controller cap leaves 2× margin (the panda allows more at low speed) |
 
 ## Known limits, stated up front
 
@@ -83,4 +83,9 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
   This matches Tesla and BYD. The controller is what holds 1 °/frame.
 - **`max_angle` is enforced only while inactive**, as before. A shared hardening belongs in its own PR.
 - **Steer ratio.** The stock 14.3 against a learned ~16.8 makes the limits about 15 % tighter in true lateral accel.
-- **One car's EPS evidence (◐), no injection test, no road drive with the patch yet.** These are the missing items in 04.
+- **One car's EPS evidence (◐), no injection test, no road drive with the patch yet.** PR 2 stays a draft until these are
+  attached:
+  - a route recorded on the branch (the tester, docs/11);
+  - lateral maneuver reports, master vs branch;
+  - no new LTA faults at the new rates;
+  - ideally a North American-built RAV4 2023+.

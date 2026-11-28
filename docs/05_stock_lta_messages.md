@@ -3,6 +3,7 @@
 The stock front camera computes its own `STEERING_LTA` (0x191) all the time. openpilot blocks it at the harness, but it
 is logged on bus 2. When the camera's LTA is active it sets `STEER_REQUEST`, so the logs show how Toyota drives the EPS.
 - **Data:** 77 logs from four cars with the camera's lane centering active; 19,127 frames with the request set, at 50 Hz.
+  (The dash analysis in 07 uses 74 of them, the ones that also have openpilot's lead data.)
 - **Numbers:** [`lta_extra_stats.json`](../data/summaries/lta_extra_stats.json), key `stock_camera_percentage_vs_driver_torque`.
 - **Script:** [`tools/lta_stock_camera_census.py`](../tools/lta_stock_camera_census.py).
 

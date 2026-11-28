@@ -17,7 +17,7 @@ and a script in [`tools`](tools).
 |---|---|---|---|
 | What limits LTA below 15 m/s | openpilot's angle-rate table (7.5-15 °/s) cuts the command 8-35 % of the time, in short catch-ups after engaging or after the driver lets go | ● replay | [01](docs/01_lta_what_limits_it.md) |
 | What limits LTA on the highway | not the rate table (binds ~1 %, ≤ 0.02 m/s²); tracking matches LKA below 1 Hz | ● replay | [01](docs/01_lta_what_limits_it.md), [02](docs/02_lta_vs_lka.md) |
-| Driver-torque cut | openpilot cuts LTA torque (`TORQUE_WIND_DOWN` 0) when driver torque ≥ 150: 15-20 % of engaged time; torque comes back ~1,500 times per engaged hour | ● logs | [01](docs/01_lta_what_limits_it.md) |
+| Driver-torque cut | openpilot cuts LTA torque (`TORQUE_WIND_DOWN` 0) when driver torque ≥ 150: 15-20 % of engaged time; torque comes back ~1,400 times per engaged hour | ● logs | [01](docs/01_lta_what_limits_it.md) |
 | Why drivers press more on LTA | before they press in a curve the car is on the plan (median 0.985); the stiff-then-limp feel of angle control, not under-steering | ◐ derived | [02](docs/02_lta_vs_lka.md) |
 | EPS speed | after torque returns, the EPS moves the wheel at p90 19-26 °/s at every speed, above the current table | ◐ derived (no injection test) | [01](docs/01_lta_what_limits_it.md) |
 | Sharp curves (≥ 1.5 m/s²) | not the limiter or the offset: ~8 % EPS shortfall near its torque cut plus 3-5 % vehicle-model curvature, over ~1 min of data | ◐ derived | [01](docs/01_lta_what_limits_it.md) |
@@ -37,12 +37,15 @@ and a script in [`tools`](tools).
 
 ## Can LTA beat LKA?
 
-- **On following the path when the driver is not pressing, it already does in ordinary curves.** Achieved over desired
+Cross-car comparison (different cars, drivers and roads) on frames where the driver is not pressing, so ◐:
+
+- **On following the path when the driver is not pressing, it matches or beats LKA in ordinary curves.** Achieved over desired
   curvature is 0.997 against 0.956 at 0.5-1 m/s², and 0.978 against 0.959 at 1-1.5 m/s². Below 1 Hz the error is equal: 0.061
   against 0.063 m/s² RMS above 15 m/s. LTA is behind only in sharp curves (≥ 1.5 m/s², about 1 min of the data).
 - **On driver workload it does not.** On the LTA car the driver presses during 70 % of curve time. The LKA car, on LKA, is at 38 %.
-  The same driver and car on LTA was at 90 % (13 min). That is the gap people feel as "weak LTA".
-- **Patch 1 removes the measurable control-side loss: slow catch-up at low speed.** Patch 2 trades a little tracking for a
+  The same driver and car on LTA was at 90 % (indicative: 13 min, 47 s of curves). That is the gap people feel as
+  "weak LTA".
+- **Patch 1 removes the measurable control-side loss in replay and simulation: slow catch-up at low speed.** Patch 2 trades a little tracking for a
   little smoothness at handback. Neither changes how often drivers press.
 - **Only a road test can show whether LTA can beat LKA overall.** Patch 3 targets the pressing loop (stiff hold, then a full
   cut at 150) and is the only candidate that might.
@@ -61,7 +64,18 @@ and a script in [`tools`](tools).
 3. **Upstream PRs** ([04](docs/04_upstreaming.md), [13](docs/13_pr_evidence.md)):
    - PR 1, patch 0 (bug fix): can go now;
    - PR 2, patch 1: opened as a draft and marked ready once the routes and reports are attached.
-4. **Experiments:** patch 2 (handback feel) and patch 3 (gradual yield), each against phase 1, only after phase 1 looks good.
+4. **Experiments:** after phase 1 looks good, patch 2 (handback feel) against phase 1, then patch 3 (gradual yield, which
+   applies on top of patch 2) against patch 2.
+
+## Patch map
+
+| patch | what | opendbc file | sunnypilot file | upstream |
+|---|---|---|---|---|
+| 0 | the angle follows the wheel while the request is cut (bug fix) | `00` | `19` | PR 1 |
+| 1 | vehicle-model limits + engage gate | `01` | `20` | PR 2 |
+| 2 | follow the wheel while the driver overrides (optional) | `02` | `21` | only with road evidence |
+| 3 | gradual yield to driver torque (experiment, on top of 2) | `03` | `22` | fork experiment |
+| — | dash LTA icon and follow-up dots | `10` (`10b` on top of 00-02) | — | separate |
 
 ## Layout
 

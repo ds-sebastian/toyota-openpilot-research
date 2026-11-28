@@ -1,0 +1,83 @@
+{
+ "engaged_hours": 15.297966666666667,
+ "catchup_episodes": {
+  "episodes": 461,
+  "seconds": 117.47999999999999,
+  "median_s": 0.18,
+  "share_starting_within_2s_of_engage_or_override_end": 0.9978308026030369
+ },
+ "loss_frames_near_transition": {
+  "0-5": {
+   "share_of_frames_within_2s": 0.5334320636233375,
+   "share_of_loss_gt_0p2_frames_within_2s": 0.9803220035778175
+  },
+  "5-10": {
+   "share_of_frames_within_2s": 0.5734898263843993,
+   "share_of_loss_gt_0p2_frames_within_2s": 0.9729994404029099
+  },
+  "10-15": {
+   "share_of_frames_within_2s": 0.4420799495387527,
+   "share_of_loss_gt_0p2_frames_within_2s": 0.996203662349263
+  },
+  "15-25": {
+   "share_of_frames_within_2s": 0.39821131234721957,
+   "share_of_loss_gt_0p2_frames_within_2s": 0.965435041716329
+  },
+  "25-40": {
+   "share_of_frames_within_2s": 0.25920303030720127,
+   "share_of_loss_gt_0p2_frames_within_2s": 1.0
+  }
+ },
+ "wheel_ahead_when_binding": {
+  "frames": 35762,
+  "ahead_gt_1deg": 0.463788378726022,
+  "behind_gt_1deg": 0.19775180359040323,
+  "p90_deg": 15.585599129867553
+ },
+ "desired_rate_deg_s": {
+  "3-5": {
+   "p95": 37.30235159397125,
+   "p99": 82.66069912910457
+  },
+  "5-8": {
+   "p95": 25.187721729278564,
+   "p99": 55.21096436977388
+  },
+  "8-10": {
+   "p95": 16.91249680519103,
+   "p99": 39.96025848388671
+  },
+  "10-15": {
+   "p95": 7.683384954929325,
+   "p99": 19.609312558174132
+  },
+  "25-40": {
+   "p95": 2.783926010131836,
+   "p99": 4.428196877241132
+  }
+ },
+ "curve_overrides": {
+  "minutes": 50.839666666666666,
+  "into_turn": 0.9823300703518906,
+  "past": 0.6364256256597539,
+  "at": 0.14457215166634976,
+  "short": 0.21900222267389638
+ },
+ "engagement_starts": {
+  "count": 919,
+  "max_fraction_of_cap": 0.6956432706026896
+ },
+ "rt_frames_per_250ms_max": 14,
+ "cut_episodes": {
+  "count": 26384,
+  "length_ms_p50": 80.0,
+  "share_le_40ms": 0.39235900545785324,
+  "share_of_cut_time_in_le_40ms": 0.04034782707505952,
+  "gap_ms_p50": 180.0
+ },
+ "request_cut_mismatch": {
+  "frames": 17,
+  "episodes": 6,
+  "episodes_per_h": 0.39220898637945345
+ }
+}

@@ -13,11 +13,12 @@ and `lkacar-lta` (the LKA car run on LTA).
 | 5 | `lta_stock_camera_census.py LOGS` | OPENPILOT | `lta_stock_camera.npz` (the stock camera's bus-2 STEERING_LTA with driver torque); the PERCENTAGE bins live in `lta_extra_stats.json` |
 | 6 | `lta_sharp_curve_decomposition.py` | an opendbc venv (VehicleModel) | `sharp_curve_decomposition.json` |
 | 7 | `lta_eps_model.py` | numpy | `eps_model.json`: fitted EPS response, held-out validation |
-| 8 | `lta_vm_replay.py` | an opendbc checkout with patches 01-02 (its venv, `PYTHONPATH` at the checkout) | `lta_vm_replay.json`: loss per limiter, torque-return steps, replay through the compiled safety |
+| 8 | `lta_vm_replay.py` | an opendbc checkout with patches 00-02 (its venv, `PYTHONPATH` at the checkout) | `lta_vm_replay.json` (patch 1 + 2), or `lta_vm_replay_patch1_only.json` with `LTA_REPLAY_FOLLOW=0`: loss per limiter, torque-return steps, replay through the compiled safety |
 | 9 | `lta_handback_return.py` | same as 8 | `lta_handback_return.json`: command-to-plan gap after torque returns |
 | 10 | `lta_catchup_sim.py` | same as 8, plus `eps_model.json` | `catchup_sim.json`: simulated wheel after catch-ups, current / patch 1 / patch 1+2 |
 | 11 | `lta_rate_cap_sweep.py` | same as 10 | `rate_cap_sweep.json`: `MAX_ANGLE_RATE` sweep |
 | 12 | `lta_highway_steadiness.py` | same as 8 | `highway_steadiness.json` |
+| 12d | `lta_misc_counts.py` | numpy | `lta_misc_counts.json`: catch-up episodes, transition shares, desired rates, curve overrides, engagement starts, real-time window, cut episodes, request-cut mismatch |
 | 12c | `lta_baseline_faults.py` | numpy | `lta_baseline_faults.json`: LTA fault onsets vs wheel rate |
 | 12b | `lta_offset_sensitivity.py` | numpy | `offset_sensitivity.json`: lateral-accel cap binding with an extra angle-offset error |
 | 13 | `lta_limits_figure.py [--out DIR]` | matplotlib | all `img/lta_*.png` from the summary JSONs (`LTA_DATA=data/summaries` regenerates the published figures) |

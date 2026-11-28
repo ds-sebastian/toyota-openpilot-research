@@ -47,7 +47,7 @@ These are frames where the driver is not pressing, so for LTA they exclude the 3
 | driver torque p50 / p90 | 66 / 171 | 99 / 187 | 38 / 135 |
 | LTA torque cut (driver ≥ 150) | 15 % | 20 % | none |
 
-An earlier same-car comparison on the LKA car found the same: drivers pressed in 82-96 % of curve time on LTA and 11-36 % on
+An earlier same-car comparison on the LKA car (a separate study, its data not in this repo) found the same: drivers pressed in 82-96 % of curve time on LTA and 11-36 % on
 LKA, with hand torque 168-199 against 30-76 into the turn.
 
 ## Why drivers press on LTA

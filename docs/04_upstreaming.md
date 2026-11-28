@@ -90,7 +90,7 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
 
 | finding | severity | resolution |
 |---|---|---|
-| engaging with the wheel beyond the lateral-accel cap: the safety blocks every frame until the driver brings it back | blocker | engage gate in the controller; controller-with-safety test fails without it (46 / 80 frames blocked) |
+| engaging with the wheel beyond the lateral-accel cap: the safety blocks every frame until the driver brings it back | blocker | engage gate in the controller; the controller-with-safety test fails without it (54 cases) |
 | panda much looser at low speed; `max_angle` not enforced while active | should-fix | documented in 03; shared hardening proposed as a separate PR |
 | "covers the 95th percentile" is no reason for `MAX_ANGLE_RATE = 1.0` | should-fix | justified by the EPS-model sweep knee and the EPS rates seen on the road (12, 01) |
 | "unchanged above 20 m/s" overstated | should-fix | commit message now states the 1.7-2.8× wind-up step and the loss of up/down asymmetry |
@@ -106,7 +106,7 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
 
 ## Plan
 
-1. **Road test first** ([06](06_road_test_plan.md)). It covers the missing items: an LTA car runs patch 1 + 2 with lateral
+1. **Road test first** ([06](06_road_test_plan.md)). It covers the missing items: an LTA car runs patches 0 + 1 with lateral
    maneuver mode at 20 and 30 mph, plus normal driving with engagements and overrides at 5-15 m/s. An injection-style test
    then confirms what the EPS does with faster commands and that it does not fault.
 2. **PR 1: "Toyota: LTA angle follows the wheel while the request is cut"** (patch 0). Can go first, with no road test:
@@ -121,7 +121,8 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
    - Evidence: before / after routes with the handback step and driver re-override rates.
 5. **Patch 3 stays a fork experiment** until a road test shows lower pressing time. If it does, propose it with the stock
    camera's `PERCENTAGE` curve as the precedent ([05](05_stock_lta_messages.md)).
-6. **Forks.** sunnypilot and StarPilot carry Toyota LTA unchanged from upstream, so the same patches apply.
+6. **Forks.** sunnypilot and StarPilot carry Toyota LTA code like upstream's, but their opendbc trees differ, so forks need
+   ports (sunnypilot: `patches/19`-`22`).
 7. **Process.** Open as drafts. Mark them ready only when routes and reports are attached; maintainers ask for "100% ready"
    before a review ping (opendbc #2503). The opendbc PR template asks for the dongle ID and route of the test drive.
 
@@ -146,7 +147,9 @@ Moves the RAV4 2023+ (LTA) from the speed-breakpoint angle table to steer_angle_
 apply_steer_angle_limits_vm, as planned in the 0.9.9 release ("such as Toyota RAV4 2023+"): 3.6 m/s^3 jerk and
 3.6 m/s^2 lateral accel from the TOYOTA_RAV4_TSS2_2023 vehicle model, 50 Hz real time check, 1 deg/frame controller cap.
 
-Why: below 15 m/s the table (15 -> 12 deg/s) cuts the command on 8-35 % of engaged frames, losing up to 1.7 m/s^2,
+Requires PR 1.
+
+Why: below 15 m/s the table (15 -> 12 deg/s) cuts the command on 8-35 % of engaged frames (up to 1.47 m/s^2 at p99),
 almost all in catch-ups right after engaging or after an override. Above 20 m/s it binds on ~1 % of frames.
 In the fastest tenth of torque returns with a gap to close, the EPS moved the wheel at 19-26 deg/s, so the table
 is not the EPS limit.
@@ -154,11 +157,12 @@ is not the EPS limit.
 Behaviour notes:
 - the safety allows 1.7-2.8x the old wind-up step at 20-35 m/s, symmetric; the controller's command differs from
   the table's on 0.8 % of highway frames
-- the controller doesn't start steering while the wheel is beyond the lateral accel limit (otherwise safety
-  blocks every frame until the wheel comes back); tested with the safety in the loop
-- the limiter uses the same lat_active as the request bits
+- the controller doesn't start steering while the last angle sent is beyond the lateral accel limit (otherwise
+  safety blocks every frame until the wheel comes back); tested with the safety in the loop
+- the 1 deg/frame controller cap keeps commands at half the wheel rate that preceded every LTA fault in the logs
+  (>= 100 deg/s); the panda allows more at low speed, as for Tesla and BYD
 
 Validation: <route on this branch>, lateral maneuver reports master vs branch <links>.
 Safety tests with 100 % line and branch coverage, mutation test clean, test_models on the RAV4 2023 route.
-Replay of 15.3 engaged LTA hours through the new safety: 0 rejected frames.
+Replay of the new limits over 15.3 engaged LTA hours through the new safety: 0 rejected frames.
 ```

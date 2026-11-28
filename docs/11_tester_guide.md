@@ -6,7 +6,8 @@ report, not to keep going.
 
 ## What changes
 
-Phase 1 (`patches/19` + `patches/20`) replaces the angle-rate table with comma's vehicle-model limits (03):
+Phase 1 is patches 0 + 1 (`patches/19` + `patches/20`, already included in the prepared test branch). It replaces the
+angle-rate table with comma's vehicle-model limits (03):
 - **Below about 15 m/s (35 mph)** openpilot may turn the wheel up to 50 °/s instead of 12-15 °/s.
 - **Above 20 m/s** almost nothing changes.
 
@@ -15,51 +16,64 @@ You should notice:
   city speed;
 - no change in highway lane keeping.
 
-Phase 2 is optional and only after phase 1 looks good. Two separate experiments, each against phase 1 alone:
-- **`patches/21` (follow the wheel while you override):** the wheel should not pull back when you let go.
-- **`patches/22` (gradual yield):** LTA should give way gently when you rest a hand on the wheel instead of fighting, then
-  going limp at the cut.
+Phase 2 is optional, after phase 1 looks good, in order:
+- **2a, `patches/21` (follow the wheel while you override), against phase 1:** the wheel should not pull back when you
+  let go.
+- **2b, `patches/22` (gradual yield), on top of 21, against 2a:** LTA should give way gently when you rest a hand on the
+  wheel instead of fighting, then going limp at the cut. 22 does not apply without 21.
 
-## Install (sunnypilot, on the device over SSH)
+## Install
 
 **The panda firmware must be rebuilt.** Patch 1 changes the panda's safety code as well as the Python controller.
 - **What goes wrong without a rebuild:** the device keeps the old safety in the panda, which blocks the faster commands.
-  The EPS then loses its LTA command (a fault and a steering drop-out).
+  You would see "Controls mismatch" or "CAN error", or LTA dropping out at low speed.
 - **Release branches cannot rebuild.** sunnypilot's release branches (`release-tizi` …) are prebuilt: they have a
-  `/data/openpilot/prebuilt` file and no build files (no `SConstruct`).
+  `/data/openpilot/prebuilt` file and no build files.
 
-So the patch needs a branch that builds on the device:
+**Step 0 (always): make sure the branch builds on the device**, over SSH:
 
-1. **Install a building branch.** Either a sunnypilot development branch that builds on the device, or the prepared test
-   branch from the maintainer, which already carries the ARS510 `acc` profile and this patch (preferred: one install,
-   nothing to apply by hand). Then install the ARS510 profile as usual if the branch does not carry it.
-2. **Apply the patch:**
+```bash
+[ -e /data/openpilot/prebuilt ] && { echo "PREBUILT: stop, this branch cannot rebuild the panda"; exit 1; }
+```
 
-   ```bash
-   cd /data/openpilot/opendbc_repo
-   git apply --check /data/19_sunnypilot_opendbc_lta_request_cut_follows_wheel.patch /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch && \
-     git apply /data/19_sunnypilot_opendbc_lta_request_cut_follows_wheel.patch /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch
-   ls /data/openpilot/prebuilt 2>/dev/null && echo "PREBUILT: stop, this branch will not rebuild the panda"
-   sudo reboot
-   ```
+If it prints PREBUILT, stop and install a building branch first (path A or B).
 
-   - Copy the two patches to `/data/` first (for example with `scp`).
-   - If `--check` fails, stop. Your version differs; send the output of `git log -1` in `/data/openpilot/opendbc_repo`.
-3. **Let the build finish.** The first boot rebuilds openpilot and the panda firmware (10-20 min on the device). pandad then
-   reflashes the panda because its firmware signature changed. Look for "Flashing panda" in the manager output
+**Path A (preferred): the prepared test branch.** The maintainer gives you an installer URL for a branch that already
+contains the ARS510 `acc` profile and patches 19 + 20.
+- Install it from the device's software settings; nothing to apply by hand.
+- The baseline for comparison is the same build without the two commits. The maintainer provides a matching baseline
+  branch, or use your current build if it is sunnypilot with the same ARS510 `acc` version.
+- Revert: install your previous branch again from the software settings.
+
+**Path B: a sunnypilot branch that builds on the device, plus the patches.**
+
+```bash
+cd /data/openpilot/opendbc_repo
+git apply --check /data/19_sunnypilot_opendbc_lta_request_cut_follows_wheel.patch /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch && \
+  git apply /data/19_sunnypilot_opendbc_lta_request_cut_follows_wheel.patch /data/20_sunnypilot_opendbc_lta_vehicle_model_limits.patch
+sudo reboot
+```
+
+- Copy the two patches to `/data/` first (for example with `scp`).
+- If `--check` fails, stop. Your version differs; send the output of `git log -1` in `/data/openpilot/opendbc_repo`.
+- The baseline is the same branch before applying.
+- Revert: `cd /data/openpilot/opendbc_repo && git checkout -- opendbc && sudo reboot`. The panda is reflashed with the
+  stock safety on that boot.
+
+**Both paths: after the first boot.**
+1. **Let the build finish.** The first boot rebuilds openpilot and the panda firmware (10-20 min on the device). pandad
+   then reflashes the panda because its firmware signature changed. Look for "Flashing panda" in the manager output
    (`tmux a`).
-4. **Before driving:**
+2. **Before driving:**
    - the car fingerprints as RAV4 2023 (angle control);
    - no "Controls mismatch" / "CAN error";
-   - a short parking-lot engage shows steering working.
+   - in an empty parking lot, engage and let openpilot steer at walking speed for a minute.
 
-   If the panda was not reflashed, low-speed steering will fault as soon as openpilot asks for more than the old table.
-   In that case revert.
+   If anything shows an error or LTA drops out, revert.
+3. **After that first session, send the route.** We check `pandaStates.safetyTxBlocked` (must stay 0 while engaged) and
+   the panda firmware version before any longer drive.
 
-**Updates and reverting**
-- **Updates:** turn off automatic updates during the test; an update removes the patch.
-- **Revert:** `cd /data/openpilot/opendbc_repo && git checkout -- opendbc && sudo reboot`. The panda is reflashed with
-  the stock safety on that boot.
+**Updates:** turn off automatic updates during the test; an update removes the patch (path B) or the branch (path A).
 
 ## Drives
 
@@ -109,7 +123,7 @@ These numbers are what an upstream PR needs (04).
 - no new EPS / LTA faults and no panda TX blocks in normal driving;
 - no low-speed oscillation;
 - catch-up after engaging and after overrides measurably shorter than baseline (expected: the wheel's error to the plan
-  1 s after the event roughly halves at 3-15 m/s, from the EPS-model simulation in 03);
+  1 s after the event roughly halves at 3-15 m/s, from the EPS-model simulation in 12);
 - highway unchanged.
 
 ## For the maintainer: building the test branch
@@ -137,6 +151,6 @@ git remote add mine https://github.com/ds-sebastian/sunnypilot && git push mine 
 - **Tester install:** `installer.comma.ai/ds-sebastian/lta-vm-limits-test` from the device's software settings, then the
   ARS510 installer as usual.
 - **Check before handing it over:** the `acc` base commit of the opendbc branch must match what sunnypilot `master` expects
-  (the opendbc `acc` branch was cut from sunnypilot opendbc on 2026-11-19). If sunnypilot `master` has moved, rebase the three
+  (the opendbc `acc` branch was cut from sunnypilot opendbc on 2026-11-19). If sunnypilot `master` has moved, rebase the four
   commits onto its `opendbc_repo` commit and rerun the Toyota tests:
   `python -m unittest opendbc.car.toyota.tests.test_toyota` and `cd opendbc/safety/tests && python -m unittest test_toyota`.

@@ -27,6 +27,7 @@ from opendbc.car.vehicle_model import VehicleModel
 from opendbc.safety.tests.common import CANPackerSafety
 from opendbc.safety.tests.libsafety import libsafety_py
 
+FOLLOW = os.environ.get("LTA_REPLAY_FOLLOW", "1") == "1"  # patch 2 (follow the wheel while the driver overrides)
 ROOT = Path(__file__).resolve().parents[1]
 D = Path(os.environ.get("LTA_DATA", ROOT / "data/work"))
 OLD = AngleSteeringLimits(94.9461, ([5, 25], [0.3, 0.15]), ([5, 25], [0.36, 0.26]))
@@ -89,7 +90,7 @@ def main():
       drv = abs(a[i, C["tq_drv"]])
       override = drv >= CarControllerParams.MAX_LTA_DRIVER_TORQUE_ALLOWANCE
       # proposed controller: vehicle-model limits, and follow the wheel while the driver overrides
-      last_new = apply_steer_angle_limits_vm(meas_ts if override else des, last_new, v, meas_ts, True, CarControllerParams(get_safety_CP()), VM)
+      last_new = apply_steer_angle_limits_vm(meas_ts if (override and FOLLOW) else des, last_new, v, meas_ts, True, CarControllerParams(get_safety_CP()), VM)
       last_vm = apply_steer_angle_limits_vm(des, last_vm, v, meas_ts, True, CarControllerParams(get_safety_CP()), VM)
       last_old = apply_std_steer_angle_limits(des, last_old, v, meas_ts, True, OLD)
       if drv_prev >= CarControllerParams.MAX_LTA_DRIVER_TORQUE_ALLOWANCE and not override:
@@ -135,7 +136,7 @@ def main():
       la = R[m, 1] / np.array([math.degrees(VM.get_steer_from_curvature(1.0, x, 0)) for x in R[m, 0]]) * R[m, 0] ** 2
       out["torque_return"][f"{k} {lo}-{hi}"] = {"events": int(m.sum()), "gap_deg_p50_p90": np.percentile(R[m, 1], [50, 90]).tolist(),
                                                 "step_latacc_p50_p90_p99": np.percentile(la, [50, 90, 99]).tolist()}
-  (D / "lta_vm_replay.json").write_text(json.dumps(out, indent=1))
+  (D / ("lta_vm_replay.json" if FOLLOW else "lta_vm_replay_patch1_only.json")).write_text(json.dumps(out, indent=1))
   print(json.dumps(out, indent=1))
 
 

@@ -31,7 +31,7 @@ check that engaging in a tight curve at speed starts steering once the wheel com
 
 - **Build:** a test mode that, while engaged on a straight empty road at 10, 20 and 30 m/s, sends angle steps of 2°, 5° and 10°
   through patch 1's limits. Hold each for 2 s and alternate the sign.
-- **Supervision:** the owner or the tester drives and starts each step; hands near the wheel; one setting at a time.
+- **Supervision:** the driver starts each step; hands near the wheel; one setting at a time.
 - **Compute:** measured wheel rate and lateral jerk versus the commanded rate; time to 90 % of the step; any fault.
 - **Result:** the EPS's real angle-rate or jerk ceiling per speed. If it sits below patch 1's limits at some speed, lower
   the controller's `MAX_ANGLE_RATE` or jerk to match, as comma did for Ford (#1394, "to match the EPS's limits").
@@ -46,7 +46,7 @@ check that engaging in a tight curve at speed starts steering once the wheel com
 ## 4. Patch 3 experiment (can LTA beat LKA on workload)
 
 - **Build:** patches 01, 02 and 03 in order (03 replaces 02's threshold with the gradual blend, equal to 02 at the cut).
-- **Drive:** the same routes as test 1, same driver, at least 1 h each build. Ideally the owner's car on LKA as well, for a
+- **Drive:** the same routes as test 1, same driver, at least 1 h each build. Ideally the LKA car on LKA as well, for a
   same-driver comparison.
 - **Compute (`lta_extra_stats.py`):** driver pressing share in curves, torque-cut share, driver torque p50 / p90, hands-off
   tracking, lane position from the model.

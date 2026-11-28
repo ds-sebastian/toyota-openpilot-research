@@ -6,7 +6,8 @@ openpilot steers the RAV4 2023+ (TSS 2.5) with Lane Tracing Assist **angle contr
 - **The angle frame.** The angle is in the torque-sensor frame (`STEER_TORQUE_SENSOR.STEER_ANGLE`), which sits 1.6-4.1° (p1-p99)
   away from the absolute angle and drifts within a drive. The controller adds `steeringAngleOffsetDeg` to compensate.
 
-This page asks which link in that chain loses steering, using the LTA car's 71 drives (13.5 engaged hours above 5 m/s).
+This page asks which link in that chain loses steering, using the LTA car's 71 drives (15.3 engaged LTA hours; the rate-table tables below use the 9.1 h with the driver not
+pressing and above 1 m/s).
 Numbers: [`lta_limit_census.json`](../data/summaries/lta_limit_census.json),
 [`lta_extra_stats.json`](../data/summaries/lta_extra_stats.json), [`lta_vm_replay.json`](../data/summaries/lta_vm_replay.json).
 
@@ -17,7 +18,7 @@ Numbers: [`lta_limit_census.json`](../data/summaries/lta_limit_census.json),
 | openpilot plan → desired angle | `latcontrol_angle`: vehicle model + roll + learned offset, open loop | hands-off tracking matches the plan in ordinary curves (02) | ● |
 | desired → command: **rate table** | `apply_std_steer_angle_limits`, 15 → 7.5 °/s wind-up, 18 → 13 °/s unwind | **below 15 m/s**, see below | ● |
 | command → EPS torque: **driver-torque cut** | `TORQUE_WIND_DOWN` 0 while driver torque ≥ 150 | **15 % of engaged time** (LTA car), 20 % (the LKA car on LTA) | ● |
-| command → EPS torque: EPS torque cap | `TORQUE_WIND_DOWN` 0 while EPS torque ≥ 1500 | ≤ 0.2 % of frames | ● |
+| command → EPS torque: EPS torque cap | `TORQUE_WIND_DOWN` 0 while EPS torque ≥ 1500 | ≤ 0.21 % of frames | ● |
 | EPS: angle tracking | EPS follows the command, median lag 0.22 s | ≈ 1.0 of the command up to 2 m/s²; 0.92 at 2-3 m/s² (12 s of data) | ● |
 | safety (panda) | same table, plus the 150 / 1500 torque rules | mirrors the controller | ● |
 
@@ -36,8 +37,9 @@ The replayed table reproduces the logged command to within 0.37° (p99).
 - **The same on a second car.** The LKA car's 13 min on LTA (Japanese-built EPS): the table binds on 31 % of frames below
   10 m/s and on 4.5 % at 10-20 m/s, and 1.8 % / 1.1 % of frames lose more than 0.5 m/s²
   ([`second_car_census.json`](../data/summaries/second_car_census.json)).
-- **When it binds.** In short catch-ups: 541 episodes losing more than 0.5 m/s², median 0.16 s. 97-99.6 % of the frames losing
-  more than 0.2 m/s² come within 2 s of an engagement or of the end of a driver override.
+- **When it binds.** In short catch-ups: at 5-15 m/s, 461 episodes losing more than 0.5 m/s² (117 s in total, median 0.18 s),
+  99.8 % of them starting within 2 s of an engagement or of the end of a driver override. By speed bin, 96.5-100 % of the
+  frames losing more than 0.2 m/s² fall in that window, against 26-57 % of all frames ([`lta_misc_counts.json`](../data/summaries/lta_misc_counts.json)).
 - **What the driver feels.** In those frames the wheel is often ahead of the lagging command (46 % by more than 1°), so the EPS
   pulls the wheel back toward a stale angle.
 - **How fast the plan actually moves.** Desired angle rate (°/s, 0.1 s smoothed):
@@ -54,7 +56,8 @@ The replayed table reproduces the logged command to within 0.37° (p99).
 ## The driver-torque cut is the biggest control-side event
 
 - **How often.** openpilot winds LTA torque down whenever `|steeringTorque|` ≥ 150 (safety enforces the same). On the LTA car that
-  is 14.8 % of engaged time. Torque comes back about 1,500 times per engaged hour (22,918 returns in 15.3 engaged hours) (often a hand resting near the threshold).
+  is 14.8 % of engaged time. Torque comes back about 1,400 times per engaged hour (21,970 returns in 15.3 engaged hours,
+  [`lta_handback_return.json`](../data/summaries/lta_handback_return.json); a return = driver torque falling back below 150) (often a hand resting near the threshold).
 - **Who is pushing.** In curves where the driver is at or over 150 (51 min of 13.5 h), the driver pushes into the turn 98 % of
   the time. Relative to LTA's command, the wheel is:
   - past it 64 % (the driver wants more than LTA),
@@ -95,7 +98,7 @@ self-centring and the driver out of it, only events count where:
 | 15-25 | 380 | 3.6° | 19 / 36 | 9.4 |
 | 25-40 | 100 | 2.6° | 19 / 22 | 7.5 |
 
-So in the fastest tenth of these events, the EPS on this car moved the wheel 2-2.5× faster than the table allows, at every speed.
+So in the fastest tenth of these events, the EPS on this car moved the wheel 1.5-2.5× faster than the table allows, at every speed.
 (◐: the rate is a 0.5 s maximum of a 1 °/s-resolution signal; the medians are near 0 because many returns are followed by a
 new override or the wheel barely moves; this is not an injection test.) The proposed limits (03) stay within
 these observed rates above about 15 m/s. Below that they allow up to 50 °/s, which the EPS reached at p99.
@@ -123,7 +126,8 @@ When the wheel crossed 50 °/s but stayed below 100 °/s for the next half secon
 
 So this EPS faults LTA when the wheel turns faster than about 100-140 °/s, much like the 100 °/s rule openpilot already
 works around for LKA. These are driver-caused today: openpilot's table allows at most 18 °/s. Patch 1's 1 °/frame (50 °/s)
-controller cap keeps openpilot's own commands at half the lowest fault-associated rate. This is the EPS reason for the
+controller cap keeps openpilot's own commands at half the lowest fault-associated rate. That margin is the controller's
+(as for Tesla and BYD); the panda itself allows much more at low speed (03). This is the EPS reason for the
 value, alongside the simulated knee (12).
 
 ## Sharp curves: where the curvature goes
@@ -145,7 +149,7 @@ each frame's learned steer ratio, stiffness, angle offset and road roll
   cut, so the angle loop runs out of authority.
 - **Vehicle model, from 1 m/s²:** the car turns 2.5-5 % less than the model predicts from the wheel angle. That is tyre
   non-linearity beyond what the learned steer ratio captures; the ratio is learned mostly in gentle driving. LKA shows the
-  same link at 0.96-0.98.
+  same link at 0.955-0.984.
 - **Stock steer ratio is not the cause.** With the stock 14.3 instead of the learned 16.8, the model would be 12-18 % off, but
   openpilot's desired angle already uses the learned ratio. The stock ratio only enters the new limits (03), where it makes
   them conservative.
@@ -158,7 +162,7 @@ each frame's learned steer ratio, stiffness, angle offset and road roll
 
 ## Not limiting
 
-- **EPS torque cap (1500):** ≤ 0.2 % of frames.
+- **EPS torque cap (1500):** ≤ 0.21 % of frames.
 - **Lateral-accel cap (03) and the angle offset:** never within 15 % of binding in 9 h with the logged offset. With an extra
   offset error added ([`offset_sensitivity.json`](../data/summaries/offset_sensitivity.json)):
 

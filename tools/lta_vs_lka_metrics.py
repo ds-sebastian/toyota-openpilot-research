@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LTA study: lateral tracking quality, LTA (angle, ltacar*) vs LKA (torque, owner drives), from the per-frame table.
+"""LTA study: lateral tracking quality, LTA (angle, ltacar*) vs LKA (torque, the LKA car), from the per-frame table.
 
 Per engaged, non-overridden frame at v > 5 m/s: actual curvature = livePose yaw rate / v, desired = controlsState
 desiredCurvature, compared after the best lag per group. Reports lateral-accel error (v^2 * dk) RMS / p95 by speed and

@@ -23,7 +23,7 @@ on one car, extrapolated to faster commands).
 - **Limits of the model:**
   - It is linear and was fitted on the rates the EPS saw under today's table.
   - Faster commands are bracketed by an EPS rate cap of 30 °/s, 50 °/s or none.
-  - The cap barely matters: the results below are within ±0.01 m/s² across the three caps. The predicted gain does not
+  - The cap barely matters: the results below differ by at most 0.015 m/s² across the three caps. The predicted gain does not
     depend on EPS rates beyond 30 °/s, the low end of what the EPS demonstrably does (01).
 
 ## Catch-ups after torque returns and after engaging
