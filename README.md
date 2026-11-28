@@ -4,7 +4,7 @@ Research notes, data summaries, figures and patches for openpilot on the Toyota 
 ARS510) work lives in its own repository, `ds-sebastian/ars510-radar`. This one covers:
 
 - **LTA lateral control** (angle control, `STEERING_LTA`): what limits it, how it compares with LKA torque control, and
-  three opendbc patches.
+  a two-PR upstream stack plus optional experiments (patch map below).
 - **The dash**: the LTA icon, lane-line highlight and "follow-up" dots, and how openpilot can drive them.
 
 Confidence marks: ● confirmed (observed on the car or in logs at the stated scope), ◐ likely (derived, or inferred with
@@ -23,6 +23,7 @@ and a script in [`tools`](tools).
 | Sharp curves (≥ 1.5 m/s²) | not the limiter or the offset: ~8 % EPS shortfall near its torque cut plus 3-5 % vehicle-model curvature, over ~1 min of data | ◐ derived | [01](docs/01_lta_what_limits_it.md) |
 | Patch 0: request-cut fix (**upstream PR 1**) | an upstream bug: with ≥ 500 driver torque the request is cut but a non-measured angle was sent, which the safety blocks (6 episodes in 15.3 h); one-word fix plus a controller-with-safety test | ● unit test | [03](docs/03_patches.md) |
 | Patch 1: vehicle-model limits (**upstream PR 2**) | comma's 3.6 m/s³ / 3.6 m/s² scheme (Tesla, BYD); > 0.5 m/s² command cuts at 10-15 m/s 2.8 % → 0.13 %; simulated wheel error 1 s after a low-speed catch-up roughly halved; highway unchanged; engage gate for wheels beyond the cap; 0 of 2.75 M replayed frames rejected; comma's route test passes | ◐ replay + simulation, needs a road test | [03](docs/03_patches.md), [12](docs/12_eps_model_and_simulation.md) |
+| Fuzz with the safety in the loop | 300 seeds: base fails all (request-cut bug), PR 1 none, PR 2 2-3 at the lateral-accel limit with fast speed rises; a shared-helper reorder (patch 05, separate PR) fixes those | ● fuzz | [13](docs/13_pr_evidence.md) |
 | Patch 2: follow the wheel during an override | smaller command jump at handback (p90 0.6 → 0.2 m/s²), but in simulation only slightly less snap-back and slightly worse tracking | ○ feel experiment | [03](docs/03_patches.md), [12](docs/12_eps_model_and_simulation.md) |
 | Patch 3: gradual yield (experiment) | blends the command toward the wheel from 40 to 150 driver torque, like the stock camera's ramp | ○ road test only | [03](docs/03_patches.md) |
 | Stock LTA blending | Toyota's camera lowers `PERCENTAGE` from 100 to 0 between ~40 and ~100 driver torque and leaves `TORQUE_WIND_DOWN` at 100 | ● logs (request side) | [05](docs/05_stock_lta_messages.md) |
