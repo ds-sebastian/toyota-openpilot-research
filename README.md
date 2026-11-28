@@ -11,6 +11,20 @@ Confidence marks: ● confirmed (observed on the car or in logs at the stated sc
 strong support), ○ candidate (plausible, untested). Every number links to a summary JSON in [`data/summaries`](data/summaries)
 and a script in [`tools`](tools).
 
+## Before you test a patch
+
+Patch 1 changes the panda safety code. comma's [fork policy](https://github.com/commaai/openpilot/blob/master/docs/SAFETY.md)
+allows that only when a fork drops the openpilot name and keeps the full safety test suite passing. Breaking the policy can
+get the device's comma.ai account (connect, uploads) banned.
+- **The patches meet the written rules.** The suite is kept, new tests are added, everything passes, and driver monitoring
+  is untouched.
+- **They do loosen the panda's low-speed steering-rate limit,** to comma's own vehicle-model limits. Whether that counts
+  as "weakening" is comma's call.
+- **The EPS has not been tested on a car at the new rates.** Supervised testing only.
+
+Read the risks and the ways to lower them in the [tester guide](docs/11_tester_guide.md#before-you-test-commas-fork-policy-and-the-risks)
+before installing anything.
+
 ## Status
 
 | Topic | Finding | | Where |

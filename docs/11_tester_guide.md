@@ -4,6 +4,50 @@ For an LTA car, a RAV4 2023+ that openpilot steers with Lane Tracing Assist. Sup
 the wheel and ready to take over at all times. A fault or odd behaviour is a reason to disengage, note the time and
 report, not to keep going.
 
+## Before you test: comma's fork policy and the risks
+
+**What comma's policy says.** comma's [SAFETY.md](https://github.com/commaai/openpilot/blob/master/docs/SAFETY.md) ("Forks
+of openpilot") sets the rules for forks, checked 2026-11-28:
+- do not disable or weaken driver monitoring;
+- do not disable or weaken the excessive-actuation checks;
+- a fork that changes anything in `opendbc/safety/` cannot use the openpilot name, and must keep the full safety test
+  suite with every test passing, including new tests for its own changes.
+
+Breaking these "will get you and your users banned from comma.ai servers", meaning comma connect and uploads. The device
+and the car keep working. comma also "strongly discourages" forks whose safety code does not meet the rules. comma has
+published no description of how it detects or enforces this. The ban reports we found come from fork authors, not comma.
+
+**How this test compares.**
+- Patch 1 changes the panda safety code (`toyota.h`). That is why the panda must be rebuilt.
+- The full safety test suite is kept and passes, with new lateral-accel and lateral-jerk tests, 100 % line and branch
+  coverage, every mutant killed, and clean MISRA (13).
+- Driver monitoring and openpilot's excessive-actuation checks are not touched.
+- The test runs on sunnypilot, which does not use the openpilot name and already carries its own safety changes.
+- Patch 0 and the optional patches 2 and 3 change only the Python controller, not the safety code.
+
+**The grey area.** Whether a change "weakens" safety is comma's judgement, not a test result. Patch 1 does make the
+panda's limits looser than today's Toyota table:
+- about 10 °/frame at 5 m/s, against 0.36;
+- 1.7-2.8× larger wind-up steps at 20-35 m/s.
+
+These are comma's own vehicle-model limits, the ones Tesla and BYD use, and comma's 0.9.9 notes said the RAV4 2023+ would
+move to them (09). Until comma merges them for Toyota, a reviewer could still call this loosening. Our reading is that a
+ban is unlikely under the written rules, but not ruled out.
+
+**Ways to lower the account risk.**
+- **Turn off uploads.** Disable uploading in the device settings (or keep the device off Wi-Fi) while the patched build
+  is installed. Send the logs from the device over SSH or USB instead (see "What to send back").
+- **Wait for comma.** We open the opendbc pull request as a draft and ask comma first. If comma agrees with the change,
+  the grey area goes away.
+
+**The bigger risk is on the road.** Patch 1 lets openpilot turn the wheel at up to 50 °/s at low speed. How the EPS
+reacts to that has not been seen on a car yet: there has been no road drive and no injection test.
+- Recorded LTA faults all followed wheel rates of 100 °/s or more (01).
+- The panda still enforces the lateral-accel and lateral-jerk limits.
+- The driver must stay ready to take over: brake, cancel or steering override.
+
+Test only if you accept both risks. Revert as described under Install.
+
 ## What changes
 
 Phase 1 is patches 0 + 1 (`patches/30` + `patches/31` on sunnypilot master; already included in the prepared test
@@ -110,7 +154,9 @@ sudo reboot
 
 ## What to send back
 
-- **Routes:** baseline and patched, uploaded to comma connect (or the rlogs), with which build each is.
+- **Routes:** baseline and patched, with which build each is. Preferably rlogs copied from the device
+  (the device's recordings folder, over SSH or USB) rather than uploads to comma connect while the patched build is installed
+  (see "Before you test").
 - **Events:** the times of anything odd (the bookmark / flag button on the device is ideal).
 - **Feel:** a few sentences per drive. Low-speed turns, letting go, highway, and how often you felt the need to hold the
   wheel.
