@@ -19,6 +19,7 @@ RATES = (50, 75, 100, 125, 150, 200)
 def main():
   onsets, frames = [], 0
   hazard = {b: [0, 0] for b in RATES}
+  capped = [0, 0]  # wheel rate crosses 50 deg/s but stays below 100 for the next 0.5 s
   for f in sorted((D / "ticks").glob(f"{PREFIX}*.npz")):
     z = np.load(f)
     a = z["data"]
@@ -36,12 +37,17 @@ def main():
       cross = np.where(act & (rate >= b) & (np.diff(np.r_[0, (rate >= b).astype(int)]) == 1))[0]
       hazard[b][0] += len(cross)
       hazard[b][1] += sum(1 for i in cross if fault[i:i + 25].any())
+      if b == 50:
+        below = [i for i in cross if rate[i:i + 25].max() < 100]
+        capped[0] += len(below)
+        capped[1] += sum(1 for i in below if fault[i:i + 25].any())
   ons = np.array(onsets, dtype=float)
   out = {"engaged_hours": frames / 180000, "onsets": len(ons), "onsets_per_engaged_hour": len(ons) / (frames / 180000),
          "speed_p50_p90": np.percentile(ons[:, 0], [50, 90]).tolist(),
          "peak_rate_before_p10_p50_p90": np.percentile(ons[:, 1], [10, 50, 90]).tolist(),
          "share_peak_rate_ge_100": float((ons[:, 1] >= 100).mean()), "share_driver_gt_150": float((ons[:, 2] > 150).mean()),
          "share_torque_cut": float(ons[:, 3].mean()),
+         "crossings_50_staying_below_100": {"crossings": capped[0], "fault_within_0p5s": capped[1] / max(capped[0], 1)},
          "hazard_by_rate": {str(b): {"crossings": n, "fault_within_0p5s": k / max(n, 1)} for b, (n, k) in hazard.items()}}
   (D / "lta_baseline_faults.json").write_text(json.dumps(out, indent=1))
   print(json.dumps(out, indent=1))

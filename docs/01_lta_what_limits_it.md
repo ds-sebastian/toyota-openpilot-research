@@ -116,6 +116,11 @@ engaged hour) on today's limits ([`lta_baseline_faults.json`](../data/summaries/
   |---|---|---|---|---|---|---|
   | share followed by a fault | 3.8 % | 12 % | 23 % | 39 % | 48 % | 51 % |
 
+When the wheel crossed 50 °/s but stayed below 100 °/s for the next half second (4,725 times), a fault followed once
+(0.02 %).
+
+![LTA faults vs wheel rate](../img/lta_faults_vs_rate.png)
+
 So this EPS faults LTA when the wheel turns faster than about 100-140 °/s, much like the 100 °/s rule openpilot already
 works around for LKA. These are driver-caused today: openpilot's table allows at most 18 °/s. Patch 1's 1 °/frame (50 °/s)
 controller cap keeps openpilot's own commands at half the lowest fault-associated rate. This is the EPS reason for the

@@ -72,7 +72,7 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 | cap with +4° extra offset error | binds on 0.0003 % of frames |
 | highway (> 20 m/s) | command differs > 1 CAN unit on 0.8 % of frames; jitter 0.148° → 0.150° |
 | torque-control Toyotas | byte-identical CAN |
-| EPS fault rate threshold | all 247 recorded LTA faults followed a wheel rate ≥ 100 °/s (p10 141); the 50 °/s cap leaves 2× margin |
+| EPS fault rate threshold | all 247 recorded LTA faults followed a wheel rate ≥ 100 °/s (p10 141); crossing 50 °/s while staying below 100: 1 fault in 4,725 (0.02 %); the 50 °/s cap leaves 2× margin |
 
 ## Known limits, stated up front
 

@@ -14,6 +14,10 @@
  "share_peak_rate_ge_100": 1.0,
  "share_driver_gt_150": 0.708502024291498,
  "share_torque_cut": 0.805668016194332,
+ "crossings_50_staying_below_100": {
+  "crossings": 4725,
+  "fault_within_0p5s": 0.00021164021164021165
+ },
  "hazard_by_rate": {
   "50": {
    "crossings": 6345,
