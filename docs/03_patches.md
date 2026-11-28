@@ -1,12 +1,19 @@
 # 03 Patches
 
-Three opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/`](../patches). Patches 1 and 2 are meant
-for upstream, as two PRs. Patch 3 is a road-test experiment.
+Three opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/`](../patches).
+- **Patch 1 is the upstream candidate.**
+- **Patch 2 is optional.** After the EPS-model simulation (12) it is a feel experiment, not a tracking improvement.
+- **Patch 3 is a road-test experiment.**
+
+**Sunnypilot ports** for the tester (11), on our sunnypilot opendbc `acc` branch; they also apply to sunnypilot's August
+2026 release:
+- `patches/20` (patch 1), `patches/21` (patch 2) and `patches/22` (patch 3);
+- sunnypilot's 1,139 Toyota safety tests (including its MADS lateral-only variants) and its full suite (10,266 tests) pass.
 
 | patch | changes | safety (panda) | evidence | |
 |---|---|---|---|---|
-| [01](../patches/01_opendbc_lta_vehicle_model_limits.patch) vehicle-model limits | rate table → `apply_steer_angle_limits_vm` / `steer_angle_cmd_checks_vm` | changed | replay, EPS step rates | ◐ |
-| [02](../patches/02_opendbc_lta_follow_wheel_on_override.patch) follow the wheel on override | command = measured angle while driver torque ≥ 150 | unchanged | replay | ◐ |
+| [01](../patches/01_opendbc_lta_vehicle_model_limits.patch) vehicle-model limits | rate table → `apply_steer_angle_limits_vm` / `steer_angle_cmd_checks_vm` | changed | replay, EPS step rates, EPS-model simulation | ◐ |
+| [02](../patches/02_opendbc_lta_follow_wheel_on_override.patch) follow the wheel on override | command = measured angle while driver torque ≥ 150 | unchanged | replay; simulation shows a small snap-back gain and a small tracking cost | ○ |
 | [03](../patches/03_opendbc_lta_driver_blend_EXPERIMENT.patch) gradual yield | command blends toward the wheel from 40 to 150 driver torque | unchanged | none offline | ○ |
 
 Apply in an opendbc checkout: `git am patches/01_*.patch patches/02_*.patch`. Patch 3 goes on top of 02.
@@ -25,6 +32,8 @@ Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint tab
 - **Controller:** `apply_steer_angle_limits_vm`, with `CarControllerParams.LTA` (`STEER_STEP = 2`,
   `AngleSteeringLimitsVM(94.9461, MAX_ANGLE_RATE=1.0)`) and `VehicleModel(get_safety_CP())`.
   - The 1 °/frame (50 °/s) cap covers the 95th percentile of desired angle rate at every speed (01).
+  - It is the knee of the simulated sweep: about 80 % of the uncapped catch-up gain, at wheel rates the EPS was seen to reach
+    (12).
   - The panda allows the full vehicle-model step, as for Tesla and BYD.
 - **Tests:** the Toyota angle tests get the lateral-accel and jerk limit tests BYD has, with 50 Hz timers. They fail when the
   slip factor in `toyota.h` does not match the controller.
@@ -82,7 +91,7 @@ if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
 
 - **Why:** while torque is wound down (driver ≥ 150), the command kept tracking the plan, so torque came back with the EPS
   pulling the wheel toward a stale angle (01).
-- **Effect, replayed:** the step at torque return, p50 / p90 / p99:
+- **Effect on the command, replayed:** the step at torque return, p50 / p90 / p99:
 
   | speed | current | patch 1 | patch 1 + 2 |
   |---|---|---|---|
@@ -96,6 +105,12 @@ if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
 - **Return to the plan is faster, not slower:** the command-to-plan gap 0.2 s after torque returns is p99 0.70 m/s² (current
   1.73); after 0.5 s it is 0.38 m/s² (current 1.72). Patch 1's faster limits carry the command back to the plan
   ([`lta_handback_return.json`](../data/summaries/lta_handback_return.json)).
+- **Effect on the wheel, EPS-model simulation (12).**
+  - The command step mostly disappears in the EPS's own 0.38 s response.
+  - Peak lateral jerk after the return falls only modestly (p99 1.85 → 1.75 m/s³ at 3-15 m/s, 2.67 → 2.31 above 15 m/s).
+  - Wheel error to the plan over the next second rises slightly (p90 0.191 → 0.210 and 0.244 → 0.269 m/s²).
+  - So patch 2 trades a little tracking for a little smoothness. Whether drivers prefer it is a road question, and it is not
+    proposed upstream without that evidence.
 - **Cost:** in the 22 % of override frames where the wheel is short of the command, following the wheel moves the command away
   from the plan until the driver lets go.
 - **Precedent:** none upstream for this exact rule. Angle cars whose EPS drops out on override (Tesla, PSA) command the

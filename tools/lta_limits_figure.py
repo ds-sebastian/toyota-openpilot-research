@@ -124,6 +124,58 @@ def main():
   ax.legend(frameon=False, fontsize=7, loc="center right")
   fig.tight_layout()
   fig.savefig(out_dir / "lta_stock_percentage.png", dpi=130)
+
+  # 6. sharp-curve decomposition (needs sharp_curve_decomposition.json)
+  if (D / "sharp_curve_decomposition.json").exists():
+    sc = json.loads((D / "sharp_curve_decomposition.json").read_text())
+    lta, lka = sc["LTA_car"], sc["LKA_car"]
+    bins = [b for b in lta if b in lka]
+    fig, ax = plt.subplots(1, 2, figsize=(11, 3.8), sharey=True)
+    i = np.arange(len(bins))
+    ax[0].bar(i - 0.3, [lta[b]["cmd_over_des"] for b in bins], 0.2, color=GREY, label="command / plan (limiter)")
+    ax[0].bar(i - 0.1, [lta[b]["meas_over_cmd"] for b in bins], 0.2, color=ORANGE, label="wheel / command (EPS)")
+    ax[0].bar(i + 0.1, [lta[b]["yaw_over_meas"] for b in bins], 0.2, color=GREEN, label="car / wheel (vehicle model, tyres)")
+    ax[0].bar(i + 0.3, [lta[b]["yaw_over_des"] for b in bins], 0.2, color=BLUE, label="car / plan (overall)")
+    ax[0].set_xticks(i, [f"{b}\n({lta[b]['seconds'] / 60:.1f} min)" for b in bins])
+    ax[0].set(ylim=(0.8, 1.05), title="LTA car: where curvature is lost", ylabel="ratio", xlabel="desired lateral accel (m/s²)")
+    ax[0].axhline(1, color="k", lw=0.5)
+    ax[0].legend(frameon=False, fontsize=7, loc="lower left")
+    ax[1].bar(i - 0.2, [lka[b]["meas_over_des"] for b in bins], 0.2, color=ORANGE, label="wheel / plan (torque control)")
+    ax[1].bar(i, [lka[b]["yaw_over_meas"] for b in bins], 0.2, color=GREEN, label="car / wheel")
+    ax[1].bar(i + 0.2, [lka[b]["yaw_over_des"] for b in bins], 0.2, color=BLUE, label="car / plan (overall)")
+    ax[1].set_xticks(i, [f"{b}\n({lka[b]['seconds'] / 60:.1f} min)" for b in bins])
+    ax[1].set(title="LKA car", xlabel="desired lateral accel (m/s²)")
+    ax[1].axhline(1, color="k", lw=0.5)
+    ax[1].legend(frameon=False, fontsize=7, loc="lower left")
+    fig.tight_layout()
+    fig.savefig(out_dir / "lta_sharp_curves.png", dpi=130)
+
+  # 7. rate-cap sweep and patch 2 trade-off (EPS-model simulation)
+  if (D / "rate_cap_sweep.json").exists() and (D / "catchup_sim.json").exists():
+    sweep = json.loads((D / "rate_cap_sweep.json").read_text())
+    sw, en = sweep["torque_return"]["eps_cap_50"], sweep["engage"]["eps_cap_50"]
+    rates = [k for k in sw if k.startswith("rate_")]
+    xs = [float(k[5:]) for k in rates]
+    xs_plot = [x if x < 10 else 3.0 for x in xs]
+    fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
+    for data, lab, c in ((sw, "after torque returns", BLUE), (en, "after engaging", GREEN)):
+      ax[0].plot(xs_plot, [data[k]["3-15"]["mean_err_1s_p50_p90"][1] for k in rates], "o-", color=c, label=lab)
+      ax[0].axhline(data["current"]["3-15"]["mean_err_1s_p50_p90"][1], color=c, ls=":", lw=1)
+    ax[0].axvline(1.0, color="k", lw=0.5)
+    ax[0].set_xticks(xs_plot, [("none" if x >= 10 else f"{x:g}") for x in xs])
+    ax[0].set(xlabel="controller MAX_ANGLE_RATE (°/frame)", ylabel="wheel error to plan, mean over 1 s, p90 (m/s²)",
+              title="3-15 m/s, simulated wheel (dotted: current table)")
+    ax[0].legend(frameon=False, fontsize=8)
+    cs = json.loads((D / "catchup_sim.json").read_text())["torque_return"]["eps_cap_50"]
+    for n, lab, c in (("current", "current", GREY), ("patch_1", "patch 1", BLUE), ("patch_1_2", "patch 1 + 2", GREEN)):
+      for band, mk in (("3-15", "o"), ("15-40", "s")):
+        x = cs[n][band]
+        ax[1].plot(x["peak_lat_jerk_0p5s_p50_p90_p99"][2], x["mean_err_1s_p50_p90"][1], mk, color=c, ms=8, label=f"{lab}, {band} m/s")
+    ax[1].set(xlabel="snap-back: peak lateral jerk in 0.5 s, p99 (m/s³)", ylabel="wheel error to plan, p90 (m/s²)",
+              title="After torque returns: tracking vs snap-back")
+    ax[1].legend(frameon=False, fontsize=7)
+    fig.tight_layout()
+    fig.savefig(out_dir / "lta_catchup_sim.png", dpi=130)
   print("figures in", out_dir)
 
 

@@ -20,12 +20,15 @@ and a script in [`tools`](tools).
 | Driver-torque cut | openpilot cuts LTA torque (`TORQUE_WIND_DOWN` 0) when driver torque ≥ 150: 15-20 % of engaged time; torque comes back ~1,500 times per engaged hour | ● logs | [01](docs/01_lta_what_limits_it.md) |
 | Why drivers press more on LTA | before they press in a curve the car is on the plan (median 0.985); the stiff-then-limp feel of angle control, not under-steering | ◐ derived | [02](docs/02_lta_vs_lka.md) |
 | EPS speed | after torque returns, the EPS moves the wheel at p90 19-26 °/s at every speed, above the current table | ◐ derived (no injection test) | [01](docs/01_lta_what_limits_it.md) |
-| Patch 1: vehicle-model limits | comma's 3.6 m/s³ / 3.6 m/s² scheme (Tesla, BYD); > 0.5 m/s² command cuts at 10-15 m/s 2.8 % → 0.13 %; 0 of 2.75 M replayed frames rejected by the safety | ◐ replay, needs a road test | [03](docs/03_patches.md) |
-| Patch 2: follow the wheel during an override | the jump when torque returns: p90 0.6 → 0.2 m/s² | ◐ replay, needs a road test | [03](docs/03_patches.md) |
+| Sharp curves (≥ 1.5 m/s²) | not the limiter or the offset: ~8 % EPS shortfall near its torque cut plus 3-5 % vehicle-model curvature, over ~1 min of data | ◐ derived | [01](docs/01_lta_what_limits_it.md) |
+| Patch 1: vehicle-model limits (**the upstream candidate**) | comma's 3.6 m/s³ / 3.6 m/s² scheme (Tesla, BYD); > 0.5 m/s² command cuts at 10-15 m/s 2.8 % → 0.13 %; simulated wheel error 1 s after a low-speed catch-up roughly halved; highway unchanged; 0 of 2.75 M replayed frames rejected | ◐ replay + simulation, needs a road test | [03](docs/03_patches.md), [12](docs/12_eps_model_and_simulation.md) |
+| Patch 2: follow the wheel during an override | smaller command jump at handback (p90 0.6 → 0.2 m/s²), but in simulation only slightly less snap-back and slightly worse tracking | ○ feel experiment | [03](docs/03_patches.md), [12](docs/12_eps_model_and_simulation.md) |
 | Patch 3: gradual yield (experiment) | blends the command toward the wheel from 40 to 150 driver torque, like the stock camera's ramp | ○ road test only | [03](docs/03_patches.md) |
 | Stock LTA blending | Toyota's camera lowers `PERCENTAGE` from 100 to 0 between ~40 and ~100 driver torque and leaves `TORQUE_WIND_DOWN` at 100 | ● logs (request side) | [05](docs/05_stock_lta_messages.md) |
 | Getting it merged | what comma asks for, precedents, the open #28847 question, PR plan | ● sources | [04](docs/04_upstreaming.md) |
 | Road test plan | the drives and the injection test that would close the open points | | [06](docs/06_road_test_plan.md) |
+| Tester guide | install on sunnypilot (the panda firmware must be rebuilt), what to watch, what to send back | | [11](docs/11_tester_guide.md) |
+| EPS model and simulation | fitted EPS response (0.12° held-out RMS), catch-up simulation, `MAX_ANGLE_RATE` sweep | ◐ model | [12](docs/12_eps_model_and_simulation.md) |
 | comma precedents, LTA history | ~17 angle / curvature limit PRs with what was asked for; every Toyota LTA PR since 2023 | ● sources | [09](docs/09_comma_precedents_and_lta_history.md) |
 | How forks drive LTA | no field raises EPS authority; no closed loop on Toyota; the fork precedents for feedback and blending | ● code reads | [10](docs/10_how_forks_drive_lta.md) |
 | Dash: LTA icon and follow-up dots | 0x412 `LKAS_STATUS` 2 = green icon, `BARRIERS` 0 = highlight off, bit 38 = the three dots | ● on the dash | [07](docs/07_dash_lta_display.md) |
@@ -37,8 +40,8 @@ and a script in [`tools`](tools).
   against 0.063 m/s² RMS above 15 m/s. LTA is behind only in sharp curves (≥ 1.5 m/s², about 1 min of the data).
 - **On driver workload it does not.** On the LTA car the driver presses during 70 % of curve time. The LKA car, on LKA, is at 38 %.
   The same driver and car on LTA was at 90 % (13 min). That is the gap people feel as "weak LTA".
-- **Patches 1 and 2 remove the measurable control-side losses:** slow catch-up and the yank at handback. They do not change
-  how often drivers press.
+- **Patch 1 removes the measurable control-side loss: slow catch-up at low speed.** Patch 2 trades a little tracking for a
+  little smoothness at handback. Neither changes how often drivers press.
 - **Only a road test can show whether LTA can beat LKA overall.** Patch 3 targets the pressing loop (stiff hold, then a full
   cut at 150) and is the only candidate that might.
 
@@ -50,6 +53,7 @@ and a script in [`tools`](tools).
 - `img/`: figures, made by `tools/lta_limits_figure.py`, plus dash photos.
 - `patches/`:
   - `01`-`03`: opendbc LTA patches on opendbc master `66b40028`, as `git format-patch` files.
+  - `20`-`22`: the same for sunnypilot's opendbc (for testers, 11).
   - `10`-`11`: dash display patches.
 - `data/summaries/`: the anonymised numbers behind every page. Raw drives stay private.
 - `tools/`: extraction, analysis, safety replay and figure scripts, with a privacy check for this repo.

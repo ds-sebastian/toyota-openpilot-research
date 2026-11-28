@@ -1,0 +1,47 @@
+From 3c02deece7587ff87c85ae9279acc5c1294b4b8c Mon Sep 17 00:00:00 2001
+From: Toyota openpilot research <noreply@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 01:52:40 -0500
+Subject: [PATCH] Toyota: LTA yields to driver torque gradually (sunnypilot
+ port, experiment)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ opendbc/car/toyota/carcontroller.py | 9 +++++----
+ opendbc/car/toyota/values.py        | 1 +
+ 2 files changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
+index da617ec..bd91ac9 100644
+--- a/opendbc/car/toyota/carcontroller.py
++++ b/opendbc/car/toyota/carcontroller.py
+@@ -139,10 +139,11 @@ class CarController(CarControllerBase, GasInterceptorCarController):
+         steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+         apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+ 
+-        # While the driver overrides, torque is wound down below. Follow the wheel so the EPS
+-        # doesn't pull it back to a stale angle when torque returns
+-        if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
+-          apply_angle = steering_angle
++        # Yield to the driver like the stock camera's PERCENTAGE ramp, in angle space: blend the command toward the
++        # wheel as driver torque rises, following it fully where torque is wound down below
++        driver_blend = np.interp(abs(CS.out.steeringTorque), [self.params.LTA_DRIVER_BLEND_START,
++                                                               self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE], [0., 1.])
++        apply_angle += driver_blend * (steering_angle - apply_angle)
+ 
+         # Lateral accel and jerk limits from the vehicle model
+         self.last_angle = apply_steer_angle_limits_vm(apply_angle, self.last_angle, CS.out.vEgoRaw, steering_angle,
+diff --git a/opendbc/car/toyota/values.py b/opendbc/car/toyota/values.py
+index 587b843..b0bfd26 100644
+--- a/opendbc/car/toyota/values.py
++++ b/opendbc/car/toyota/values.py
+@@ -32,6 +32,7 @@ class CarControllerParams:
+     )
+ 
+   MAX_LTA_DRIVER_TORQUE_ALLOWANCE = 150  # slightly above steering pressed allows some resistance when changing lanes
++  LTA_DRIVER_BLEND_START = 40  # the stock camera starts reducing LTA PERCENTAGE here
+ 
+   def __init__(self, CP):
+     if CP.flags & ToyotaFlags.RAISED_ACCEL_LIMIT:
+-- 
+2.56.1
+

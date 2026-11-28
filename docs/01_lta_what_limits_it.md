@@ -99,8 +99,51 @@ these observed rates above about 15 m/s. Below that they allow up to 50 °/s, wh
 
 ![EPS step rates](../img/lta_eps_step_rates.png)
 
+## Sharp curves: where the curvature goes
+
+Above 1.5 m/s² LTA reaches less of the plan than LKA (02). Each link is split out with openpilot's own vehicle model, using
+each frame's learned steer ratio, stiffness, angle offset and road roll
+([`sharp_curve_decomposition.json`](../data/summaries/sharp_curve_decomposition.json),
+`tools/lta_sharp_curve_decomposition.py`). Hands-off frames above 10 m/s, LTA car:
+
+| desired lateral accel | minutes | command / plan (limiter) | wheel / command (EPS) | car / wheel (vehicle model) | car / plan |
+|---|---|---|---|---|---|
+| 0.5-1 m/s² | 34 | 0.999 | 0.998 | 0.999 | 0.997 |
+| 1-1.5 | 5.6 | 0.999 | 1.005 | 0.975 | 0.978 |
+| 1.5-2 | 1.0 | 0.997 | 0.999 | 0.947 | 0.943 |
+| 2-3 | 0.2 | 0.998 | **0.923** | **0.947** | 0.872 |
+
+- **Limiter and offset: nothing** (≥ 0.997). The rate table and the angle offset do not cost sharp curves.
+- **EPS, at 2-3 m/s² only:** the wheel stops about 8 % short of the command. EPS torque is near 1160 there, close to the 1500
+  cut, so the angle loop runs out of authority.
+- **Vehicle model, from 1 m/s²:** the car turns 2.5-5 % less than the model predicts from the wheel angle. That is tyre
+  non-linearity beyond what the learned steer ratio captures; the ratio is learned mostly in gentle driving. LKA shows the
+  same link at 0.96-0.98.
+- **Stock steer ratio is not the cause.** With the stock 14.3 instead of the learned 16.8, the model would be 12-18 % off, but
+  openpilot's desired angle already uses the learned ratio. The stock ratio only enters the new limits (03), where it makes
+  them conservative.
+- **Bottom line:** sharp curves are a few percent of EPS authority plus vehicle-model curvature, over about 1 min of data.
+  Neither has a clean opendbc-side fix.
+  - Over-commanding the angle (the StarPilot Subaru P-term idea) would push EPS torque into the 1500 cut.
+  - Correcting the model belongs in openpilot's controller.
+
+![sharp curves](../img/lta_sharp_curves.png)
+
 ## Not limiting
 
 - **EPS torque cap (1500):** ≤ 0.2 % of frames.
-- **Angle offset and the lateral-accel cap (03):** never within 15 % of binding in 9 h.
+- **Lateral-accel cap (03) and the angle offset:** never within 15 % of binding in 9 h with the logged offset. With an extra
+  offset error added ([`offset_sensitivity.json`](../data/summaries/offset_sensitivity.json)):
+
+  | extra offset error | frames where the cap would bind |
+  |---|---|
+  | 2° | 0 |
+  | 4° | 0.0003 % |
+  | 6° | 0.012 % |
+  | 8° | 0.12 % |
+
 - **Max angle (94.9°):** 2.9 % of frames below 5 m/s want more (tight turns). No rate change helps there.
+- **Highway steadiness with patch 1** ([`highway_steadiness.json`](../data/summaries/highway_steadiness.json)):
+  - commands differ by more than one CAN unit on 0.8 % of frames above 20 m/s;
+  - command content above 1 Hz goes from 0.148° to 0.150° RMS;
+  - the p99 frame step goes from 0.18° to 0.22°.

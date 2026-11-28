@@ -1,0 +1,25 @@
+{
+ "delay_frames": 0,
+ "params": {
+  "inertia": 0.23133086854335666,
+  "gain": 0.04073406340431372,
+  "load": -0.00024686117079754095
+ },
+ "steady_state_deficit_deg_per_mps2": 0.006060312921578024,
+ "routes_train_test": [
+  33,
+  33
+ ],
+ "runs_train_test": [
+  425,
+  338
+ ],
+ "heldout_sim_rms_deg_p50_p90": [
+  0.12231405995850195,
+  0.43707327200782814
+ ],
+ "baseline_delayed_cmd_rms_deg_p50_p90": [
+  0.2594070905766708,
+  0.6165617521906545
+ ]
+}

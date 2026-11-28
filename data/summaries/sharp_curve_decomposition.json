@@ -1,0 +1,128 @@
+{
+ "LTA_car": {
+  "0.5-1": {
+   "seconds": 2061.86,
+   "desired_latacc_median": 0.661664332120785,
+   "yaw_over_des": 0.9967445116901904,
+   "meas_over_des": 0.9972759420922762,
+   "yaw_over_meas": 0.9994671179964786,
+   "yaw_over_meas_stock_sr": 0.8808142605748916,
+   "ay_over_des_latacc": 0.007358754226631889,
+   "learned_sr_median": 16.8553466796875,
+   "eps_torque_median": 389.0899963378906,
+   "cmd_over_des": 0.9992056554767884,
+   "meas_over_cmd": 0.9980687525396448
+  },
+  "1-1.5": {
+   "seconds": 333.84,
+   "desired_latacc_median": 1.1628829394242577,
+   "yaw_over_des": 0.9783983702082167,
+   "meas_over_des": 1.003873797935893,
+   "yaw_over_meas": 0.974622878114702,
+   "yaw_over_meas_stock_sr": 0.840180195083077,
+   "ay_over_des_latacc": 0.010631150699359599,
+   "learned_sr_median": 16.900400161743164,
+   "eps_torque_median": 643.4949951171875,
+   "cmd_over_des": 0.9989348514727935,
+   "meas_over_cmd": 1.0049442127840644
+  },
+  "1.5-2": {
+   "seconds": 62.72,
+   "desired_latacc_median": 1.6473036083360175,
+   "yaw_over_des": 0.9434046956199658,
+   "meas_over_des": 0.9965591114650063,
+   "yaw_over_meas": 0.9466620542288754,
+   "yaw_over_meas_stock_sr": 0.825388448491653,
+   "ay_over_des_latacc": 0.00521457408839009,
+   "learned_sr_median": 16.737520217895508,
+   "eps_torque_median": 924.9099731445312,
+   "cmd_over_des": 0.997069186418522,
+   "meas_over_cmd": 0.9994884257176295
+  },
+  "2-3": {
+   "seconds": 12.1,
+   "desired_latacc_median": 2.1409775275859535,
+   "yaw_over_des": 0.8722709169435259,
+   "meas_over_des": 0.9210622824756745,
+   "yaw_over_meas": 0.9470270724787417,
+   "yaw_over_meas_stock_sr": 0.8383140217748396,
+   "ay_over_des_latacc": -0.0003957401511913241,
+   "learned_sr_median": 16.80086326599121,
+   "eps_torque_median": 1162.8900146484375,
+   "cmd_over_des": 0.9981316567373448,
+   "meas_over_cmd": 0.9227863641620266
+  }
+ },
+ "LKA_car_on_LTA": {
+  "0.5-1": {
+   "seconds": 15.48,
+   "desired_latacc_median": 0.5982203124238888,
+   "yaw_over_des": 1.0041635729339393,
+   "meas_over_des": 1.027998779517031,
+   "yaw_over_meas": 0.9768139738509324,
+   "yaw_over_meas_stock_sr": 0.9136592114699602,
+   "ay_over_des_latacc": -0.05846429442505041,
+   "learned_sr_median": 15.550719261169434,
+   "eps_torque_median": 456.61500549316406,
+   "cmd_over_des": 0.9964498040858006,
+   "meas_over_cmd": 1.0316613795314808
+  }
+ },
+ "LKA_car": {
+  "0.5-1": {
+   "seconds": 4419.72,
+   "desired_latacc_median": 0.690293516409852,
+   "yaw_over_des": 0.9565412878604918,
+   "meas_over_des": 1.0016619868128074,
+   "yaw_over_meas": 0.9549541666287193,
+   "yaw_over_meas_stock_sr": 0.8722109836314134,
+   "ay_over_des_latacc": -0.000770819427955087,
+   "learned_sr_median": 17.16888999938965,
+   "eps_torque_median": 329.9599914550781
+  },
+  "1-1.5": {
+   "seconds": 1255.82,
+   "desired_latacc_median": 1.18298758912782,
+   "yaw_over_des": 0.9585898925382577,
+   "meas_over_des": 0.9962923856436309,
+   "yaw_over_meas": 0.9621572003874983,
+   "yaw_over_meas_stock_sr": 0.8921296146062506,
+   "ay_over_des_latacc": -0.004201882222495138,
+   "learned_sr_median": 17.023826599121094,
+   "eps_torque_median": 598.5999755859375
+  },
+  "1.5-2": {
+   "seconds": 291.38,
+   "desired_latacc_median": 1.6723964368692303,
+   "yaw_over_des": 1.008214318036762,
+   "meas_over_des": 1.024318741250661,
+   "yaw_over_meas": 0.9842779180294644,
+   "yaw_over_meas_stock_sr": 0.824527747553141,
+   "ay_over_des_latacc": -0.008699181719106507,
+   "learned_sr_median": 17.192331314086914,
+   "eps_torque_median": 964.3300170898438
+  },
+  "2-3": {
+   "seconds": 46.48,
+   "desired_latacc_median": 2.2276541306232787,
+   "yaw_over_des": 0.9488945743948066,
+   "meas_over_des": 0.9695454992701348,
+   "yaw_over_meas": 0.9787004066432426,
+   "yaw_over_meas_stock_sr": 0.8143167065011648,
+   "ay_over_des_latacc": 0.0005589894211223625,
+   "learned_sr_median": 17.481101989746094,
+   "eps_torque_median": 1379.3349609375
+  },
+  "3-4": {
+   "seconds": 7.78,
+   "desired_latacc_median": 3.1793355605088487,
+   "yaw_over_des": 0.9657620300054889,
+   "meas_over_des": 0.9665215548477898,
+   "yaw_over_meas": 0.9992141666799965,
+   "yaw_over_meas_stock_sr": 0.8216999157479766,
+   "ay_over_des_latacc": -0.03926360736287165,
+   "learned_sr_median": 17.481101989746094,
+   "eps_torque_median": 1814.780029296875
+  }
+ }
+}

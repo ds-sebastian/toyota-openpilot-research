@@ -55,12 +55,27 @@ evidence.
 | safety tests, coverage, mutation, MISRA | ● 324 Toyota tests, 100 % line + branch, 1904/1904 mutants killed, MISRA clean | ● no safety change |
 | real-time check | ● 50 Hz, logged timing peaks at 14 per 250 ms window against the limit of 16 | n/a |
 | replay against the safety | ● 0 of 2.75 M frames rejected | ● same run |
+| comma's route test (`test_models`, RAV4 2023 CI route) | ● 7 / 7 pass | ● |
+| where the wheel goes, not just the command | ◐ EPS-model simulation: low-speed catch-up error 1 s after the event roughly halved (12) | ◐ slightly worse tracking, slightly less snap-back (12) |
+| highway unchanged | ● command differs > 1 CAN unit on 0.8 % of frames above 20 m/s; jitter 0.148° → 0.150° | n/a |
 | rebut #28847 ("EPS limits jerk") | ◐ EPS-driven wheel rates 19-26 °/s p90 on one car, not an injection test | n/a |
 | route on the PR branch | ○ missing | ○ missing |
 | lateral maneuver reports, master vs branch | ○ missing | ○ optional |
 | NA and JP RAV4 variants | ○ one car (a 2025 Hybrid) | ○ |
 | no EPS faults at the new rates | ○ missing | n/a |
 | oscillation at low speed (the #28847 remark) | ○ missing | n/a |
+
+## One PR or a stack?
+
+**One PR for patch 1.** It changes the safety, the controller and the tests together, and they have to ship together:
+- **Safety alone:** the panda allows commands the controller never sends. A reviewer would ask what it is for.
+- **Controller alone:** the controller sends commands today's panda rejects.
+
+comma's own moves to these limits were single PRs: Tesla #2115, Ford #3405, and the BYD port with vehicle-model safety from
+the start. The diff is small (about 130 lines, half of it tests).
+
+**Patch 2 is not stacked on it.** The simulation does not show a tracking benefit (12), so it goes upstream only if road
+data shows drivers feel the difference, as its own PR. **Patch 3 stays in forks.**
 
 ## Plan
 
@@ -72,10 +87,9 @@ evidence.
    - Body: the limits plot; the census table (where the table binds, how much it costs); the EPS step-rate table and a route;
      the test results; the lateral maneuver reports.
    - Mention the engage-past-the-cap behaviour and link #2746.
-3. **PR B: "Toyota: LTA follows the wheel while the driver overrides"** (patch 2).
-   - Framing: a fix for a stale command that the EPS snaps to when torque returns, with the before / after step table and a
-     route showing the yank and its absence.
-   - Ship it separately so PR A is not blocked on it.
+3. **PR B, only with road evidence: "Toyota: LTA follows the wheel while the driver overrides"** (patch 2).
+   - Framing: a stale command that the EPS snaps to when torque returns.
+   - Evidence: before / after routes with the handback step and driver re-override rates.
 4. **Patch 3 stays a fork experiment** until a road test shows lower pressing time. If it does, propose it with the stock
    camera's `PERCENTAGE` curve as the precedent ([05](05_stock_lta_messages.md)).
 5. **Forks.** sunnypilot and StarPilot carry Toyota LTA unchanged from upstream, so the same patches apply.

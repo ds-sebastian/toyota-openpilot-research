@@ -1,0 +1,22 @@
+{
+ "0": {
+  "share_frames_cap_binds": 0.0,
+  "peak_demand_over_cap": 0.8469591628452457
+ },
+ "2": {
+  "share_frames_cap_binds": 0.0,
+  "peak_demand_over_cap": 0.9221928652135882
+ },
+ "4": {
+  "share_frames_cap_binds": 3.2645919096883293e-06,
+  "peak_demand_over_cap": 1.001434157572987
+ },
+ "6": {
+  "share_frames_cap_binds": 0.00011883114551265519,
+  "peak_demand_over_cap": 1.0806754499323858
+ },
+ "8": {
+  "share_frames_cap_binds": 0.001153053862501918,
+  "peak_demand_over_cap": 1.2263972396083216
+ }
+}

@@ -1,0 +1,30 @@
+From 0f31a14f3ee9fa1aae22bab27f23677f1c28a5fe Mon Sep 17 00:00:00 2001
+From: Toyota openpilot research <noreply@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 01:52:31 -0500
+Subject: [PATCH] Toyota: LTA follows the wheel while the driver overrides
+ (sunnypilot port, optional)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ opendbc/car/toyota/carcontroller.py | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
+index bcc39cf..da617ec 100644
+--- a/opendbc/car/toyota/carcontroller.py
++++ b/opendbc/car/toyota/carcontroller.py
+@@ -139,6 +139,11 @@ class CarController(CarControllerBase, GasInterceptorCarController):
+         steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+         apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+ 
++        # While the driver overrides, torque is wound down below. Follow the wheel so the EPS
++        # doesn't pull it back to a stale angle when torque returns
++        if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
++          apply_angle = steering_angle
++
+         # Lateral accel and jerk limits from the vehicle model
+         self.last_angle = apply_steer_angle_limits_vm(apply_angle, self.last_angle, CS.out.vEgoRaw, steering_angle,
+                                                       CC.latActive, self.params.LTA, self.VM)
+-- 
+2.56.1
+

@@ -1,0 +1,14 @@
+{
+ "frames_v_gt_20": 977491,
+ "share_commands_differ_gt_1_can_unit": 0.007883448543260245,
+ "current": {
+  "cmd_rms_above_1hz_deg": 0.14803651637842435,
+  "cmd_step_p99_deg": 0.18449971961975087,
+  "cmd_step_max_deg": 3.2576024532318115
+ },
+ "patch_1": {
+  "cmd_rms_above_1hz_deg": 0.1499546307301467,
+  "cmd_step_p99_deg": 0.2233711719512939,
+  "cmd_step_max_deg": 3.2576024532318115
+ }
+}

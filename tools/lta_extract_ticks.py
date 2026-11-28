@@ -24,7 +24,7 @@ from openpilot.tools.lib.logreader import LogReader  # noqa: E402
 
 COLS = [
   "t", "v", "lat_active", "desired", "offset", "cmd", "lta_req", "wind_down", "meas", "rate", "tq_eps", "tq_drv",
-  "pressed", "lta_state", "lka_state", "sr", "stiff", "aoff", "yaw", "des_curv", "cs_curv", "abs_angle",
+  "pressed", "lta_state", "lka_state", "sr", "stiff", "aoff", "yaw", "des_curv", "cs_curv", "abs_angle", "roll", "ay",
 ]
 
 
@@ -36,7 +36,7 @@ def s16(b0, b1):
 def extract(seg: Path):
   rows = []
   cs = cc = lp = None
-  yaw = np.nan
+  yaw = ay = np.nan
   lta_state = lka_state = -1
   des_curv = cs_curv = np.nan
   abs_angle = np.nan
@@ -54,6 +54,7 @@ def extract(seg: Path):
         lp = m.liveParameters
       elif w == "livePose":
         yaw = m.livePose.angularVelocityDevice.z
+        ay = m.livePose.accelerationDevice.y
       elif w == "controlsState":
         des_curv = m.controlsState.desiredCurvature
         cs_curv = m.controlsState.curvature
@@ -82,6 +83,7 @@ def extract(seg: Path):
               cs.steeringTorque, cs.steeringPressed, lta_state, lka_state,
               lp.steerRatio if lp is not None else np.nan, lp.stiffnessFactor if lp is not None else np.nan,
               lp.angleOffsetDeg if lp is not None else np.nan, yaw, des_curv, cs_curv, abs_angle,
+              lp.roll if lp is not None else np.nan, ay,
             ))
   except Exception as e:  # truncated logs
     if not rows:
