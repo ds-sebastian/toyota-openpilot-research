@@ -53,6 +53,9 @@ Patches:
   table, and `carcontroller.py` computes `follow_up` from `latActive`, `hud_control.leadVisible` and the lane-visibility flags.
   Packer frames: steering with both lines `95 04 0c 00 00 2c 38 02`; follow-up `a4 04 0c 00 40 2c 38 02`. These match the
   camera's own frames.
+- [`patches/10b_opendbc_lta_dash_icons_on_top_of_01_02.patch`](../patches/10b_opendbc_lta_dash_icons_on_top_of_01_02.patch):
+  the same change rebased onto the LTA limit patches 01-02, which touch the same constructor. Toyota tests pass on the
+  stacked tree.
 - [`patches/11_starpilot_toyota_lane_visibility.patch`](../patches/11_starpilot_toyota_lane_visibility.patch): upstream
   openpilot hard-codes `hudControl.leftLaneVisible` / `rightLaneVisible` to True in `controlsd.py`.
   - With the opendbc patch alone the icon turns green, but the dots never show. On a 20 min drive both flags were True
