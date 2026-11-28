@@ -221,7 +221,19 @@ turned the wheel fast, usually through an intersection, far past the 94.9° LTA 
   far fewer faults, not none.
 - **Checks:** scenario tests with the compiled safety in the loop (intersection turn, hands-off 92°, highway nudge; both
   directions; offsets 0 and ±3°) all pass with 0 blocked frames; fuzz 0 / 200 in all three configurations with patch 05.
-- **Not yet driven.**
+- **Road (one short drive, the LKA car on LTA, patches 0-4 + 05):**
+  - LTA faults fell from 11 in the previous drive (patches 0 + 1) to 0.
+  - The wheel crossed 150 °/s 45 times while active with no fault (before: 8 of 33).
+  - LTA was released 33 times with no fault on resuming, and handbacks were smooth.
+  - The driver called it "a much better experience".
+
+**What none of the patches change: the EPS ceiling in tight turns.** With hands off and full torque requested, once the
+wheel stops following, the EPS delivers about 0.7-1.3 m/s². It stalls below openpilot's 1,500 torque cut on both cars:
+- the LTA car: p50 0.72 m/s² at 8-11 m/s;
+- the LKA car on LTA: p50 0.73 m/s² at 8-11 m/s and 1.21 m/s² at 11-14 m/s.
+
+So tighter low-speed curves (1.5-2.5 m/s²) need the driver's help on LTA. The limit is in the EPS's LTA mode, and no
+openpilot-side setting is known to raise it.
 
 ## StarPilot ports
 
