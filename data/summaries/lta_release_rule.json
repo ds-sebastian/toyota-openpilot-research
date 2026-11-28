@@ -1,0 +1,120 @@
+{
+ "note": "Release-rule study (SCR-1692). 'ltacar' = the tester's LTA car (15.3 engaged h), 'lkacar-lta' = the LKA car on LTA (one 25.6 min drive with patches 0+1). Covered = fault onset with the request already released >= 0.06 s before.",
+ "fault_with_request_vs_released": {
+  "ltacar": {
+   "wheel_crosses_150dps_requesting": {
+    "n": 998,
+    "fault_within_0p5s": 0.489
+   },
+   "released": {
+    "n": 1318,
+    "fault_within_0p5s": 0.0
+   }
+  },
+  "lkacar-lta": {
+   "requesting": {
+    "n": 33,
+    "fault_within_0p5s": 0.242
+   },
+   "released": {
+    "n": 13,
+    "fault_within_0p5s": 0.0
+   }
+  }
+ },
+ "release_when_wheel_already_fast": {
+  "standby_no_fault": 36,
+  "fault_within_0p5s": 6
+ },
+ "release_when_wheel_slow": {
+  "standby_no_fault": 340,
+  "fault_within_0p5s": 1
+ },
+ "reentry_s_p50_p90": {
+  "ltacar": [
+   0.0,
+   0.04
+  ],
+  "lkacar-lta": [
+   0.04,
+   0.06
+  ]
+ },
+ "rules_hold_0p5s": {
+  "ltacar": {
+   "A drv>=150 & (rate>=50 | wheel>=90) hold0.5": {
+    "onsets": 535,
+    "covered": 0.682,
+    "released_share": 0.0653,
+    "releases_per_h": 133,
+    "released_frames_above_20mps_share": 0.00012
+   },
+   "B rate>=100 | A hold0.5": {
+    "onsets": 535,
+    "covered": 0.998,
+    "released_share": 0.0685,
+    "releases_per_h": 139,
+    "released_frames_above_20mps_share": 0.00013
+   },
+   "C rate>=100 | wheel>=90 | A hold0.5": {
+    "onsets": 535,
+    "covered": 0.998,
+    "released_share": 0.07,
+    "releases_per_h": 130,
+    "released_frames_above_20mps_share": 0.00013
+   },
+   "D rate>=75 | wheel>=90 hold0.5": {
+    "onsets": 535,
+    "covered": 0.998,
+    "released_share": 0.0606,
+    "releases_per_h": 99,
+    "released_frames_above_20mps_share": 3e-05
+   },
+   "E (rate>=75 | wheel>=90) & v<15 hold0.5": {
+    "onsets": 535,
+    "covered": 0.998,
+    "released_share": 0.0603,
+    "releases_per_h": 98,
+    "released_frames_above_20mps_share": 0.0
+   }
+  },
+  "lkacar-lta": {
+   "A drv>=150 & (rate>=50 | wheel>=90) hold0.5": {
+    "onsets": 11,
+    "covered": 0.727,
+    "released_share": 0.1583,
+    "releases_per_h": 226,
+    "released_frames_above_20mps_share": 0.0
+   },
+   "B rate>=100 | A hold0.5": {
+    "onsets": 11,
+    "covered": 1.0,
+    "released_share": 0.1674,
+    "releases_per_h": 261,
+    "released_frames_above_20mps_share": 0.0
+   },
+   "C rate>=100 | wheel>=90 | A hold0.5": {
+    "onsets": 11,
+    "covered": 1.0,
+    "released_share": 0.1765,
+    "releases_per_h": 233,
+    "released_frames_above_20mps_share": 0.0
+   },
+   "D rate>=75 | wheel>=90 hold0.5": {
+    "onsets": 11,
+    "covered": 1.0,
+    "released_share": 0.168,
+    "releases_per_h": 205,
+    "released_frames_above_20mps_share": 0.0
+   },
+   "E (rate>=75 | wheel>=90) & v<15 hold0.5": {
+    "onsets": 11,
+    "covered": 1.0,
+    "released_share": 0.168,
+    "releases_per_h": 205,
+    "released_frames_above_20mps_share": 0.0
+   }
+  }
+ },
+ "chosen": "H: driver torque >= 60 and (wheel rate >= 75 deg/s or |wheel| >= 90 deg), held 0.5 s: ltacar 99.4 % of 535 onsets, released 6.0 % of engaged time, 97 releases/h; never releases with hands off"
+}

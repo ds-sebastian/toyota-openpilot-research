@@ -1,0 +1,29 @@
+diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
+index 33fda85..9aa5691 100644
+--- a/opendbc/car/toyota/carcontroller.py
++++ b/opendbc/car/toyota/carcontroller.py
+@@ -286,6 +286,12 @@ class CarController(CarControllerBase):
+         steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+         apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+ 
++        # Yield to the driver like the stock camera's PERCENTAGE ramp, in angle space: blend the command toward the
++        # wheel as driver torque rises, following it fully where torque is wound down below
++        driver_blend = np.interp(abs(CS.out.steeringTorque), [self.params.LTA_DRIVER_BLEND_START,
++                                                               self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE], [0., 1.])
++        apply_angle += driver_blend * (steering_angle - apply_angle)
++
+         # Don't start steering while the last angle sent, which safety checks the next one against, is beyond the
+         # lateral accel limit: safety would block every frame until the driver brings the wheel back
+         max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, self.params)
+diff --git a/opendbc/car/toyota/values.py b/opendbc/car/toyota/values.py
+index 669249d..39c6166 100644
+--- a/opendbc/car/toyota/values.py
++++ b/opendbc/car/toyota/values.py
+@@ -31,6 +31,7 @@ class CarControllerParams:
+   )
+ 
+   MAX_LTA_DRIVER_TORQUE_ALLOWANCE = 150  # slightly above steering pressed allows some resistance when changing lanes
++  LTA_DRIVER_BLEND_START = 40  # the stock camera starts reducing LTA PERCENTAGE here
+ 
+   def __init__(self, CP):
+     if CP.steerControlType == CarParams.SteerControlType.angle:

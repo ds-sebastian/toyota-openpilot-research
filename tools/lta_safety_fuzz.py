@@ -46,7 +46,10 @@ class Harness:
       self.safety.safety_rx_hook(self.packer.make_can_msg_safety("STEER_TORQUE_SENSOR", 0, {"STEER_ANGLE": angle_q, "STEER_TORQUE_DRIVER": drv}))
     self.safety.set_controls_allowed(ca)
     v = round(speed * 3.6 / 0.01) * 0.01 / 3.6
-    self.CI.CS.out = structs.CarState(vEgo=v, vEgoRaw=v, steeringAngleDeg=angle_q - offset, steeringAngleOffsetDeg=offset, steeringTorque=drv)
+    rate = (angle_q - getattr(self, 'prev_angle', angle_q)) / DT_CTRL
+    self.prev_angle = angle_q
+    self.CI.CS.out = structs.CarState(vEgo=v, vEgoRaw=v, steeringAngleDeg=angle_q - offset, steeringAngleOffsetDeg=offset, steeringTorque=drv,
+                                      steeringRateDeg=rate)
     CC = structs.CarControl(latActive=lat, enabled=lat)
     CC.actuators.steeringAngleDeg = desired - offset
     sp_args = (structs.CarControlSP(),) if self.sp else ()

@@ -198,6 +198,42 @@ apply_angle += driver_blend * (steering_angle - apply_angle)
   while the driver is not pressing. A resting hand below the pressed threshold now moves the wheel off the plan by design, so
   the road test must count steer-saturated alerts.
 
+## Patch 4 (experiment): release LTA while the driver turns the wheel hard
+
+**Why.** Every recorded LTA fault ("Steering Assist Temporarily Unavailable") came while LTA was requested and the driver
+turned the wheel fast, usually through an intersection, far past the 94.9° LTA can command. When the wheel crosses 150 °/s:
+- with LTA requested, the EPS faults within 0.5 s in 49 % of cases on the LTA car (998 crossings) and 24 % on the LKA car
+  on LTA (33);
+- with LTA released, 0 of 1,318 and 0 of 13.
+
+**What it does (controller only).** While driver torque is at least 60 and the wheel turns at least 75 °/s or sits past
+90°, the controller drops the LTA request, keeps it dropped 0.5 s after, then resumes through the engage gate.
+- openpilot's own LTA commands stay below 50 °/s, so a 75 °/s wheel with the driver's hands on it is the driver.
+- The 60-torque condition keeps it from ever releasing with hands off. That matters because openpilot can hold 90-95° by
+  itself in tight low-speed turns.
+- The panda safety is unchanged: with the request off it already accepts the measured angle clamped to ±94.9°.
+
+**Evidence** ([`lta_release_rule.json`](../data/summaries/lta_release_rule.json), `tools/lta_release_rule.py`):
+- **Coverage:** releases ahead of 99.4 % of the LTA car's 535 fault onsets and all 11 on the LKA car.
+- **Cost:** released 6 % of engaged time on the LTA car (about 100 times per hour, all at turning speeds) and 16 % on the
+  LKA car's one drive. LTA comes back within 0-0.06 s.
+- **Limit:** releasing once the wheel is already fast still faulted in 6 of 42 cases, against 49 % when requested. Expect
+  far fewer faults, not none.
+- **Checks:** scenario tests with the compiled safety in the loop (intersection turn, hands-off 92°, highway nudge; both
+  directions; offsets 0 and ±3°) all pass with 0 blocked frames; fuzz 0 / 200 in all three configurations with patch 05.
+- **Not yet driven.**
+
+## StarPilot ports
+
+StarPilot's Toyota code differs from upstream and sunnypilot, so the patches were ported by hand to StarPilot `testing`
+29b703d2, in `patches/starpilot/`:
+- `40`: patches 0 + 1 (with the panda firmware rebuilt from the patched `toyota.h`);
+- `41`: patches 2 + 3;
+- `42`: patch 4;
+- `43`: patch 05.
+
+These are diffs against that commit, applied in order.
+
 ## openpilot side
 
 For Toyota, openpilot does not use the sent angle (`actuatorsOutput`) for control. `steer_limited_by_safety` only feeds the
