@@ -40,6 +40,7 @@ before installing anything.
 | Fuzz with the safety in the loop | 300 seeds: base fails all (request-cut bug), PR 1 none, PR 2 2-3 at the lateral-accel limit with fast speed rises; a shared-helper reorder (patch 05, separate PR) fixes those | ● fuzz | [13](docs/13_pr_evidence.md) |
 | Patch 2: follow the wheel during an override | smaller command jump at handback (p90 0.6 → 0.2 m/s²), but in simulation only slightly less snap-back and slightly worse tracking | ○ feel experiment | [03](docs/03_patches.md), [12](docs/12_eps_model_and_simulation.md) |
 | Patch 3: gradual yield (experiment) | blends the command toward the wheel from 40 to 150 driver torque, like the stock camera's ramp | ○ road test only | [03](docs/03_patches.md) |
+| Patch 4: release LTA in hard driver turns (experiment) | LTA faults come with the wheel turning fast while LTA is requested (49 % of 150 °/s crossings, 0 of 1,318 when released); dropping the request while the driver turns hard covers 99.4 % of fault onsets in replay | ◐ replay, not driven | [03](docs/03_patches.md) |
 | Stock LTA blending | Toyota's camera lowers `PERCENTAGE` from 100 to 0 between ~40 and ~100 driver torque and leaves `TORQUE_WIND_DOWN` at 100 | ● logs (request side) | [05](docs/05_stock_lta_messages.md) |
 | Getting it merged | what comma asks for, precedents, the open #28847 question, PR plan | ● sources | [04](docs/04_upstreaming.md) |
 | Road test plan | the drives and the injection test that would close the open points | | [06](docs/06_road_test_plan.md) |
@@ -91,6 +92,7 @@ Cross-car comparison (different cars, drivers and roads) on frames where the dri
 | 2 | follow the wheel while the driver overrides (optional) | `02` | `32` | `21` | only with road evidence |
 | 3 | gradual yield to driver torque (experiment, on top of 2) | `03` | `33` | `22` | fork experiment |
 | — | shared helper: lateral-accel limit before the jerk limit (fuzz finding) | `05` | — | — | separate shared PR |
+| 4 | release LTA while the driver turns the wheel hard (experiment, on top of 3) | — | — | — | fork experiment |
 | — | dash LTA icon and follow-up dots | `10` (`10b` on top of 00-02) | — | — | separate |
 
 ## Layout
@@ -102,6 +104,7 @@ Cross-car comparison (different cars, drivers and roads) on frames where the dri
   - `30`-`33`: the same for sunnypilot master's opendbc (testers, 11); `19`-`22` for our sunnypilot opendbc branch that
     carries the ARS510 `acc` profile.
   - `10`-`11`: dash display patches.
+  - `starpilot/40`-`43`: hand ports of patches 0-4 and 05 to StarPilot `testing` 29b703d2 (03).
 - `data/summaries/`: the anonymised numbers behind every page. Raw drives stay private.
 - `tools/`: extraction, analysis, safety replay and figure scripts, with a privacy check for this repo.
 
