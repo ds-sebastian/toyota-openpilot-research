@@ -1,5 +1,7 @@
 {
+ "engaged_hours": 15.297966666666667,
  "onsets": 247,
+ "onsets_per_engaged_hour": 16.145936605954166,
  "speed_p50_p90": [
   3.2017033100128174,
   5.259251594543458
@@ -11,30 +13,31 @@
  ],
  "share_peak_rate_ge_100": 1.0,
  "share_driver_gt_150": 0.708502024291498,
+ "share_torque_cut": 0.805668016194332,
  "hazard_by_rate": {
   "50": {
-   "crossings": 6313,
-   "fault_within_0p5s": 0.038333597338824646
+   "crossings": 6345,
+   "fault_within_0p5s": 0.038455476753349094
   },
   "75": {
-   "crossings": 3416,
-   "fault_within_0p5s": 0.12353629976580796
+   "crossings": 3437,
+   "fault_within_0p5s": 0.12336339831248182
   },
   "100": {
-   "crossings": 2320,
-   "fault_within_0p5s": 0.22629310344827586
+   "crossings": 2332,
+   "fault_within_0p5s": 0.22598627787307032
   },
   "125": {
-   "crossings": 1555,
-   "fault_within_0p5s": 0.3858520900321543
+   "crossings": 1561,
+   "fault_within_0p5s": 0.3850096092248559
   },
   "150": {
-   "crossings": 1060,
-   "fault_within_0p5s": 0.47452830188679246
+   "crossings": 1064,
+   "fault_within_0p5s": 0.47368421052631576
   },
   "200": {
-   "crossings": 441,
-   "fault_within_0p5s": 0.5056689342403629
+   "crossings": 443,
+   "fault_within_0p5s": 0.5056433408577878
   }
  }
 }

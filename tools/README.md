@@ -18,6 +18,7 @@ and `lkacar-lta` (the LKA car run on LTA).
 | 10 | `lta_catchup_sim.py` | same as 8, plus `eps_model.json` | `catchup_sim.json`: simulated wheel after catch-ups, current / patch 1 / patch 1+2 |
 | 11 | `lta_rate_cap_sweep.py` | same as 10 | `rate_cap_sweep.json`: `MAX_ANGLE_RATE` sweep |
 | 12 | `lta_highway_steadiness.py` | same as 8 | `highway_steadiness.json` |
+| 12c | `lta_baseline_faults.py` | numpy | `lta_baseline_faults.json`: LTA fault onsets vs wheel rate |
 | 12b | `lta_offset_sensitivity.py` | numpy | `offset_sensitivity.json`: lateral-accel cap binding with an extra angle-offset error |
 | 13 | `lta_limits_figure.py [--out DIR]` | matplotlib | all `img/lta_*.png` from the summary JSONs (`LTA_DATA=data/summaries` regenerates the published figures) |
 
