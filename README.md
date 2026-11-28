@@ -115,4 +115,20 @@ Cross-car comparison (different cars, drivers and roads) on frames where the dri
 - **Stock camera:** 77 logs from four cars where the stock camera's LTA was active.
 - **Anonymisation:** drives are referred to only as these groups. See [08](docs/08_data_and_methods.md).
 
+## Credits
+
+The vehicle-model limits work (patch 1) started from [smasher816](https://github.com/smasher816) (Rowan), in a sunnypilot community discussion:
+- **Where to look:** `opendbc/safety/lateral.h`, where `steer_angle_cmd_checks` and `steer_angle_cmd_checks_vm` decide
+  what the panda allows.
+- **The two checks:** `toyota.h` uses the speed-breakpoint check, while Tesla uses the vehicle-model one. Its
+  `get_angle_from_curvature` path computes the allowed angle range from physics instead of a fixed delta.
+- **comma's own TODO:** move every angle car to `_vm`.
+- **What `_vm` needs:** an `AngleSteeringParams` with wheelbase, steer ratio and slip factor. The steer ratio is learned
+  in `liveParameters`, and `calc_slip_factor` gives the slip factor.
+- **The plan:** find the wheelbase, take the steer ratio from logs, compute the slip factor, build `AngleSteeringParams`,
+  swap `toyota.h` to `steer_angle_cmd_checks_vm`, and see what happens.
+
+PureElectricityS pointed to comma's 0.9.9 post, which says the RAV4 2023+ would move to this scheme. This repo carries out
+that plan with log data, the controller side, tests and the road-test material.
+
 Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md). Run `python tools/check_privacy.py` before every commit.

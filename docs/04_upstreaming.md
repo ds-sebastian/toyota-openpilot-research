@@ -121,6 +121,8 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
    - Body: the limits plot; the census table (where the table binds, how much it costs); the EPS step-rate table and a route;
      the test results; the lateral maneuver reports.
    - Mention the engage gate (with its controller-in-the-loop test) and link the generic attempt #2746.
+   - Credit smasher816 for the idea and initial plan: in the PR body, and as a `Co-authored-by` trailer if they share a commit
+     email (otherwise a `Suggested-by:` line in the commit message).
 4. **Shared PR, any time: "lateral: apply the vehicle model lateral accel limit before the jerk limit"** (patch 05).
    A 4-line reorder in `apply_steer_angle_limits_vm` (Tesla, BYD, Toyota). Fuzz evidence: 2-3 / 300 → 0 / 300 on PR 2.
    Tesla and BYD tests pass.
@@ -157,6 +159,8 @@ Moves the RAV4 2023+ (LTA) from the speed-breakpoint angle table to steer_angle_
 apply_steer_angle_limits_vm, as planned in the 0.9.9 release ("such as Toyota RAV4 2023+"): 3.6 m/s^3 jerk and
 3.6 m/s^2 lateral accel from the TOYOTA_RAV4_TSS2_2023 vehicle model, 50 Hz real time check, 1 deg/frame
 controller cap.
+
+Idea and initial plan: smasher816 (https://github.com/smasher816).
 
 Why: below 15 m/s the table (15 -> 11 deg/s) cuts the command on 8-35 % of engaged frames (up to 1.5 m/s^2 at p99),
 almost all in catch-ups right after engaging or after an override. Above 20 m/s it binds on ~1 % of frames.
