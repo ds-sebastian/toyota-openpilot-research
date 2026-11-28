@@ -48,6 +48,19 @@ and a script in [`tools`](tools).
 
 ![LTA vs LKA](img/lta_vs_lka.png)
 
+## Next steps
+
+1. **Tester build** (maintainer, [11](docs/11_tester_guide.md#for-the-maintainer-building-the-test-branch)):
+   - push the sunnypilot opendbc branch and a sunnypilot branch that builds on the device;
+   - the tester drives phase 1 (patch 1) against a baseline.
+2. **Road evidence** ([06](docs/06_road_test_plan.md)):
+   - the tester's routes through `tools/`;
+   - lateral maneuver reports, master vs patch;
+   - ideally an injection test and a second (North American) RAV4 2023+.
+3. **Upstream PR** ([04](docs/04_upstreaming.md), [13](docs/13_pr_evidence.md)): patch 1 as one PR, opened as a draft and
+   marked ready once the routes and reports are attached.
+4. **Experiments:** patch 2 (handback feel) and patch 3 (gradual yield), each against phase 1, only after phase 1 looks good.
+
 ## Layout
 
 - `docs/`: one page per topic, numbered.

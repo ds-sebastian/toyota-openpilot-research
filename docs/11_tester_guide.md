@@ -111,3 +111,32 @@ These numbers are what an upstream PR needs (04).
 - catch-up after engaging and after overrides measurably shorter than baseline (expected: the wheel's error to the plan
   1 s after the event roughly halves at 3-15 m/s, from the EPS-model simulation in 03);
 - highway unchanged.
+
+## For the maintainer: building the test branch
+
+The tester needs a branch that builds on the device (so the panda is reflashed) and carries the ARS510 `acc` profile plus
+patch 20.
+- The opendbc side is ready as branch `toyota-lta-vm-limits-sunnypilot` (three commits: patches 20, 21, 22) in the local
+  sunnypilot opendbc checkout, on top of the `acc` branch.
+- The fork `ds-sebastian/sunnypilot` is from 2023 and needs a fresh branch from sunnypilot `master`.
+
+```bash
+# 1. publish the opendbc commits (phase 1 = the first commit; 21 / 22 stay for phase 2)
+git -C <sunnypilot-opendbc-acc checkout> push origin toyota-lta-vm-limits-sunnypilot
+
+# 2. a sunnypilot branch whose opendbc_repo points at patch 20
+git clone --filter=blob:none https://github.com/sunnypilot/sunnypilot sp-lta && cd sp-lta
+git checkout -b lta-vm-limits-test origin/master
+git submodule update --init --filter=blob:none opendbc_repo
+git -C opendbc_repo fetch https://github.com/ds-sebastian/opendbc toyota-lta-vm-limits-sunnypilot
+git -C opendbc_repo checkout <sha of "Toyota: vehicle model lateral limits for LTA (sunnypilot port)">
+git add opendbc_repo && git commit -m "opendbc: Toyota LTA vehicle model limits (test)"
+git remote add mine https://github.com/ds-sebastian/sunnypilot && git push mine lta-vm-limits-test
+```
+
+- **Tester install:** `installer.comma.ai/ds-sebastian/lta-vm-limits-test` from the device's software settings, then the
+  ARS510 installer as usual.
+- **Check before handing it over:** the `acc` base commit of the opendbc branch must match what sunnypilot `master` expects
+  (the opendbc `acc` branch was cut from sunnypilot opendbc on 2026-11-19). If sunnypilot `master` has moved, rebase the three
+  commits onto its `opendbc_repo` commit and rerun the Toyota tests:
+  `python -m unittest opendbc.car.toyota.tests.test_toyota` and `cd opendbc/safety/tests && python -m unittest test_toyota`.
