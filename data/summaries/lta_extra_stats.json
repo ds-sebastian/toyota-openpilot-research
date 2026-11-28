@@ -1,0 +1,436 @@
+{
+ "groups": {
+  "LTA_car": {
+   "prefixes": [
+    "ltacar"
+   ],
+   "lta": true
+  },
+  "LKA_car_on_LTA": {
+   "prefixes": [
+    "lkacar-lta"
+   ],
+   "lta": true
+  },
+  "LKA_car": {
+   "prefixes": [
+    "lkacar"
+   ],
+   "lta": false
+  }
+ },
+ "tracking_hands_off": {
+  "LTA_car": {
+   "0.5-1": {
+    "seconds": 2066.52,
+    "achieved_over_desired": 0.996692308420753,
+    "lat_err_rms": 0.15667151858396783,
+    "eps_meas_over_cmd": 0.998832356381472
+   },
+   "1-1.5": {
+    "seconds": 335.06,
+    "achieved_over_desired": 0.9780442556052272,
+    "lat_err_rms": 0.1935847808064822,
+    "eps_meas_over_cmd": 1.0118119803680978
+   },
+   "1.5-2": {
+    "seconds": 62.94,
+    "achieved_over_desired": 0.9436432020775524,
+    "lat_err_rms": 0.23999323861025973,
+    "eps_meas_over_cmd": 0.9901264393617862
+   },
+   "2-3": {
+    "seconds": 12.1,
+    "achieved_over_desired": 0.8722709169435259,
+    "lat_err_rms": 0.4096535085580007,
+    "eps_meas_over_cmd": 0.9167169915511765
+   }
+  },
+  "LKA_car_on_LTA": {
+   "0.5-1": {
+    "seconds": 15.5,
+    "achieved_over_desired": 1.0039630897080192,
+    "lat_err_rms": 0.0819343507820772,
+    "eps_meas_over_cmd": 1.036665456778333
+   }
+  },
+  "LKA_car": {
+   "0.5-1": {
+    "seconds": 4428.4,
+    "achieved_over_desired": 0.9564117395575319,
+    "lat_err_rms": 0.12407532322125427
+   },
+   "1-1.5": {
+    "seconds": 1257.66,
+    "achieved_over_desired": 0.9589217372433582,
+    "lat_err_rms": 0.1356167441742515
+   },
+   "1.5-2": {
+    "seconds": 291.54,
+    "achieved_over_desired": 1.008214318036762,
+    "lat_err_rms": 0.15302584414307258
+   },
+   "2-3": {
+    "seconds": 46.48,
+    "achieved_over_desired": 0.9488945743948066,
+    "lat_err_rms": 0.18671724465684467
+   }
+  }
+ },
+ "driver_torque": {
+  "LTA_car": {
+   "engaged_hours_v_gt_5": 13.535355555555556,
+   "driver_torque_p50_p90": [
+    66.0,
+    171.0
+   ],
+   "share_driver_torque_gt_150": 0.14431300084880586,
+   "share_driver_torque_gt_100": 0.37136445949784186,
+   "share_pressed_in_curves_ge_0p7": 0.7040820731798255,
+   "curve_minutes": 84.93233333333333,
+   "share_torque_cut": 0.1483378509943506
+  },
+  "LKA_car_on_LTA": {
+   "engaged_hours_v_gt_5": 0.14524444444444445,
+   "driver_torque_p50_p90": [
+    99.0,
+    187.0
+   ],
+   "share_driver_torque_gt_150": 0.1902922276621787,
+   "share_driver_torque_gt_100": 0.49265605875153,
+   "share_pressed_in_curves_ge_0p7": 0.898037542662116,
+   "curve_minutes": 0.7813333333333333,
+   "share_torque_cut": 0.19488219094247247
+  },
+  "LKA_car": {
+   "engaged_hours_v_gt_5": 19.640072222222223,
+   "driver_torque_p50_p90": [
+    38.0,
+    135.0
+   ],
+   "share_driver_torque_gt_150": 0.06931548396093813,
+   "share_driver_torque_gt_100": 0.18932211439593596,
+   "share_pressed_in_curves_ge_0p7": 0.3786730005583726,
+   "curve_minutes": 117.60366666666667
+  }
+ },
+ "band_split_v_gt_15": {
+  "LTA_car": {
+   "hours": 6.172961111111111,
+   "err_rms_below_1hz": 0.061268191511855495,
+   "err_rms_above_1hz": 0.11218743463046435,
+   "wheel_angle_rms_above_1hz_deg": 0.22323391296722006
+  },
+  "LKA_car_on_LTA": {
+   "hours": 0.030016666666666667,
+   "err_rms_below_1hz": 0.048746310720420905,
+   "err_rms_above_1hz": 0.06463131713719775,
+   "wheel_angle_rms_above_1hz_deg": 0.26179132979171704
+  },
+  "LKA_car": {
+   "hours": 11.719633333333332,
+   "err_rms_below_1hz": 0.0625603700848156,
+   "err_rms_above_1hz": 0.09161969172159978,
+   "wheel_angle_rms_above_1hz_deg": 0.21996999699913752
+  }
+ },
+ "before_press_in_curves": {
+  "LTA_car": {
+   "events": 137,
+   "achieved_over_desired_before_press_p25_p50_p75": [
+    0.9088456846940535,
+    0.9848357915669844,
+    1.0422897602309118
+   ],
+   "share_short_by_more_than_10pct": 0.23357664233576642
+  },
+  "LKA_car_on_LTA": {
+   "events": 2,
+   "achieved_over_desired_before_press_p25_p50_p75": [
+    0.9632743998231954,
+    1.007825766924706,
+    1.0523771340262162
+   ],
+   "share_short_by_more_than_10pct": 0.0
+  },
+  "LKA_car": {
+   "events": 597,
+   "achieved_over_desired_before_press_p25_p50_p75": [
+    0.864120093479351,
+    0.9427163633080828,
+    0.9984996183510363
+   ],
+   "share_short_by_more_than_10pct": 0.34505862646566166
+  }
+ },
+ "eps_step_rates": {
+  "bins": {
+   "away_from_centre_eps_driven": {
+    "2-5": {
+     "events": 216,
+     "gap_deg_p50": 12.376800073051452,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      1.0,
+      26.5,
+      66.0
+     ],
+     "old_table_up_deg_s": 15.0
+    },
+    "5-10": {
+     "events": 970,
+     "gap_deg_p50": 7.9074000816345205,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      0.0,
+      21.0,
+      52.47999999999956
+     ],
+     "old_table_up_deg_s": 14.0625
+    },
+    "10-15": {
+     "events": 384,
+     "gap_deg_p50": 5.4435002185821535,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      0.0,
+      19.69999999999999,
+      34.36000000000013
+     ],
+     "old_table_up_deg_s": 12.1875
+    },
+    "15-25": {
+     "events": 380,
+     "gap_deg_p50": 3.552599897766113,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      1.0,
+      19.0,
+      35.62999999999994
+     ],
+     "old_table_up_deg_s": 9.375
+    },
+    "25-40": {
+     "events": 100,
+     "gap_deg_p50": 2.635799880027771,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      1.5,
+      19.0,
+      22.070000000000036
+     ],
+     "old_table_up_deg_s": 7.5
+    }
+   },
+   "toward_centre": {
+    "2-5": {
+     "events": 1811,
+     "gap_deg_p50": 21.659399730300905,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      9.0,
+      91.0,
+      133.0
+     ],
+     "old_table_up_deg_s": 15.0
+    },
+    "5-10": {
+     "events": 3179,
+     "gap_deg_p50": 6.589500526046753,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      1.0,
+      50.0,
+      108.0
+     ],
+     "old_table_up_deg_s": 14.0625
+    },
+    "10-15": {
+     "events": 617,
+     "gap_deg_p50": 3.8390999061584474,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      7.0,
+      41.0,
+      66.0
+     ],
+     "old_table_up_deg_s": 12.1875
+    },
+    "15-25": {
+     "events": 1228,
+     "gap_deg_p50": 3.094199966498464,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      6.0,
+      27.0,
+      55.840000000000146
+     ],
+     "old_table_up_deg_s": 9.375
+    },
+    "25-40": {
+     "events": 343,
+     "gap_deg_p50": 2.693100044250488,
+     "wheel_rate_deg_s_p50_p90_p99": [
+      7.0,
+      20.0,
+      35.0
+     ],
+     "old_table_up_deg_s": 7.5
+    }
+   }
+  }
+ },
+ "handback": {
+  "0-0.1": {
+   "events": 7205,
+   "recut_within_1s": 0.7453157529493407
+  },
+  "0.1-0.2": {
+   "events": 4868,
+   "recut_within_1s": 0.7487674609695973
+  },
+  "0.2-0.4": {
+   "events": 4280,
+   "recut_within_1s": 0.7397196261682243
+  },
+  "0.4-0.8": {
+   "events": 1804,
+   "recut_within_1s": 0.7754988913525499
+  },
+  "0.8-99": {
+   "events": 760,
+   "recut_within_1s": 0.8736842105263158
+  }
+ },
+ "stock_camera_percentage_vs_driver_torque": {
+  "frames_with_request": 19127,
+  "logs": 77,
+  "wind_down_0_frames": 49,
+  "bins_center_n_median_q25_q75": [
+   [
+    5,
+    4836,
+    100.0,
+    100.0,
+    100.0
+   ],
+   [
+    15,
+    2463,
+    100.0,
+    100.0,
+    100.0
+   ],
+   [
+    25,
+    1836,
+    100.0,
+    100.0,
+    100.0
+   ],
+   [
+    35,
+    1527,
+    100.0,
+    96.0,
+    100.0
+   ],
+   [
+    45,
+    1182,
+    94.0,
+    78.0,
+    100.0
+   ],
+   [
+    55,
+    1163,
+    76.0,
+    61.0,
+    91.0
+   ],
+   [
+    65,
+    994,
+    60.0,
+    43.0,
+    79.0
+   ],
+   [
+    75,
+    892,
+    41.0,
+    28.0,
+    58.0
+   ],
+   [
+    85,
+    801,
+    28.0,
+    9.0,
+    45.0
+   ],
+   [
+    95,
+    772,
+    11.0,
+    0.0,
+    28.0
+   ],
+   [
+    105,
+    745,
+    0.0,
+    0.0,
+    8.0
+   ],
+   [
+    115,
+    492,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    125,
+    359,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    135,
+    298,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    145,
+    275,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    155,
+    164,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    165,
+    138,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    175,
+    93,
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    185,
+    43,
+    0.0,
+    0.0,
+    0.0
+   ]
+  ]
+ }
+}

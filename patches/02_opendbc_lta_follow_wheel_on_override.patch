@@ -1,0 +1,46 @@
+From 4a3ffc14f3ebeb59ee19340e4db7c08d573c5ab8 Mon Sep 17 00:00:00 2001
+From: Toyota openpilot research <noreply@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 01:17:23 -0500
+Subject: [PATCH 2/2] Toyota: LTA follows the wheel while the driver overrides
+
+While driver torque is over MAX_LTA_DRIVER_TORQUE_ALLOWANCE the LTA torque is
+wound down, but the angle command kept moving toward the plan, so when torque
+returned the EPS pulled the wheel back to a stale angle. Command the measured
+angle (through the same jerk limits) while the driver overrides.
+
+On 9.1 h of engaged LTA driving (2025 RAV4 Hybrid, ~18k torque returns), the
+command-to-wheel gap when torque returns drops from 4.8 to 1.2 deg (median)
+at 5-15 m/s and 1.1 to 0.45 deg above 15 m/s; the implied lateral accel step
+p90 0.6 -> 0.2 m/s^2. Safety unchanged; 0 of 2.75 M replayed frames rejected.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ opendbc/car/toyota/carcontroller.py | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/opendbc/car/toyota/carcontroller.py b/opendbc/car/toyota/carcontroller.py
+index 10aa68e3..de07f2e7 100644
+--- a/opendbc/car/toyota/carcontroller.py
++++ b/opendbc/car/toyota/carcontroller.py
+@@ -129,11 +129,16 @@ class CarController(CarControllerBase):
+       apply_steer_req = False
+       if self.frame % 2 == 0:
+         # EPS uses the torque sensor angle to control with, offset to compensate
++        steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+         apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+ 
++        # While the driver overrides, torque is wound down below. Follow the wheel so the EPS
++        # doesn't pull it back to a stale angle when torque returns
++        if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
++          apply_angle = steering_angle
++
+         # Lateral accel and jerk limits from the vehicle model
+-        self.last_angle = apply_steer_angle_limits_vm(apply_angle, self.last_angle, CS.out.vEgoRaw,
+-                                                      CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg,
++        self.last_angle = apply_steer_angle_limits_vm(apply_angle, self.last_angle, CS.out.vEgoRaw, steering_angle,
+                                                       CC.latActive, self.params.LTA, self.VM)
+ 
+     self.last_torque = apply_torque
+-- 
+2.56.1
+

@@ -1,0 +1,65 @@
+# Toyota RAV4 (TSS 2 / 2.5) openpilot research
+
+Research notes, data summaries, figures and patches for openpilot on the Toyota RAV4 outside the radar. The radar (Continental
+ARS510) work lives in its own repository, `ds-sebastian/ars510-radar`. This one covers:
+
+- **LTA lateral control** (angle control, `STEERING_LTA`): what limits it, how it compares with LKA torque control, and
+  three opendbc patches.
+- **The dash**: the LTA icon, lane-line highlight and "follow-up" dots, and how openpilot can drive them.
+
+Confidence marks: ● confirmed (observed on the car or in logs at the stated scope), ◐ likely (derived, or inferred with
+strong support), ○ candidate (plausible, untested). Every number links to a summary JSON in [`data/summaries`](data/summaries)
+and a script in [`tools`](tools).
+
+## Status
+
+| Topic | Finding | | Where |
+|---|---|---|---|
+| What limits LTA below 15 m/s | openpilot's angle-rate table (7.5-15 °/s) cuts the command 8-35 % of the time, in short catch-ups after engaging or after the driver lets go | ● replay | [01](docs/01_lta_what_limits_it.md) |
+| What limits LTA on the highway | not the rate table (binds ~1 %, ≤ 0.02 m/s²); tracking matches LKA below 1 Hz | ● replay | [01](docs/01_lta_what_limits_it.md), [02](docs/02_lta_vs_lka.md) |
+| Driver-torque cut | openpilot cuts LTA torque (`TORQUE_WIND_DOWN` 0) when driver torque ≥ 150: 15-20 % of engaged time; torque comes back ~2,500 times per hour | ● logs | [01](docs/01_lta_what_limits_it.md) |
+| Why drivers press more on LTA | before they press in a curve the car is on the plan (median 0.985); the stiff-then-limp feel of angle control, not under-steering | ◐ derived | [02](docs/02_lta_vs_lka.md) |
+| EPS speed | after torque returns, the EPS moves the wheel at p90 19-26 °/s at every speed, above the current table | ◐ derived (no injection test) | [01](docs/01_lta_what_limits_it.md) |
+| Patch 1: vehicle-model limits | comma's 3.6 m/s³ / 3.6 m/s² scheme (Tesla, BYD); > 0.5 m/s² command cuts at 10-15 m/s 2.8 % → 0.13 %; 0 of 2.75 M replayed frames rejected by the safety | ◐ replay, needs a road test | [03](docs/03_patches.md) |
+| Patch 2: follow the wheel during an override | the jump when torque returns: p90 0.6 → 0.2 m/s² | ◐ replay, needs a road test | [03](docs/03_patches.md) |
+| Patch 3: gradual yield (experiment) | blends the command toward the wheel from 40 to 150 driver torque, like the stock camera's ramp | ○ road test only | [03](docs/03_patches.md) |
+| Stock LTA blending | Toyota's camera lowers `PERCENTAGE` from 100 to 0 between ~40 and ~100 driver torque and leaves `TORQUE_WIND_DOWN` at 100 | ● logs (request side) | [05](docs/05_stock_lta_messages.md) |
+| Getting it merged | what comma asks for, precedents, the open #28847 question, PR plan | ● sources | [04](docs/04_upstreaming.md) |
+| Road test plan | the drives and the injection test that would close the open points | | [06](docs/06_road_test_plan.md) |
+| Dash: LTA icon and follow-up dots | 0x412 `LKAS_STATUS` 2 = green icon, `BARRIERS` 0 = highlight off, bit 38 = the three dots | ● on the dash | [07](docs/07_dash_lta_display.md) |
+
+## Can LTA beat LKA?
+
+- **On following the path when the driver is not pressing, it already does in ordinary curves.** Achieved over desired
+  curvature is 0.997 against 0.956 at 0.5-1 m/s², and 0.978 against 0.959 at 1-1.5 m/s². Below 1 Hz the error is equal: 0.061
+  against 0.063 m/s² RMS above 15 m/s. LTA is behind only in sharp curves (≥ 1.5 m/s², about 1 min of the data).
+- **On driver workload it does not.** On the LTA car the driver presses during 70 % of curve time. The LKA car, on LKA, is at 38 %.
+  The same driver and car on LTA was at 90 % (13 min). That is the gap people feel as "weak LTA".
+- **Patches 1 and 2 remove the measurable control-side losses:** slow catch-up and the yank at handback. They do not change
+  how often drivers press.
+- **Only a road test can show whether LTA can beat LKA overall.** Patch 3 targets the pressing loop (stiff hold, then a full
+  cut at 150) and is the only candidate that might.
+
+![LTA vs LKA](img/lta_vs_lka.png)
+
+## Layout
+
+- `docs/`: one page per topic, numbered.
+- `img/`: figures, made by `tools/lta_limits_figure.py`, plus dash photos.
+- `patches/`:
+  - `01`-`03`: opendbc LTA patches on opendbc master `66b40028`, as `git format-patch` files.
+  - `10`-`11`: dash display patches.
+- `data/summaries/`: the anonymised numbers behind every page. Raw drives stay private.
+- `tools/`: extraction, analysis, safety replay and figure scripts, with a privacy check for this repo.
+
+## Data
+
+- **LTA car:** a 2025 RAV4 Hybrid on LTA, 71 drives, 13.5 engaged hours above 5 m/s.
+- **LKA car:**
+  - On LKA torque control: a RAV4 Hybrid whose steering ECU (EPS firmware `8965B42371`) upstream fingerprints as 2023 (LTA). It
+    was run as the RAV4 2022 platform, 19.6 engaged hours.
+  - On LTA: the same car for 13 min.
+- **Stock camera:** 77 logs from four cars where the stock camera's LTA was active.
+- **Anonymisation:** drives are referred to only as these groups. See [08](docs/08_data_and_methods.md).
+
+Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md). Run `python tools/check_privacy.py` before every commit.

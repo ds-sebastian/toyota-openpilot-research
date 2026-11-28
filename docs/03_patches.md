@@ -1,0 +1,125 @@
+# 03 Patches
+
+Three opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/`](../patches). Patches 1 and 2 are meant
+for upstream, as two PRs. Patch 3 is a road-test experiment.
+
+| patch | changes | safety (panda) | evidence | |
+|---|---|---|---|---|
+| [01](../patches/01_opendbc_lta_vehicle_model_limits.patch) vehicle-model limits | rate table → `apply_steer_angle_limits_vm` / `steer_angle_cmd_checks_vm` | changed | replay, EPS step rates | ◐ |
+| [02](../patches/02_opendbc_lta_follow_wheel_on_override.patch) follow the wheel on override | command = measured angle while driver torque ≥ 150 | unchanged | replay | ◐ |
+| [03](../patches/03_opendbc_lta_driver_blend_EXPERIMENT.patch) gradual yield | command blends toward the wheel from 40 to 150 driver torque | unchanged | none offline | ○ |
+
+Apply in an opendbc checkout: `git am patches/01_*.patch patches/02_*.patch`. Patch 3 goes on top of 02.
+
+## Patch 1: vehicle-model lateral limits
+
+comma's 0.9.9 release post said other angle cars, "such as Toyota RAV4 2023+", would move to the vehicle-model angle limiting.
+Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint table from 2023.
+
+**What it does**
+- **Safety (`toyota.h`):**
+  - calls `steer_angle_cmd_checks_vm`, with `.frequency = 50U` (adds the real-time rate check);
+  - vehicle-model parameters of `TOYOTA_RAV4_TSS2_2023`, the only LTA platform: steer ratio 14.3, wheelbase 2.68986 m, slip
+    factor −0.000786 (`calc_slip_factor`);
+  - `max_angle`, the inactive-angle check, the torque wind-down checks and SecOC are unchanged.
+- **Controller:** `apply_steer_angle_limits_vm`, with `CarControllerParams.LTA` (`STEER_STEP = 2`,
+  `AngleSteeringLimitsVM(94.9461, MAX_ANGLE_RATE=1.0)`) and `VehicleModel(get_safety_CP())`.
+  - The 1 °/frame (50 °/s) cap covers the 95th percentile of desired angle rate at every speed (01).
+  - The panda allows the full vehicle-model step, as for Tesla and BYD.
+- **Tests:** the Toyota angle tests get the lateral-accel and jerk limit tests BYD has, with 50 Hz timers. They fail when the
+  slip factor in `toyota.h` does not match the controller.
+
+**Limits it gives:** 3.6 m/s³ jerk and 3.6 m/s² lateral accel. In wheel-angle rate:
+
+| speed | 5 m/s | 10 | 15 | 20 | 25 | 30 | 35 |
+|---|---|---|---|---|---|---|---|
+| current wind-up / unwind °/s | 15 / 18 | 13 / 17 | 11 / 16 | 9.4 / 14 | 7.5 / 13 | 7.5 / 13 | 7.5 / 13 |
+| patch 1 °/s (cap 50) | 50 | 50 | 42 | 26 | 19 | 15 | 12.7 |
+
+- **Slip factor matters:** without it the limits at 30 m/s would be 1.7× lower.
+- **Steer ratio:** the stock 14.3 is used, as in `CarSpecs`, where paramsd learns 16.4-17.5 on the LTA car. The angle limits
+  are therefore about 15 % tighter than with the learned ratio, and the 3.6 m/s² cap is about 3.05 m/s² in true lateral accel.
+
+**Effect, replayed open loop on the LTA car's drives:**
+
+| speed m/s | frames cut by > 0.5 m/s², current | patch 1 | patch 1 + 2 |
+|---|---|---|---|
+| 0-5 | 0.33 % | 0.03 % | 0.10 % |
+| 5-10 | 1.76 % | 0.33 % | 0.60 % |
+| 10-15 | 2.81 % | 0.13 % | 0.52 % |
+| 15-20 | 0.16 % | 0 | 0.11 % |
+| ≥ 20 | ≤ 0.01 % | 0 | ≤ 0.06 % |
+
+Patch 2 adds "cuts" by design: while the driver overrides, the command follows the wheel instead of the plan.
+
+**Safety checks**
+- **Replay through the safety.** 2,753,634 engaged LTA frames from patch 1 + 2, run through the patched compiled safety (libsafety)
+  with the logged speeds and torque-sensor angles: 0 rejected.
+- **Real-time check.** The logged 0x191 timing peaks at 14 frames per 250 ms against the new limit of 16.
+- **Lateral-accel cap never bound.** Peak demand was 85 % of the cap, and 919 engagement starts reached at most 70 %. That
+  includes the 1.6-4.1° torque-sensor offset, which the panda cannot see.
+- **Test suites.** Toyota safety tests 324 pass; coverage 100 % line and branch; mutation test 1,904 / 1,904 killed;
+  `test_car_interfaces` passes; ruff, ty and MISRA are clean.
+
+**Risks a reviewer will raise**
+- **Engaging past the cap.** Engaging while the wheel is past the lateral-accel cap blocks steering until the wheel comes back
+  within one jerk step. This is new for Toyota, and Tesla and BYD share it. It happened in none of the 919 engagements.
+- **Oscillation.** #28847 also said the lower table removed oscillation at full torque on a Camry. Above 20 m/s patch 1 changes
+  little in practice, because the table bound on about 1 % of frames there. Below 15 m/s, faster commands could bring that
+  oscillation back. That needs a road check.
+- **One car.** The EPS evidence comes from one 2025 RAV4 Hybrid. North American and Japanese builds handle driver torque
+  differently (openpilot #30109).
+
+## Patch 2: follow the wheel while the driver overrides
+
+```python
+steering_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
+  apply_angle = steering_angle
+```
+
+- **Why:** while torque is wound down (driver ≥ 150), the command kept tracking the plan, so torque came back with the EPS
+  pulling the wheel toward a stale angle (01).
+- **Effect, replayed:** the step at torque return, p50 / p90 / p99:
+
+  | speed | current | patch 1 | patch 1 + 2 |
+  |---|---|---|---|
+  | 5-15 m/s | 0.14 / 0.61 / 2.02 | 0.12 / 0.36 / 0.87 | **0.04 / 0.19 / 0.57** m/s² |
+  | 15-40 m/s | 0.20 / 0.58 / 1.30 | 0.19 / 0.55 / 1.17 | **0.07 / 0.20 / 0.49** |
+
+- **What this does and does not show:**
+  - The smaller gap is partly true by construction: the command is near the wheel when torque returns.
+  - What is not shown offline is the closed-loop result, whether drivers re-override less.
+  - The logs show re-overrides rising from 75 % to 87 % as the step grows past 0.8 m/s², which supports the direction.
+- **Cost:** in the 22 % of override frames where the wheel is short of the command, following the wheel moves the command away
+  from the plan until the driver lets go.
+- **Precedent:** none upstream for this exact rule. Angle cars whose EPS drops out on override (Tesla, PSA) command the
+  measured angle while inactive, which is the same idea.
+
+## Patch 3 (experiment): yield gradually
+
+```python
+driver_blend = np.interp(abs(CS.out.steeringTorque), [40, 150], [0., 1.])
+apply_angle += driver_blend * (steering_angle - apply_angle)
+```
+
+- **What it does:** the command gives way in proportion to the driver's torque. At 66 units, the LTA car's median hand torque,
+  it moves a quarter of the way to the wheel. Full torque stays on until the 150 cut, where it equals patch 2.
+- **Where it comes from:** the stock camera's `PERCENTAGE` ramp (40-100, 05), applied to the angle instead of to torque.
+- **Precedents for scaling with driver torque:** Nissan scales LKAS max torque, and VW MEB interpolates steering power between
+  a driver-torque allowance and a maximum. Both are torque-side.
+- **Aim:** break the stiff-then-limp loop that makes LTA drivers press 70-90 % of curve time (02).
+- **Status:** untested. It needs a road test with pressing time, torque-cut share and lane position compared with patch 1 + 2.
+
+## Tried and rejected
+
+| idea | result |
+|---|---|
+| Keep full torque while the driver pushes the same way as the EPS | the EPS motor torque includes power assist, so the sign does not separate fighting from helping. By wheel position, only 22 % of curve overrides are true agreement, and briefly. Needs a safety change for little gain. |
+| Raise the 150 driver allowance | the stock camera yields from ~40. A higher allowance makes the stiff hold fight harder. Safety change, no evidence it helps. |
+| Use `PERCENTAGE` < 100 | the stock camera does, but what the EPS does with it is unobserved; panda does not check it. Needs an injection test (06). |
+| `SETME_X3` other values | 1 is the TSS 2.5 value (≈ 3000 torque per comma), 3 would lower it; 0 / 2 untried. |
+| Raise the 1500 EPS torque cut | binds ≤ 0.2 % of frames. |
+| Closed-loop angle correction (P on yaw error) | `latcontrol_angle` is open loop upstream; tracking below 1 Hz already matches LKA. It would be an openpilot change, not opendbc. |
+| Filter the command (Nissan style) | the wheel jitter is equal on LTA and LKA (0.22°). |

@@ -1,0 +1,213 @@
+{
+ "engaged_frames_50hz": 1635535,
+ "engaged_hours": 9.086305555555557,
+ "bins": {
+  "5-10": {
+   "minutes": 56.715333333333334,
+   "rate_limit_binding_share": 0.2302610699046701,
+   "lost_angle_p95_deg": 8.970771581745147,
+   "lost_angle_p99_deg": 34.20133910846702,
+   "lost_latacc_p99": 0.6413134079708658,
+   "lost_latacc_share_gt_0p2": 0.04202273341718289,
+   "vm_lost_angle_p99_deg": 0.0,
+   "vm_lost_latacc_p99": 0.0,
+   "vm_lost_latacc_share_gt_0p2": 9.991419134155372e-05,
+   "vmcap_lost_latacc_p99": 0.0,
+   "vmcap_lost_latacc_share_gt_0p2": 9.991419134155372e-05,
+   "replay_check_p99_deg": 0.3525246256542397,
+   "desired_beyond_eps_max_share": 0.0002586014364134332,
+   "eps_torque_ge_1500_share": 0.0011754610746065144,
+   "wind_down_0_share": 0.0012166022122177425,
+   "track_err_p50_deg": 0.6875999889373778,
+   "track_err_p95_deg": 12.777899082851409
+  },
+  "25-30": {
+   "minutes": 68.94833333333332,
+   "rate_limit_binding_share": 0.013275641180594164,
+   "lost_angle_p95_deg": 0.028623005752563598,
+   "lost_angle_p99_deg": 0.12091782453918459,
+   "lost_latacc_p99": 0.02288068712132612,
+   "lost_latacc_share_gt_0p2": 0.00026106504870796973,
+   "vm_lost_angle_p99_deg": 0.0,
+   "vm_lost_latacc_p99": 0.0,
+   "vm_lost_latacc_share_gt_0p2": 1.9338151756145905e-05,
+   "vmcap_lost_latacc_p99": 0.0,
+   "vmcap_lost_latacc_share_gt_0p2": 1.9338151756145905e-05,
+   "replay_check_p99_deg": 0.08690258969116202,
+   "desired_beyond_eps_max_share": 0.0,
+   "eps_torque_ge_1500_share": 2.900722763421886e-05,
+   "wind_down_0_share": 2.900722763421886e-05,
+   "track_err_p50_deg": 0.17190006790161133,
+   "track_err_p95_deg": 0.8022001079940796
+  },
+  "30-40": {
+   "minutes": 173.22733333333332,
+   "rate_limit_binding_share": 0.010125422854745787,
+   "lost_angle_p95_deg": 0.028492346534728943,
+   "lost_angle_p99_deg": 0.10084942716598515,
+   "lost_latacc_p99": 0.022393789779662644,
+   "lost_latacc_share_gt_0p2": 4.618208827706174e-05,
+   "vm_lost_angle_p99_deg": 0.0,
+   "vm_lost_latacc_p99": 0.0,
+   "vm_lost_latacc_share_gt_0p2": 0.0,
+   "vmcap_lost_latacc_p99": 0.0,
+   "vmcap_lost_latacc_share_gt_0p2": 0.0,
+   "replay_check_p99_deg": 0.08408417037200938,
+   "desired_beyond_eps_max_share": 0.0,
+   "eps_torque_ge_1500_share": 3.848507356421812e-06,
+   "wind_down_0_share": 5.7727610346327174e-06,
+   "track_err_p50_deg": 0.17189992027282716,
+   "track_err_p95_deg": 0.57300012550354
+  },
+  "10-15": {
+   "minutes": 42.27066666666666,
+   "rate_limit_binding_share": 0.08033151436772545,
+   "lost_angle_p95_deg": 0.4970722077178951,
+   "lost_angle_p99_deg": 30.963806796043386,
+   "lost_latacc_p99": 1.4725919713674578,
+   "lost_latacc_share_gt_0p2": 0.03531211557265874,
+   "vm_lost_angle_p99_deg": 0.0,
+   "vm_lost_latacc_p99": 0.0,
+   "vm_lost_latacc_share_gt_0p2": 0.00037062738542093806,
+   "vmcap_lost_latacc_p99": 0.0,
+   "vmcap_lost_latacc_share_gt_0p2": 0.00037062738542093806,
+   "replay_check_p99_deg": 0.24099622455597802,
+   "desired_beyond_eps_max_share": 0.0,
+   "eps_torque_ge_1500_share": 0.0002286849824937703,
+   "wind_down_0_share": 0.0002681134277513169,
+   "track_err_p50_deg": 0.3438000110626221,
+   "track_err_p95_deg": 3.036900141906738
+  },
+  "15-20": {
+   "minutes": 73.69033333333333,
+   "rate_limit_binding_share": 0.031677605837038776,
+   "lost_angle_p95_deg": 0.04791060581207278,
+   "lost_angle_p99_deg": 0.4103732875442484,
+   "lost_latacc_p99": 0.04020475679233353,
+   "lost_latacc_share_gt_0p2": 0.003252348792921731,
+   "vm_lost_angle_p99_deg": 0.0,
+   "vm_lost_latacc_p99": 0.0,
+   "vm_lost_latacc_share_gt_0p2": 2.7140601888081206e-05,
+   "vmcap_lost_latacc_p99": 0.0,
+   "vmcap_lost_latacc_share_gt_0p2": 2.7140601888081206e-05,
+   "replay_check_p99_deg": 0.12064791267394982,
+   "desired_beyond_eps_max_share": 0.0,
+   "eps_torque_ge_1500_share": 0.0002261716824006767,
+   "wind_down_0_share": 0.00023069511604869024,
+   "track_err_p50_deg": 0.2864999778747559,
+   "track_err_p95_deg": 1.3751999320983885
+  },
+  "20-25": {
+   "minutes": 95.67033333333333,
+   "rate_limit_binding_share": 0.01643491016023776,
+   "lost_angle_p95_deg": 0.029227859115600552,
+   "lost_angle_p99_deg": 0.15079744987488028,
+   "lost_latacc_p99": 0.02068654699290416,
+   "lost_latacc_share_gt_0p2": 0.00041810244206668036,
+   "vm_lost_angle_p99_deg": 0.0,
+   "vm_lost_latacc_p99": 0.0,
+   "vm_lost_latacc_share_gt_0p2": 3.1357683155001025e-05,
+   "vmcap_lost_latacc_p99": 0.0,
+   "vmcap_lost_latacc_share_gt_0p2": 3.1357683155001025e-05,
+   "replay_check_p99_deg": 0.08932337034225463,
+   "desired_beyond_eps_max_share": 0.0,
+   "eps_torque_ge_1500_share": 0.00018466191191278384,
+   "wind_down_0_share": 0.00019511447296445084,
+   "track_err_p50_deg": 0.22919989643096894,
+   "track_err_p95_deg": 0.9740998737335205
+  },
+  "0-5": {
+   "minutes": 34.656,
+   "rate_limit_binding_share": 0.35348376423514927,
+   "lost_angle_p95_deg": 24.523520700778807,
+   "lost_angle_p99_deg": 57.843307224365255,
+   "lost_latacc_p99": 0.2610089016230199,
+   "lost_latacc_share_gt_0p2": 0.016129963065558632,
+   "vm_lost_angle_p99_deg": 0.0,
+   "vm_lost_latacc_p99": 0.0,
+   "vm_lost_latacc_share_gt_0p2": 0.0,
+   "vmcap_lost_latacc_p99": 0.0,
+   "vmcap_lost_latacc_share_gt_0p2": 0.0,
+   "replay_check_p99_deg": 0.3737999999999886,
+   "desired_beyond_eps_max_share": 0.02888388734995383,
+   "eps_torque_ge_1500_share": 0.002106417359187442,
+   "wind_down_0_share": 0.0021545090797168358,
+   "track_err_p50_deg": 1.0314000963822005,
+   "track_err_p95_deg": 29.48944499984708
+  }
+ },
+ "tracking": {
+  "lag_frames_median": 11.0,
+  "lag_frames_p10_p90": [
+   8.0,
+   22.0
+  ],
+  "shortfall_vs_latacc_v_gt_10": [
+   {
+    "latacc_cmd": "0-0.5",
+    "frames": 685344,
+    "under_deg_median": -0.05729989814758296,
+    "under_deg_p90": 0.3438000339508056,
+    "eps_torque_median": 137.24000549316406
+   },
+   {
+    "latacc_cmd": "0.5-1",
+    "frames": 504082,
+    "under_deg_median": 0.057299784469604376,
+    "under_deg_p90": 0.3438000007629398,
+    "eps_torque_median": 127.75
+   },
+   {
+    "latacc_cmd": "1-1.5",
+    "frames": 63822,
+    "under_deg_median": 1.9569396947360929e-07,
+    "under_deg_p90": 0.515699889297484,
+    "eps_torque_median": 487.6400146484375
+   },
+   {
+    "latacc_cmd": "1.5-2",
+    "frames": 11269,
+    "under_deg_median": 0.05730025329589772,
+    "under_deg_p90": 1.2033004092407225,
+    "eps_torque_median": 754.0900268554688
+   },
+   {
+    "latacc_cmd": "2-2.5",
+    "frames": 1412,
+    "under_deg_median": 0.11460084991454877,
+    "under_deg_p90": 26.117339776420604,
+    "eps_torque_median": 1120.1849975585938
+   },
+   {
+    "latacc_cmd": "2.5-3",
+    "frames": 222,
+    "under_deg_median": 5.071049389076233,
+    "under_deg_p90": 39.760470522460935,
+    "eps_torque_median": 1065.800048828125
+   }
+  ]
+ },
+ "torque_sensor_offset_deg": {
+  "p1_p50_p99": [
+   1.5860832142829895,
+   2.8913216590881348,
+   4.1249724483489985
+  ],
+  "per_drive_median_range": [
+   1.7660237550735474,
+   4.268176555633545
+  ]
+ },
+ "live_steer_ratio": {
+  "p5_p50_p95": [
+   16.396589279174805,
+   16.84859848022461,
+   17.527029037475586
+  ],
+  "stiffness_p5_p50_p95": [
+   0.9723374247550964,
+   0.9976290464401245,
+   1.0016602277755737
+  ]
+ }
+}

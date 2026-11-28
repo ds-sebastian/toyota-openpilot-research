@@ -1,0 +1,105 @@
+# 01 What limits LTA steering
+
+openpilot steers the RAV4 2023+ (TSS 2.5) with Lane Tracing Assist **angle control**.
+- **The command.** openpilot sends `STEERING_LTA` (0x191) at 50 Hz: a steering-wheel angle `STEER_ANGLE_CMD`, the request bits,
+  and `TORQUE_WIND_DOWN` (100 = full torque, 0 = ramp the torque off). The steering ECU (EPS) closes the angle loop itself.
+- **The angle frame.** The angle is in the torque-sensor frame (`STEER_TORQUE_SENSOR.STEER_ANGLE`), which sits 1.6-4.1° (p1-p99)
+  away from the absolute angle and drifts within a drive. The controller adds `steeringAngleOffsetDeg` to compensate.
+
+This page asks which link in that chain loses steering, using the LTA car's 71 drives (13.5 engaged hours above 5 m/s).
+Numbers: [`lta_limit_census.json`](../data/summaries/lta_limit_census.json),
+[`lta_extra_stats.json`](../data/summaries/lta_extra_stats.json), [`lta_vm_replay.json`](../data/summaries/lta_vm_replay.json).
+
+## The chain, link by link
+
+| link | what it does | loss in the data | |
+|---|---|---|---|
+| openpilot plan → desired angle | `latcontrol_angle`: vehicle model + roll + learned offset, open loop | hands-off tracking matches the plan in ordinary curves (02) | ● |
+| desired → command: **rate table** | `apply_std_steer_angle_limits`, 15 → 7.5 °/s wind-up, 18 → 13 °/s unwind | **below 15 m/s**, see below | ● |
+| command → EPS torque: **driver-torque cut** | `TORQUE_WIND_DOWN` 0 while driver torque ≥ 150 | **15 % of engaged time** (LTA car), 20 % (the LKA car on LTA) | ● |
+| command → EPS torque: EPS torque cap | `TORQUE_WIND_DOWN` 0 while EPS torque ≥ 1500 | ≤ 0.2 % of frames | ● |
+| EPS: angle tracking | EPS follows the command, median lag 0.22 s | ≈ 1.0 of the command up to 2 m/s²; 0.92 at 2-3 m/s² (12 s of data) | ● |
+| safety (panda) | same table, plus the 150 / 1500 torque rules | mirrors the controller | ● |
+
+## The rate table binds below 15 m/s
+
+The replayed table reproduces the logged command to within 0.37° (p99).
+
+| speed m/s | engaged min | table binds | lost lateral accel p99 | frames losing > 0.5 m/s² |
+|---|---|---|---|---|
+| 0-5 | 35 | 35 % | 0.26 m/s² | 0.33 % |
+| 5-10 | 57 | 23 % | 0.64 | 1.8 % |
+| 10-15 | 42 | 8.0 % | 1.47 | 2.8 % |
+| 15-20 | 74 | 3.2 % | 0.04 | 0.16 % |
+| 20-40 | 338 | 1.0-1.6 % | ≤ 0.02 | ≤ 0.01 % |
+
+- **When it binds.** In short catch-ups: 541 episodes losing more than 0.5 m/s², median 0.16 s. 97-99.6 % of the frames losing
+  more than 0.2 m/s² come within 2 s of an engagement or of the end of a driver override.
+- **What the driver feels.** In those frames the wheel is often ahead of the lagging command (46 % by more than 1°), so the EPS
+  pulls the wheel back toward a stale angle.
+- **How fast the plan actually moves.** Desired angle rate (°/s, 0.1 s smoothed):
+
+  | speed m/s | p95 | p99 |
+  |---|---|---|
+  | 3-5 | 37 | 83 |
+  | 5-8 | 25 | 55 |
+  | 8-10 | 17 | 40 |
+  | 10-15 | 8 | 20 |
+
+  The table allows 12-15 °/s.
+
+## The driver-torque cut is the biggest control-side event
+
+- **How often.** openpilot winds LTA torque down whenever `|steeringTorque|` ≥ 150 (safety enforces the same). On the LTA car that
+  is 14.8 % of engaged time. Torque comes back about 2,500 times per engaged hour (often a hand resting near the threshold).
+- **Who is pushing.** In curves where the driver is at or over 150 (51 min of 13.5 h), the driver pushes into the turn 98 % of
+  the time. Relative to LTA's command, the wheel is:
+  - past it 64 % (the driver wants more than LTA),
+  - at it 15 %,
+  - short of it 22 %.
+- **The cut itself is right.** It is an override, and LTA's own angle loop would otherwise hold the wheel against the driver.
+- **The cost comes at handback.** The command kept moving toward the plan while the wheel went where the driver put it. When
+  torque returns, the EPS yanks the wheel to the stale command:
+
+  | speed m/s | command-to-wheel gap at return, p50 / p90 | as a lateral accel step, p50 / p90 / p99 |
+  |---|---|---|
+  | 5-15 | 4.8° / 21.8° | 0.14 / 0.61 / 2.02 m/s² |
+  | 15-40 | 1.1° / 3.6° | 0.20 / 0.58 / 1.30 m/s² |
+
+  The driver cuts in again within 1 s after 75 % of returns, and after 87 % when the step is above 0.8 m/s². That
+  dose-response is consistent with the yank provoking a new override (◐, confounded by drivers who keep resting a hand).
+- **How the stock camera does it.** It does not cut this way. It fades `PERCENTAGE` from 100 to 0 between about 40 and 100
+  units of driver torque (05).
+
+![torque return](../img/lta_torque_return.png)
+
+## How fast the EPS can move the wheel
+
+comma lowered the LTA wind-up table in openpilot #28847 (2023, a TSS 2.5 Camry) after an injection test: "the EPS on a TSS 2.5
+vehicle limits jerk to 2.0 m/s^2 [sic] up so it doesn't make sense to try to request more".
+
+The logs contain a natural test of what the EPS can do: torque returns with the command several degrees from the wheel. To keep
+self-centring and the driver out of it, only events count where:
+- the command is further from centre than the wheel,
+- the EPS torque points toward the command,
+- the driver does not push that way.
+
+| speed m/s | events | gap p50 | EPS-driven wheel rate p90 / p99 | current wind-up limit |
+|---|---|---|---|---|
+| 2-5 | 216 | 12.4° | 26.5 / 66 °/s | 15 °/s |
+| 5-10 | 970 | 7.9° | 21 / 52 | 14 |
+| 10-15 | 384 | 5.4° | 20 / 34 | 12 |
+| 15-25 | 380 | 3.6° | 19 / 36 | 9.4 |
+| 25-40 | 100 | 2.6° | 19 / 22 | 7.5 |
+
+So the EPS on this car moves the wheel at least 2-2.5× faster than the table allows, at every speed (◐: the medians are near
+0 because many returns are followed by a new override; this is not an injection test). The proposed limits (03) stay within
+these observed rates above about 15 m/s. Below that they allow up to 50 °/s, which the EPS reached at p99.
+
+![EPS step rates](../img/lta_eps_step_rates.png)
+
+## Not limiting
+
+- **EPS torque cap (1500):** ≤ 0.2 % of frames.
+- **Angle offset and the lateral-accel cap (03):** never within 15 % of binding in 9 h.
+- **Max angle (94.9°):** 2.9 % of frames below 5 m/s want more (tight turns). No rate change helps there.

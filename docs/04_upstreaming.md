@@ -1,0 +1,100 @@
+# 04 Getting LTA changes merged upstream
+
+What comma asks for, what precedents show, where the Toyota change stands, and the plan. Sources were checked with
+`gh` on 2026-11-28; Discord was not searched.
+
+## Written rules
+
+| source | requirement |
+|---|---|
+| [openpilot CONTRIBUTING](https://github.com/commaai/openpilot/blob/master/docs/CONTRIBUTING.md) | clear goal, every line serves it, how it was tested, "if you've improved your car's tuning, post before and after plots", CI green; no "negative expected value" PRs ("first getting a failing test merged" lowers the risk) |
+| [opendbc PR template](https://github.com/commaai/opendbc/blob/master/.github/pull_request_template.md) | validation: dongle ID and route, "ideally recorded with the exact branch of your pull request" |
+| [opendbc safety](https://github.com/commaai/opendbc#safety-model) and `opendbc/safety/tests/test.sh` | MISRA C:2012, 100 % line **and branch** coverage, mutation test, per-variant safety tests |
+| [opendbc car porting checklist](https://github.com/commaai/opendbc/blob/master/docs/CAR_PORTING_CHECKLIST.md) | limits match the platform and the safety; high steering rates and request transitions cause no EPS faults; tuning checked across speeds for oscillation, lag, saturation; `actuatorsOutput` matches what is sent |
+| [openpilot SAFETY.md](https://github.com/commaai/openpilot/blob/master/docs/SAFETY.md) | actuators within reasonable limits; ISO 11270 / ISO 15622 |
+| [`tools/lateral_maneuvers`](https://github.com/commaai/openpilot/tree/master/openpilot/tools/lateral_maneuvers) | on-device steps and 0.5 Hz sines at 20 and 30 mph, HTML report; comma hosts reports for PRs (used in opendbc #3405) |
+
+## What maintainers asked for on similar PRs
+
+| PR | change | what got it merged |
+|---|---|---|
+| [opendbc #2115](https://github.com/commaai/opendbc/pull/2115), [#2298](https://github.com/commaai/opendbc/pull/2298) (Tesla, 2025) | the vehicle-model angle safety | a plot of the lateral accel lost without the model; review demanded real-time checks ("what happens if I send the steer command at 100Hz?") and branch coverage |
+| [opendbc #1762](https://github.com/commaai/opendbc/pull/1762) Tesla lower jerk | jerk limit | jerk-vs-speed plots, stock system angle rates from a route |
+| [opendbc #1394](https://github.com/commaai/opendbc/pull/1394) Ford low-speed rates | raised the low-speed rate ~2× "to match the EPS's limits" | EPS-limit arithmetic, plot of the EPS limiting openpilot |
+| [opendbc #1852](https://github.com/commaai/opendbc/pull/1852) Ford max curvature | lateral accel cap | injection route, peak accels, an explained surviving mutant |
+| [opendbc #3405](https://github.com/commaai/opendbc/pull/3405) Ford native curvature (2026) | Ford to accel/jerk-space limits | test drive, master vs branch lateral maneuver reports; sshane: "What is that in accel/jerk space?", "we want to get rid of anything in curvature/angle space and use lat accel space" |
+| [opendbc #2859](https://github.com/commaai/opendbc/pull/2859) Toyota EPS fault (2026) | 18 → 17 frames | per-platform routes plus a mechanism |
+| [opendbc #2745](https://github.com/commaai/opendbc/pull/2745) / [#2746](https://github.com/commaai/opendbc/pull/2746) | engaging above the vehicle-model accel cap gets blocked | sshane: write the test that catches it first (#2746 still open) |
+
+The CI "car behavior report" diffs only `CarState`, so limit changes such as #3405 show "0 changed". Do not cite it as
+evidence.
+
+## The Toyota history that a reviewer will remember
+
+- [openpilot #28735](https://github.com/commaai/openpilot/pull/28735) and [#28847](https://github.com/commaai/openpilot/pull/28847)
+  (2023) set the current table. In #28847 sshane wrote that the EPS on a TSS 2.5 vehicle "limits jerk to 2.0 m/s^2 [sic] up so it doesn't
+  make sense to try to request more", from an injection test on his Camry. He also wrote that with the lower limits and full torque "it
+  feels similar to varying SETME_X64", meaning less oscillation.
+- [#28848](https://github.com/commaai/openpilot/pull/28848): sshane called speed-interpolated rate checks plus a torque limit "super
+  complicated to do cleanly in panda". That is an argument for replacing the table with the vehicle model.
+- [openpilot #30109](https://github.com/commaai/openpilot/pull/30109) (enabled LTA, Dec 2023): North American and Japanese-built 2023
+  RAV4s handle driver torque differently; driver-torque safety was added for that.
+- [openpilot #29896 / #29978](https://github.com/commaai/openpilot/pull/29978): LKA on the Japanese RAV4 2023 was whitelisted and
+  reverted because the stock camera uses LTA ("almost like using an undocumented steering command").
+- [blog.comma.ai/099release](https://blog.comma.ai/099release/): "Our other angle-control cars will be moved over to this new
+  angle limiting safety scheme soon, such as Toyota RAV4 2023+, Ford vehicles, and Nissan vehicles." Ford has moved (#3405);
+  a community Nissan PR (opendbc #2774) was closed without a maintainer comment; Toyota has not moved, and no public reason
+  was found.
+
+## Where our patches stand
+
+| requirement | patch 1 (vehicle-model limits) | patch 2 (follow the wheel) |
+|---|---|---|
+| goal in accel/jerk space | ● 3.6 m/s³ / 3.6 m/s², comma's constants | n/a (a handback fix) |
+| plots | ● [limits](../img/lta_limits.png), [EPS rates](../img/lta_eps_step_rates.png) | ● [return steps](../img/lta_torque_return.png) |
+| safety tests, coverage, mutation, MISRA | ● 324 Toyota tests, 100 % line + branch, 1904/1904 mutants killed, MISRA clean | ● no safety change |
+| real-time check | ● 50 Hz, logged timing peaks at 14 per 250 ms window against the limit of 16 | n/a |
+| replay against the safety | ● 0 of 2.75 M frames rejected | ● same run |
+| rebut #28847 ("EPS limits jerk") | ◐ EPS-driven wheel rates 19-26 °/s p90 on one car, not an injection test | n/a |
+| route on the PR branch | ○ missing | ○ missing |
+| lateral maneuver reports, master vs branch | ○ missing | ○ optional |
+| NA and JP RAV4 variants | ○ one car (a 2025 Hybrid) | ○ |
+| no EPS faults at the new rates | ○ missing | n/a |
+| oscillation at low speed (the #28847 remark) | ○ missing | n/a |
+
+## Plan
+
+1. **Road test first** ([06](06_road_test_plan.md)). It covers the missing items: an LTA car runs patch 1 + 2 with lateral
+   maneuver mode at 20 and 30 mph, plus normal driving with engagements and overrides at 5-15 m/s. An injection-style test
+   then confirms what the EPS does with faster commands and that it does not fault.
+2. **PR A: "Toyota: vehicle model lateral limits for LTA"** (patch 1).
+   - Framing: comma's 0.9.9 plan, the lateral-accel-space goal from #3405, and simpler safety than the #28848 table.
+   - Body: the limits plot; the census table (where the table binds, how much it costs); the EPS step-rate table and a route;
+     the test results; the lateral maneuver reports.
+   - Mention the engage-past-the-cap behaviour and link #2746.
+3. **PR B: "Toyota: LTA follows the wheel while the driver overrides"** (patch 2).
+   - Framing: a fix for a stale command that the EPS snaps to when torque returns, with the before / after step table and a
+     route showing the yank and its absence.
+   - Ship it separately so PR A is not blocked on it.
+4. **Patch 3 stays a fork experiment** until a road test shows lower pressing time. If it does, propose it with the stock
+   camera's `PERCENTAGE` curve as the precedent ([05](05_stock_lta_messages.md)).
+5. **Forks.** sunnypilot and StarPilot carry Toyota LTA unchanged from upstream, so the same patches apply.
+6. **Process.** Open as drafts. Mark them ready only when routes and reports are attached; maintainers ask for "100% ready"
+   before a review ping (opendbc #2503). The opendbc PR template asks for the dongle ID and route of the test drive.
+
+## Draft PR A body
+
+```
+Toyota: vehicle model lateral limits for LTA
+
+Moves the RAV4 2023+ (LTA) from the speed-breakpoint angle table to steer_angle_cmd_checks_vm /
+apply_steer_angle_limits_vm, as planned in the 0.9.9 release ("such as Toyota RAV4 2023+"): 3.6 m/s^3 jerk and
+3.6 m/s^2 lateral accel from the TOYOTA_RAV4_TSS2_2023 vehicle model, 50 Hz real time check, 1 deg/frame controller cap.
+
+Why: below 15 m/s the table (15 -> 7.5 deg/s) cuts the command on 8-35 % of engaged frames, losing up to 1.7 m/s^2,
+almost all in catch-ups after engaging or after an override. Above 20 m/s it binds on ~1 % and nothing changes.
+The EPS moves the wheel at 19-26 deg/s (p90) when it has a gap to close, so the table is not the EPS limit.
+
+Validation: <route on this branch>, lateral maneuver reports master vs branch <links>, safety tests (100 % line and
+branch coverage, mutation test clean), replay of 13.5 engaged hours through the new safety: 0 rejected frames.
+```
