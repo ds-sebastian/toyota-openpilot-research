@@ -20,6 +20,8 @@ and `lkacar-lta` (the LKA car run on LTA).
 | 12 | `lta_highway_steadiness.py` | same as 8 | `highway_steadiness.json` |
 | 17 | `radard_dropout_figures.py [--out img]` | matplotlib | `img/radard_dropout_*.png` from `radard_dropout.json` (14) |
 | 18 | `radard_lead_hold_test.py UNPATCHED PATCHED` | numpy | unit test of the radard lead hold on a radard.py pair (14) |
+| 19 | `lka_lowpass_figure.py [--out img]` | matplotlib | `img/lka_lowpass_options.png` from `lka_lowpass_and_settings.json` (15); the simulations themselves run on the private drives |
+| 20 | `lka_error_lowpass_test.py` | a StarPilot 3296da63 checkout with patch 50 applied (its Python environment) | unit test of the LKA error low-pass (15) |
 | 16 | `lta_release_rule.py [GROUP ...]` | numpy | release-rule study for patch 4: fault share with LTA requested vs released, rule coverage and cost (`lta_release_rule.json`) |
 | 15 | `lta_patch3_estimate.py` | numpy | `lta_patch3_estimate.json`: EPS torque fit; why patch 3 cannot be estimated offline |
 | 14 | `lta_safety_fuzz.py --seeds 300 [...]` | an opendbc tree (PYTHONPATH) | controller + compiled safety fuzz; results in `lta_safety_fuzz.json` |

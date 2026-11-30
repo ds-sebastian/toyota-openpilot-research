@@ -1,0 +1,780 @@
+{
+ "scope": "one RAV4 Hybrid (2022 platform), StarPilot 7.0.3 testing 3296da63 on LKA (torque); closed-loop simulation authority",
+ "lateral": {
+  "baseline": "StarPilot classic law, LaneCentering off, smoothing off (level 10); ratios are option / baseline at the same windows",
+  "bands": {
+   "v24": "hands-off windows at >= 24 m/s",
+   "curve_v24": "the curve subset of those windows"
+  },
+  "scored_against": "the original request (before smoothing and lane centering)",
+  "fidelity_7_0_3": {
+   "n_windows": 44,
+   "metrics": [
+    "command 1-5 Hz RMS (CAN units)",
+    "wheel 1-5 Hz RMS (deg)",
+    "low-frequency delivery"
+   ],
+   "logged": [
+    40.196,
+    0.086,
+    0.952
+   ],
+   "simulated_as_driven": [
+    40.949,
+    0.094,
+    0.898
+   ]
+  },
+  "steering_limited_flag": {
+   "starpilot_7_0_3": {
+    "n_windows": 51,
+    "logged_limited_share": 0.494,
+    "longest_clear_run_s": 0.53,
+    "smoother_weight_with_flag": 0.0008,
+    "smoother_weight_without_flag": 0.893
+   },
+   "starpilot_7_0_set1": {
+    "n_windows": 80,
+    "logged_limited_share": 0.755,
+    "longest_clear_run_s": 0.24,
+    "smoother_weight_with_flag": 0.0,
+    "smoother_weight_without_flag": 0.713
+   },
+   "starpilot_7_0_set2": {
+    "n_windows": 14,
+    "logged_limited_share": 0.634,
+    "longest_clear_run_s": 0.21,
+    "smoother_weight_with_flag": 0.0,
+    "smoother_weight_without_flag": 0.9
+   }
+  },
+  "v24": {
+   "smoothing_0_lowpass_0_lanecentering_1": {
+    "n_windows": 89,
+    "command_ratio": 1.012,
+    "command_ci90": [
+     1.008,
+     1.017
+    ],
+    "wheel_ratio": 1.012,
+    "wheel_ci90": [
+     1.006,
+     1.018
+    ],
+    "delivery_change": 0.013,
+    "delivery_ci90": [
+     -0.002,
+     0.043
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.486,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_0_lowpass_1_lanecentering_0": {
+    "n_windows": 89,
+    "command_ratio": 0.72,
+    "command_ci90": [
+     0.704,
+     0.732
+    ],
+    "wheel_ratio": 0.878,
+    "wheel_ci90": [
+     0.86,
+     0.898
+    ],
+    "delivery_change": 0.02,
+    "delivery_ci90": [
+     0.017,
+     0.025
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.152,
+    "smoothing_weight_mean": 0.105
+   },
+   "smoothing_0_lowpass_1_lanecentering_1": {
+    "n_windows": 89,
+    "command_ratio": 0.733,
+    "command_ci90": [
+     0.72,
+     0.745
+    ],
+    "wheel_ratio": 0.889,
+    "wheel_ci90": [
+     0.869,
+     0.91
+    ],
+    "delivery_change": 0.033,
+    "delivery_ci90": [
+     0.016,
+     0.068
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.154,
+    "smoothing_weight_mean": 0.105
+   },
+   "smoothing_30_lowpass_0_lanecentering_0": {
+    "n_windows": 89,
+    "command_ratio": 1.0,
+    "command_ci90": [
+     1.0,
+     1.0
+    ],
+    "wheel_ratio": 1.0,
+    "wheel_ci90": [
+     1.0,
+     1.0
+    ],
+    "delivery_change": 0.0,
+    "delivery_ci90": [
+     -0.0,
+     0.0
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.485,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_30_lowpass_0_lanecentering_1": {
+    "n_windows": 89,
+    "command_ratio": 1.012,
+    "command_ci90": [
+     1.008,
+     1.016
+    ],
+    "wheel_ratio": 1.012,
+    "wheel_ci90": [
+     1.006,
+     1.018
+    ],
+    "delivery_change": 0.013,
+    "delivery_ci90": [
+     -0.002,
+     0.041
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.485,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_30_lowpass_1_lanecentering_0": {
+    "n_windows": 89,
+    "command_ratio": 0.717,
+    "command_ci90": [
+     0.702,
+     0.73
+    ],
+    "wheel_ratio": 0.874,
+    "wheel_ci90": [
+     0.856,
+     0.892
+    ],
+    "delivery_change": 0.009,
+    "delivery_ci90": [
+     0.004,
+     0.013
+    ],
+    "drift_bound_m_p95": 0.23,
+    "drift_bound_m_max": 0.33,
+    "limited_flag_share": 0.144,
+    "smoothing_weight_mean": 0.198
+   },
+   "smoothing_30_lowpass_1_lanecentering_1": {
+    "n_windows": 89,
+    "command_ratio": 0.73,
+    "command_ci90": [
+     0.716,
+     0.743
+    ],
+    "wheel_ratio": 0.886,
+    "wheel_ci90": [
+     0.865,
+     0.907
+    ],
+    "delivery_change": 0.024,
+    "delivery_ci90": [
+     0.009,
+     0.053
+    ],
+    "drift_bound_m_p95": 0.2,
+    "drift_bound_m_max": 0.32,
+    "limited_flag_share": 0.147,
+    "smoothing_weight_mean": 0.19
+   },
+   "smoothing_50_lowpass_0_lanecentering_0": {
+    "n_windows": 89,
+    "command_ratio": 1.0,
+    "command_ci90": [
+     1.0,
+     1.0
+    ],
+    "wheel_ratio": 1.0,
+    "wheel_ci90": [
+     1.0,
+     1.0
+    ],
+    "delivery_change": -0.0,
+    "delivery_ci90": [
+     -0.0,
+     0.0
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.485,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_50_lowpass_0_lanecentering_1": {
+    "n_windows": 89,
+    "command_ratio": 1.012,
+    "command_ci90": [
+     1.009,
+     1.017
+    ],
+    "wheel_ratio": 1.012,
+    "wheel_ci90": [
+     1.006,
+     1.018
+    ],
+    "delivery_change": 0.013,
+    "delivery_ci90": [
+     -0.003,
+     0.042
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.486,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_50_lowpass_1_lanecentering_0": {
+    "n_windows": 89,
+    "command_ratio": 0.7,
+    "command_ci90": [
+     0.677,
+     0.717
+    ],
+    "wheel_ratio": 0.86,
+    "wheel_ci90": [
+     0.841,
+     0.878
+    ],
+    "delivery_change": -0.013,
+    "delivery_ci90": [
+     -0.035,
+     -0.002
+    ],
+    "drift_bound_m_p95": 0.61,
+    "drift_bound_m_max": 0.85,
+    "limited_flag_share": 0.129,
+    "smoothing_weight_mean": 0.34
+   },
+   "smoothing_50_lowpass_1_lanecentering_1": {
+    "n_windows": 89,
+    "command_ratio": 0.716,
+    "command_ci90": [
+     0.696,
+     0.732
+    ],
+    "wheel_ratio": 0.874,
+    "wheel_ci90": [
+     0.855,
+     0.893
+    ],
+    "delivery_change": 0.006,
+    "delivery_ci90": [
+     -0.005,
+     0.025
+    ],
+    "drift_bound_m_p95": 0.56,
+    "drift_bound_m_max": 0.83,
+    "limited_flag_share": 0.135,
+    "smoothing_weight_mean": 0.308
+   }
+  },
+  "curve_v24": {
+   "smoothing_0_lowpass_0_lanecentering_1": {
+    "n_windows": 20,
+    "command_ratio": 1.007,
+    "command_ci90": [
+     1.001,
+     1.012
+    ],
+    "wheel_ratio": 1.006,
+    "wheel_ci90": [
+     0.998,
+     1.017
+    ],
+    "delivery_change": -0.008,
+    "delivery_ci90": [
+     -0.025,
+     0.034
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.538,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_0_lowpass_1_lanecentering_0": {
+    "n_windows": 20,
+    "command_ratio": 0.759,
+    "command_ci90": [
+     0.743,
+     0.776
+    ],
+    "wheel_ratio": 0.898,
+    "wheel_ci90": [
+     0.863,
+     0.934
+    ],
+    "delivery_change": 0.014,
+    "delivery_ci90": [
+     0.012,
+     0.016
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.214,
+    "smoothing_weight_mean": 0.025
+   },
+   "smoothing_0_lowpass_1_lanecentering_1": {
+    "n_windows": 20,
+    "command_ratio": 0.767,
+    "command_ci90": [
+     0.746,
+     0.788
+    ],
+    "wheel_ratio": 0.903,
+    "wheel_ci90": [
+     0.866,
+     0.945
+    ],
+    "delivery_change": 0.006,
+    "delivery_ci90": [
+     -0.011,
+     0.049
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.214,
+    "smoothing_weight_mean": 0.026
+   },
+   "smoothing_30_lowpass_0_lanecentering_0": {
+    "n_windows": 20,
+    "command_ratio": 1.0,
+    "command_ci90": [
+     1.0,
+     1.0
+    ],
+    "wheel_ratio": 1.0,
+    "wheel_ci90": [
+     1.0,
+     1.0
+    ],
+    "delivery_change": -0.0,
+    "delivery_ci90": [
+     -0.0,
+     0.0
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.54,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_30_lowpass_0_lanecentering_1": {
+    "n_windows": 20,
+    "command_ratio": 1.007,
+    "command_ci90": [
+     1.001,
+     1.013
+    ],
+    "wheel_ratio": 1.006,
+    "wheel_ci90": [
+     0.997,
+     1.017
+    ],
+    "delivery_change": -0.008,
+    "delivery_ci90": [
+     -0.024,
+     0.026
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.538,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_30_lowpass_1_lanecentering_0": {
+    "n_windows": 20,
+    "command_ratio": 0.759,
+    "command_ci90": [
+     0.742,
+     0.776
+    ],
+    "wheel_ratio": 0.897,
+    "wheel_ci90": [
+     0.863,
+     0.933
+    ],
+    "delivery_change": 0.013,
+    "delivery_ci90": [
+     0.01,
+     0.015
+    ],
+    "drift_bound_m_p95": 0.07,
+    "drift_bound_m_max": 0.09,
+    "limited_flag_share": 0.21,
+    "smoothing_weight_mean": 0.058
+   },
+   "smoothing_30_lowpass_1_lanecentering_1": {
+    "n_windows": 20,
+    "command_ratio": 0.767,
+    "command_ci90": [
+     0.747,
+     0.788
+    ],
+    "wheel_ratio": 0.903,
+    "wheel_ci90": [
+     0.869,
+     0.942
+    ],
+    "delivery_change": 0.005,
+    "delivery_ci90": [
+     -0.012,
+     0.045
+    ],
+    "drift_bound_m_p95": 0.05,
+    "drift_bound_m_max": 0.06,
+    "limited_flag_share": 0.21,
+    "smoothing_weight_mean": 0.051
+   },
+   "smoothing_50_lowpass_0_lanecentering_0": {
+    "n_windows": 20,
+    "command_ratio": 1.0,
+    "command_ci90": [
+     1.0,
+     1.0
+    ],
+    "wheel_ratio": 1.0,
+    "wheel_ci90": [
+     1.0,
+     1.0
+    ],
+    "delivery_change": -0.0,
+    "delivery_ci90": [
+     -0.0,
+     0.0
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.54,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_50_lowpass_0_lanecentering_1": {
+    "n_windows": 20,
+    "command_ratio": 1.007,
+    "command_ci90": [
+     1.001,
+     1.013
+    ],
+    "wheel_ratio": 1.006,
+    "wheel_ci90": [
+     0.998,
+     1.017
+    ],
+    "delivery_change": -0.008,
+    "delivery_ci90": [
+     -0.024,
+     0.028
+    ],
+    "drift_bound_m_p95": 0.0,
+    "drift_bound_m_max": 0.0,
+    "limited_flag_share": 0.538,
+    "smoothing_weight_mean": 0.0
+   },
+   "smoothing_50_lowpass_1_lanecentering_0": {
+    "n_windows": 20,
+    "command_ratio": 0.751,
+    "command_ci90": [
+     0.733,
+     0.767
+    ],
+    "wheel_ratio": 0.891,
+    "wheel_ci90": [
+     0.857,
+     0.924
+    ],
+    "delivery_change": 0.007,
+    "delivery_ci90": [
+     -0.003,
+     0.011
+    ],
+    "drift_bound_m_p95": 0.23,
+    "drift_bound_m_max": 0.31,
+    "limited_flag_share": 0.203,
+    "smoothing_weight_mean": 0.109
+   },
+   "smoothing_50_lowpass_1_lanecentering_1": {
+    "n_windows": 20,
+    "command_ratio": 0.76,
+    "command_ci90": [
+     0.74,
+     0.78
+    ],
+    "wheel_ratio": 0.899,
+    "wheel_ci90": [
+     0.863,
+     0.935
+    ],
+    "delivery_change": -0.0,
+    "delivery_ci90": [
+     -0.015,
+     0.032
+    ],
+    "drift_bound_m_p95": 0.23,
+    "drift_bound_m_max": 0.31,
+    "limited_flag_share": 0.203,
+    "smoothing_weight_mean": 0.104
+   }
+  }
+ },
+ "lead_approach_buffer": {
+  "note": "LeadApproachBuffer on minus off, K3h radard, real 7.0.3 radard and planner; 90 % segment-block bootstrap",
+  "cohort_7_0_family": {
+   "trigger|min_gap": {
+    "n": 93,
+    "off": 30.443,
+    "on": 30.964,
+    "diff": 0.521,
+    "ci90": [
+     0.435,
+     0.613
+    ]
+   },
+   "trigger|mean_tgap": {
+    "n": 92,
+    "off": 2.287,
+    "on": 2.316,
+    "diff": 0.029,
+    "ci90": [
+     0.026,
+     0.033
+    ]
+   },
+   "trigger|peak": {
+    "n": 93,
+    "off": -0.964,
+    "on": -0.969,
+    "diff": -0.005,
+    "ci90": [
+     -0.011,
+     0.003
+    ]
+   },
+   "trigger|jerk_abs": {
+    "n": 93,
+    "off": 2.87,
+    "on": 2.835,
+    "diff": -0.035,
+    "ci90": [
+     -0.095,
+     0.02
+    ]
+   },
+   "trigger, base peak <= -1.5|min_ttc": {
+    "n": 26,
+    "off": 6.182,
+    "on": 6.425,
+    "diff": 0.243,
+    "ci90": [
+     0.167,
+     0.334
+    ]
+   },
+   "trigger|s_le2 s per long-active h (all exposure)": {
+    "n": 93,
+    "off": 23.62,
+    "on": 22.85,
+    "diff": -0.76,
+    "ci90": [
+     -1.94,
+     0.1
+    ]
+   },
+   "trigger|s_le05 s per long-active h (all exposure)": {
+    "n": 93,
+    "off": 229.09,
+    "on": 234.05,
+    "diff": 4.96,
+    "ci90": [
+     2.89,
+     7.33
+    ]
+   },
+   "trigger|windows min_gap < 5 m": {
+    "n": 93,
+    "off": 7.0,
+    "on": 7.0,
+    "diff": 0.0,
+    "ci90": null
+   },
+   "trigger|windows peak worse by > 0.3": {
+    "n": 93,
+    "off": null,
+    "on": 0.0,
+    "diff": null,
+    "ci90": null
+   },
+   "random|min_gap": {
+    "n": 52,
+    "off": 38.906,
+    "on": 39.237,
+    "diff": 0.331,
+    "ci90": [
+     0.229,
+     0.446
+    ]
+   },
+   "random|s_le05 s per h of sampled following": {
+    "n": 52,
+    "off": 321.41,
+    "on": 329.48,
+    "diff": 8.07,
+    "ci90": [
+     2.34,
+     15.04
+    ]
+   }
+  },
+  "cohort_older_drives": {
+   "trigger|min_gap": {
+    "n": 282,
+    "off": 37.707,
+    "on": 38.244,
+    "diff": 0.537,
+    "ci90": [
+     0.489,
+     0.59
+    ]
+   },
+   "trigger|mean_tgap": {
+    "n": 282,
+    "off": 2.119,
+    "on": 2.142,
+    "diff": 0.023,
+    "ci90": [
+     0.021,
+     0.025
+    ]
+   },
+   "trigger|peak": {
+    "n": 282,
+    "off": -0.785,
+    "on": -0.795,
+    "diff": -0.01,
+    "ci90": [
+     -0.013,
+     -0.007
+    ]
+   },
+   "trigger|jerk_abs": {
+    "n": 282,
+    "off": 1.636,
+    "on": 1.625,
+    "diff": -0.011,
+    "ci90": [
+     -0.035,
+     0.009
+    ]
+   },
+   "trigger, base peak <= -1.5|min_ttc": {
+    "n": 56,
+    "off": 7.201,
+    "on": 7.462,
+    "diff": 0.26,
+    "ci90": [
+     0.205,
+     0.32
+    ]
+   },
+   "trigger|s_le2 s per long-active h (all exposure)": {
+    "n": 282,
+    "off": 22.06,
+    "on": 21.81,
+    "diff": -0.25,
+    "ci90": [
+     -0.43,
+     -0.08
+    ]
+   },
+   "trigger|s_le05 s per long-active h (all exposure)": {
+    "n": 282,
+    "off": 186.79,
+    "on": 190.24,
+    "diff": 3.45,
+    "ci90": [
+     2.2,
+     4.77
+    ]
+   },
+   "trigger|windows min_gap < 5 m": {
+    "n": 282,
+    "off": 11.0,
+    "on": 11.0,
+    "diff": 0.0,
+    "ci90": null
+   },
+   "trigger|windows peak worse by > 0.3": {
+    "n": 282,
+    "off": null,
+    "on": 0.0,
+    "diff": null,
+    "ci90": null
+   },
+   "random|min_gap": {
+    "n": 161,
+    "off": 42.252,
+    "on": 42.621,
+    "diff": 0.369,
+    "ci90": [
+     0.288,
+     0.458
+    ]
+   },
+   "random|s_le05 s per h of sampled following": {
+    "n": 161,
+    "off": 218.3,
+    "on": 221.96,
+    "diff": 3.66,
+    "ci90": [
+     1.49,
+     6.14
+    ]
+   }
+  }
+ },
+ "curve_speed_controller": {
+  "note": "CurveSpeedController on (NoLead 0) vs off, empty learned table, real 7.0.3 planner and curve code; distance-indexed road curvature",
+  "cohort_7_0_family": {
+   "eligible_h": 1.26,
+   "torque_limit_s_per_h_off": 9.14,
+   "torque_limit_s_per_h_on": 7.35,
+   "torque_limit_relative": -0.196,
+   "s_per_h_alat_ge2_off": 25.4,
+   "s_per_h_alat_ge2_on": 14.1,
+   "tight_curve_apex_reduction_median": 0.0757,
+   "time_lost_s_per_h": 2.76,
+   "unneeded_slowdowns_per_h": 4.75
+  },
+  "cohort_older_drives": {
+   "eligible_h": 3.88,
+   "torque_limit_s_per_h_off": 0.876,
+   "torque_limit_s_per_h_on": 0.868,
+   "torque_limit_relative": -0.0099,
+   "s_per_h_alat_ge2_off": 3.18,
+   "s_per_h_alat_ge2_on": 1.91,
+   "tight_curve_apex_reduction_median": 0.0261,
+   "time_lost_s_per_h": 0.334,
+   "unneeded_slowdowns_per_h": 0.0
+  }
+ }
+}
