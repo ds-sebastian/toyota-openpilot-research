@@ -18,6 +18,8 @@ and `lkacar-lta` (the LKA car run on LTA).
 | 10 | `lta_catchup_sim.py` | same as 8, plus `eps_model.json` | `catchup_sim.json`: simulated wheel after catch-ups, current / patch 1 / patch 1+2 |
 | 11 | `lta_rate_cap_sweep.py` | same as 10 | `rate_cap_sweep.json`: `MAX_ANGLE_RATE` sweep |
 | 12 | `lta_highway_steadiness.py` | same as 8 | `highway_steadiness.json` |
+| 17 | `radard_dropout_figures.py [--out img]` | matplotlib | `img/radard_dropout_*.png` from `radard_dropout.json` (14) |
+| 18 | `radard_lead_hold_test.py UNPATCHED PATCHED` | numpy | unit test of the radard lead hold on a radard.py pair (14) |
 | 16 | `lta_release_rule.py [GROUP ...]` | numpy | release-rule study for patch 4: fault share with LTA requested vs released, rule coverage and cost (`lta_release_rule.json`) |
 | 15 | `lta_patch3_estimate.py` | numpy | `lta_patch3_estimate.json`: EPS torque fit; why patch 3 cannot be estimated offline |
 | 14 | `lta_safety_fuzz.py --seeds 300 [...]` | an opendbc tree (PYTHONPATH) | controller + compiled safety fuzz; results in `lta_safety_fuzz.json` |
