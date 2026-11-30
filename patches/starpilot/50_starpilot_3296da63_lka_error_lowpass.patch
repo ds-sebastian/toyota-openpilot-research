@@ -1,0 +1,146 @@
+StarPilot LKA (torque) on the RAV4 2022 platform: low-pass the steering error that feeds P and friction (experimental)
+
+WHAT IT DOES
+  In StarPilot's own torque controller (StarPilot mode, GenericTorquePolicy -> HKGShapedTorquePolicy), the error
+  between the requested and the measured lateral acceleration feeds three terms: P, the friction term and the
+  integrator. This patch passes the error through a 1.0 Hz first-order low-pass before P and friction. The integrator
+  still gets the raw error, so steady offsets are corrected exactly as before. Feedforward is unchanged.
+  It is enabled only for TOYOTA_RAV4_TSS2_2022 (ERROR_FILTER_CARS in generic_torque_policy.py); every other car runs
+  the unchanged code path. No car, panda or safety code changes; the torque limits are untouched.
+
+WHY / EVIDENCE (one RAV4 Hybrid, 2022 platform, LKA; details:
+https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/15_lka_lowpass_and_starpilot_settings.md)
+  - StarPilot 7.0 / 7.0.3 steer this car with a busier wheel than the older StarPilot builds that used NNFF.
+  - In closed-loop simulation (a torque-to-wheel model fitted to this car's hands-off driving, which reproduces the
+    logged 7.0.3 drives), on 89 hands-off highway windows (>= 24 m/s):
+      steering command (1-5 Hz) x0.72 [0.70, 0.73], wheel motion x0.88 [0.86, 0.90],
+      low-frequency tracking +0.02 (slightly better), no instability up to 3x plant gain or +0.4 s extra delay.
+  - The patched code matches the simulated controller to 1e-9. tools/lka_error_lowpass_test.py (3/3) checks that it is
+    off for other cars, reduces to the unpatched path with the filter made transparent, and filters P only.
+  - Simulation only: not yet driven with the patch. Supervise as always.
+
+HOW TO TEST (on the device, parked, from /data/openpilot; StarPilot testing 3296da63 / 7.0.3)
+  patch -p1 --dry-run < 50_starpilot_3296da63_lka_error_lowpass.patch    # must apply cleanly
+  patch -p1 < 50_starpilot_3296da63_lka_error_lowpass.patch
+  Python only, no rebuild; it takes effect at the next start of openpilot (reboot, or the next drive after a reboot).
+  Do not run git commands on a StarPilot device. A software update overwrites the files, which removes the patch.
+
+REVERT
+  patch -R -p1 < 50_starpilot_3296da63_lka_error_lowpass.patch
+
+WHAT TO WATCH AND REPORT
+  - Target: a calmer wheel on straights and gentle curves at the same lane position.
+  - Possible cost: slower correction of quick drifts (gusts, ruts). Bookmark anything that feels late.
+  - Compare with a drive without it on the same roads; report the route, times and build.
+
+diff --git a/openpilot/starpilot/lateral/generic_torque_policy.py b/openpilot/starpilot/lateral/generic_torque_policy.py
+index 1fbcfac929..df039736bf 100644
+--- a/openpilot/starpilot/lateral/generic_torque_policy.py
++++ b/openpilot/starpilot/lateral/generic_torque_policy.py
+@@ -8,6 +8,10 @@ from openpilot.starpilot.lateral.hkg_torque_policy import HKGShapedTorquePolicy
+ from openpilot.starpilot.lateral.hkg_vehicle_shaping import get_hkg_canfd_base_friction_threshold
+ from openpilot.starpilot.lateral.torque_shaping import get_standard_friction_threshold
+ 
++# Calmer steering command at equal tracking in closed-loop simulation on this car (toyota-openpilot-research doc 15).
++ERROR_FILTER_HZ = 1.0
++ERROR_FILTER_CARS = ('TOYOTA_RAV4_TSS2_2022',)
++
+ 
+ class GenericTorquePolicy(HKGShapedTorquePolicy):
+   supported_cp = staticmethod(generic_torque_supported)
+@@ -16,6 +20,8 @@ class GenericTorquePolicy(HKGShapedTorquePolicy):
+     super().__init__(parent, cp)
+     self.hkg_canfd = bool(cp.brand == 'hyundai' and cp.flags & HyundaiFlags.CANFD and
+                           not cp.flags & HyundaiFlags.CANFD_ANGLE_STEERING)
++    if cp.carFingerprint in ERROR_FILTER_CARS:
++      self.enable_error_filter(ERROR_FILTER_HZ)
+ 
+   def feedforward(self, value, setpoint, jerk, speed):
+     return value
+diff --git a/openpilot/starpilot/lateral/hkg_torque_policy.py b/openpilot/starpilot/lateral/hkg_torque_policy.py
+index e08b8eb763..7defc62543 100644
+--- a/openpilot/starpilot/lateral/hkg_torque_policy.py
++++ b/openpilot/starpilot/lateral/hkg_torque_policy.py
+@@ -9,6 +9,7 @@ from openpilot.cereal import log
+ from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY, CV
+ from openpilot.common.filter_simple import FirstOrderFilter
+ from openpilot.common.pid import PIDController
++from openpilot.common.scalar_clip import clip_float64
+ from opendbc.car import structs
+ from openpilot.starpilot.lateral.torque_shaping import (
+   FF_ROLL_OFFSET_FADE_BP,
+@@ -39,6 +40,11 @@ def supported_torque_cp(cp, vehicles):
+ 
+ class HKGShapedTorquePolicy:
+   FACTOR_MULT = 1.0
++  error_filter = None
++
++  def enable_error_filter(self, hz):
++    # Low-pass the error that feeds P and friction; the integrator keeps the raw error.
++    self.error_filter = FirstOrderFilter(0.0, 1 / (2 * np.pi * hz), self.dt)
+ 
+   def __init__(self, parent, cp):
+     if not self.supported_cp(cp):
+@@ -90,6 +96,22 @@ class HKGShapedTorquePolicy:
+   def output_context(self, value, setpoint, jerk, measurement, speed):
+     return self.output(value, setpoint, speed)
+ 
++  @staticmethod
++  def _split_pid_update(pid, error_p, error_i, error_rate, speed, feedforward, freeze_integrator):
++    # PIDController.update with P on error_p and I on error_i (same anti-windup test).
++    pid.speed = speed
++    pid.p = pid.k_p * float(error_p)
++    pid.d = pid.k_d * error_rate
++    pid.f = feedforward
++    if not freeze_integrator:
++      i = pid.i + pid.k_i * pid.i_dt * error_i
++      test_control = pid.p + i + pid.d + pid.f
++      i_upperbound = pid.i if test_control > pid.pos_limit else pid.pos_limit
++      i_lowerbound = pid.i if test_control < pid.neg_limit else pid.neg_limit
++      pid.i = clip_float64(i, i_lowerbound, i_upperbound)
++    pid.control = clip_float64(pid.p + pid.i + pid.d + pid.f, pid.neg_limit, pid.pos_limit)
++    return pid.control
++
+   def update(self, active, cs, vm, params, safety_limited, curvature, curvature_limited, delay):
+     parent = self.parent
+     pid_log = log.ControlsState.LateralTorqueState.new_message()
+@@ -103,6 +125,8 @@ class HKGShapedTorquePolicy:
+       self.measurement_filter.x = self.jerk_filter.x = 0.0
+       self.previous_setpoint = future
+       self.previous_pressed = cs.steeringPressed
++      if self.error_filter is not None:
++        self.error_filter.x = 0.0
+       if parent.accord_center_friction:
+         self.accord_feedforward.initialized = False
+       pid_log.active = False
+@@ -127,6 +151,7 @@ class HKGShapedTorquePolicy:
+     lsf = (np.interp(cs.vEgo, LOW_SPEED_X, LOW_SPEED_Y) / max(cs.vEgo, MIN_SPEED)) ** 2
+     kp = np.interp(cs.vEgo, parent.pid._k_p[0], parent.pid._k_p[1])
+     error = (setpoint - measurement) * (1 + lsf / max(kp, 1e-3))
++    error_pf = self.error_filter.update(error) if self.error_filter is not None else error
+     gravity_adjusted = self._accord_feedforward(future, setpoint, cs, curvature_limited) - roll
+     ff = gravity_adjusted - parent.torque_params.latAccelOffset * fade
+     ff = self.feedforward_context(ff, setpoint, jerk, measurement, cs.vEgo)
+@@ -135,16 +160,18 @@ class HKGShapedTorquePolicy:
+     friction_jerk = math.copysign(max(abs(jerk) - jerk_deadzone, 0.0), jerk)
+     ff, threshold = auto_stages.apply_stages(parent, cs, setpoint, jerk, ff, threshold,
+       active=active, limited=safety_limited or curvature_limited, curvature_limited=curvature_limited)
+-    selected_friction = friction_scale * parent.friction(error + JERK_GAIN * friction_jerk, deadzone, threshold, cs, setpoint)
++    selected_friction = friction_scale * parent.friction(error_pf + JERK_GAIN * friction_jerk, deadzone, threshold, cs, setpoint)
+     ff += auto_stages.apply_selected_friction(parent, cs, setpoint, float(selected_friction),
+       active=active, limited=safety_limited or curvature_limited, curvature_limited=curvature_limited)
+     if cs.vEgo < self.low_speed_reset_threshold:
+       parent.pid.reset()
+     freeze = safety_limited or cs.steeringPressed or cs.vEgo < self.low_speed_reset_threshold or unwind
+     pid_log.error = float(self.pid_error_context(error, setpoint, cs.vEgo))
+-    output = parent.torque_from_lateral_accel(
+-      parent.pid.update(pid_log.error, error_rate=-rate, speed=cs.vEgo, feedforward=ff, freeze_integrator=freeze), parent.torque_params
+-    )
++    if self.error_filter is None:
++      out_la = parent.pid.update(pid_log.error, error_rate=-rate, speed=cs.vEgo, feedforward=ff, freeze_integrator=freeze)
++    else:
++      out_la = self._split_pid_update(parent.pid, self.pid_error_context(error_pf, setpoint, cs.vEgo), pid_log.error, -rate, cs.vEgo, ff, freeze)
++    output = parent.torque_from_lateral_accel(out_la, parent.torque_params)
+     output = apply_turn_assist(parent, cs, vm, params, curvature, output)
+     output = self.output_context(output, setpoint, jerk, measurement, cs.vEgo)
+     self.previous_pressed = cs.steeringPressed
