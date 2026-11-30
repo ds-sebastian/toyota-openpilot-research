@@ -6,6 +6,7 @@ ARS510) work lives in its own repository, `ds-sebastian/ars510-radar`. This one 
 - **LTA lateral control** (angle control, `STEERING_LTA`): what limits it, how it compares with LKA torque control, and
   a two-PR upstream stack plus optional experiments (patch map below).
 - **The dash**: the LTA icon, lane-line highlight and "follow-up" dots, and how openpilot can drive them.
+- **openpilot longitudinal: radard lead dropouts**: when radard drops a radar-tracked lead, and a lead-hold fix to test (14).
 
 Confidence marks: ● confirmed (observed on the car or in logs at the stated scope), ◐ likely (derived, or inferred with
 strong support), ○ candidate (plausible, untested). Every number links to a summary JSON in [`data/summaries`](data/summaries)
@@ -49,6 +50,7 @@ before installing anything.
 | comma precedents, LTA history | ~17 angle / curvature limit PRs with what was asked for; every Toyota LTA PR since 2023 | ● sources | [09](docs/09_comma_precedents_and_lta_history.md) |
 | How forks drive LTA | no field raises EPS authority; no closed loop on Toyota; the fork precedents for feedback and blending | ● code reads | [10](docs/10_how_forks_drive_lta.md) |
 | PR evidence pack | every table and figure for the upstream PR in one page | | [13](docs/13_pr_evidence.md) |
+| radard lead dropouts (openpilot longitudinal) | StarPilot 7.0's radard (same logic as openpilot master) drops a radar-tracked lead while the camera is unsure: 6.2 dropouts ≥ 0.5 s per long-control hour [3.3, 10.0], one ending in a late −3.0 m/s² brake; a narrow lead-hold fix with tester diffs for StarPilot 7.0.3 and openpilot master | ● logs, ◐ fix (replay) | [14](docs/14_radard_lead_dropouts.md) |
 | Dash: LTA icon and follow-up dots | 0x412 `LKAS_STATUS` 2 = green icon, `BARRIERS` 0 = highlight off, bit 38 = the three dots | ● on the dash | [07](docs/07_dash_lta_display.md) |
 
 ## Can LTA beat LKA?
@@ -105,6 +107,7 @@ Cross-car comparison (different cars, drivers and roads) on frames where the dri
     carries the ARS510 `acc` profile.
   - `10`-`11`: dash display patches.
   - `starpilot/40`-`43`: hand ports of patches 0-4 and 05 to StarPilot `testing` 29b703d2 (03).
+  - `radard/`: the radard lead-hold diffs for testers (StarPilot 7.0.3, openpilot master; 14).
 - `data/summaries/`: the anonymised numbers behind every page. Raw drives stay private.
 - `tools/`: extraction, analysis, safety replay and figure scripts, with a privacy check for this repo.
 
