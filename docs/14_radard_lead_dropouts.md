@@ -6,7 +6,26 @@ This page shows how often it happened on one RAV4, why, and a small fix testers 
 [`radard_dropout.json`](../data/summaries/radard_dropout.json); figures: `tools/radard_dropout_figures.py`; unit test:
 `tools/radard_lead_hold_test.py`; diffs: [`patches/radard/`](../patches/radard/).
 
-## Setup
+## Who this affects
+
+Not only StarPilot. The lead logic involved is upstream openpilot's, and these forks share it:
+
+| software (checked 2026-11-29) | lead check in `radard.get_lead` | diff to test |
+|---|---|---|
+| openpilot master (d95aef46) | filtered camera prob > 0.5 | [`radard_lead_hold_openpilot_master_d95aef46.patch`](../patches/radard/radard_lead_hold_openpilot_master_d95aef46.patch) (unit test 11/11) |
+| sunnypilot master (1d8788e9) | same (plus a Hyundai-only yRel tweak; `get_lead` also takes `CP`, `CP_SP`) | [`radard_lead_hold_sunnypilot_master_1d8788e9.patch`](../patches/radard/radard_lead_hold_sunnypilot_master_1d8788e9.patch) (same hold block; applies cleanly; the unit test was not run on this signature) |
+| StarPilot 7.0 / 7.0.3 (3296da63) | same | [`radard_lead_hold_starpilot_3296da63.patch`](../patches/radard/radard_lead_hold_starpilot_3296da63.patch) (unit test 11/11; replayed on this car's drives) |
+| FrogPilot (c26a2600) | **raw** camera prob > `lead_detection_probability`, a user setting | none. Its existing setting is the lever: lowering the threshold is what the older StarPilot builds did (0.35), with far fewer dropouts (below) |
+
+It matters when openpilot controls speed (openpilot longitudinal) and the car's radar interface gives `radard` radar tracks.
+With stock ACC, or on vision-only cars, there is no radar lead to drop.
+
+**Scope of the evidence.** Every measurement here is from one RAV4 whose ARS510 radar gives `radard` a single, stable,
+high-confidence track. The mechanism (the camera gate) is the same on every fork in the table. How often it happens, and how
+the hold behaves, can differ on cars whose radars report many raw points: track IDs change more often and false matches are
+more likely. That is untested.
+
+## Setup (where the numbers come from)
 
 - **Car:** RAV4 Hybrid (2022 platform) with openpilot longitudinal control. Its radar is a Continental ARS510, which gives
   `radard` a single high-confidence "ACC target" track.
@@ -118,12 +137,9 @@ confident. Limiting it to the same track, a weak camera, 2 m and 3 s keeps that 
 
 ## Testing it
 
-Diffs with apply / revert instructions in the header:
-- StarPilot 7.0.3 (`testing` 3296da63):
-  [`patches/radard/radard_lead_hold_starpilot_3296da63.patch`](../patches/radard/radard_lead_hold_starpilot_3296da63.patch)
-- openpilot master (d95aef46):
-  [`patches/radard/radard_lead_hold_openpilot_master_d95aef46.patch`](../patches/radard/radard_lead_hold_openpilot_master_d95aef46.patch).
-  Other forks with the same `get_lead` can use it with `patch -p1` from their openpilot root.
+Pick the diff for your software from "Who this affects" above. Each has apply / revert instructions in its header. A fork
+whose `get_lead` matches openpilot master's can use the master diff with `patch -p1` from its openpilot root. Check
+`--dry-run` first; if it doesn't apply cleanly, don't force it.
 
 On the device, parked, from `/data/openpilot`: `patch -p1 < <file>.patch`; undo with `patch -R -p1 < <file>.patch`.
 `radard` is Python, so no rebuild is needed; the next drive uses it, and a software update removes it. Report fewer late

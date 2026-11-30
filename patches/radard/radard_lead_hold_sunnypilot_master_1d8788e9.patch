@@ -1,0 +1,76 @@
+radard: hold the matched radar lead while the camera is unsure ("K3h", experimental)
+
+WHAT IT DOES
+  openpilot's radard only keeps a radar-tracked lead while the driving model's lead probability (filtered: jumps up,
+  decays with a 0.2 s time constant, commaai/openpilot#37879) is above 0.5. When the camera becomes unsure for longer
+  than that filter bridges, radard drops a radar lead that is still clearly there, and the planner can brake late
+  once the lead comes back.
+  This patch keeps the radar track radard followed on the previous frame, but only while ALL of these hold:
+    - the camera's lead probability is below 0.7 (a confident camera lead always wins);
+    - the same radar track still exists;
+    - it is within 2 m laterally;
+    - at most 3 s have passed.
+  Lead one only. About 15 lines in get_lead(); nothing else changes (no car, panda or safety code).
+
+WHY / EVIDENCE (one RAV4 with a Continental ARS510 radar, openpilot longitudinal; details and figures:
+https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/14_radard_lead_dropouts.md)
+  - On StarPilot 7.0 / 7.0.3 (same radard lead logic as openpilot master) radard dropped a radar lead in path
+    6.2 times per long-control hour [90% CI 3.3, 10.0] (>= 0.5 s; 3.4 /h >= 1 s), against 1.1 /h on older builds
+    that used a 0.35 gate. Every one was the camera gate.
+  - Worst case: the camera stayed unsure for 2.8 s; the planner released its brake, then had to brake at -3.0 m/s^2.
+    In replay the patch keeps braking smoothly and reaches -2.3 m/s^2 0.8 s sooner.
+  - On 7.0.3: while a car ahead closed at ~6 m/s, current radard accelerated (+0.9 m/s^2) until the driver braked;
+    the patch held the radar lead and braked (-1.6 m/s^2) ~1.1 s earlier.
+  - Replay of 18 h of test drives: hard / mild / missed braking unchanged; lead-source flips -4.1/h; cost +1.7 s of
+    mostly gentle extra braking in 18 h. Unit test 11/11 (tools/radard_lead_hold_test.py in the repo above).
+  - Not yet road-tested with the patch, and only on one car and radar. Supervise as always.
+
+HOW TO TEST (on the device, parked, from /data/openpilot)
+  patch -p1 --dry-run < radard_lead_hold.patch    # must apply cleanly
+  patch -p1 < radard_lead_hold.patch
+  radard runs only while driving, so the next drive uses it; no rebuild is needed.
+  Do not run git commands on a StarPilot device (it can make the launcher skip staged updates).
+  A software update overwrites the file, which removes the patch.
+
+REVERT
+  patch -R -p1 < radard_lead_hold.patch
+
+WHAT TO WATCH AND REPORT
+  - Fewer late or sudden brakes behind a car that was clearly there (the target).
+  - Possible cost: briefly braking for a car that already left your lane. Please bookmark it and share the route.
+  - Report the route, the time, and which build you applied it to.
+
+For sunnypilot master 1d8788e9 (get_lead takes CP / CP_SP; the hold block is identical to the tested one).
+
+--- a/openpilot/selfdrive/controls/radard.py
++++ b/openpilot/selfdrive/controls/radard.py
+@@ -154,6 +154,12 @@
+   }
+ 
+ 
++HOLD_FRAMES = round(3.0 / DT_MDL)
++HOLD_MAX_Y = 2.0
++HOLD_MAX_PROB = 0.7
++_LEAD_HOLD: dict[bool, tuple[int | None, int]] = {}
++
++
+ def get_lead(v_ego: float, ready: bool, tracks: dict[int, Track], lead_msg: capnp._DynamicStructReader,
+              model_v_ego: float, lead_prob: float, CP: structs.CarParams, CP_SP: structs.CarParamsSP,
+              low_speed_override: bool = True) -> dict[str, Any]:
+@@ -163,6 +169,16 @@
+   else:
+     track = None
+ 
++  # Keep-matched hold: while the camera is unsure (lead prob < HOLD_MAX_PROB), a dip below the gate or a brief camera
++  # mismatch does not drop the radar track radard followed on the previous frame, while that track still exists and
++  # stays within HOLD_MAX_Y laterally, for at most 3 s (HOLD_FRAMES). A confident camera lead still wins. Lead one only.
++  prev_id, held_frames = _LEAD_HOLD.get(low_speed_override, (None, 0))
++  held = False
++  if (track is None and low_speed_override and ready and lead_prob < HOLD_MAX_PROB and prev_id in tracks and
++      abs(tracks[prev_id].yRel) < HOLD_MAX_Y and held_frames < HOLD_FRAMES):
++    track, held = tracks[prev_id], True
++  _LEAD_HOLD[low_speed_override] = (track.identifier, held_frames + 1 if held else 0) if track is not None else (None, 0)
++
+   lead_dict = {'present': False}
+   if track is not None:
+     lead_dict = track.get_RadarState(lead_prob)
