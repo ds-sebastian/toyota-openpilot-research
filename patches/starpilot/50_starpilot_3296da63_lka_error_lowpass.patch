@@ -1,4 +1,9 @@
-StarPilot LKA (torque) on the RAV4 2022 platform: low-pass the steering error that feeds P and friction (experimental)
+StarPilot LKA (torque) on the RAV4 2022 platform: low-pass the steering error that feeds P and friction
+
+*** NOT RECOMMENDED. Driven on the RAV4: it makes the car weave. The filter's lag makes the steering loop overshoot the
+*** requested lateral acceleration at 0.5-0.7 Hz (gain 0.91 -> 1.38, a ~1.6 s side-to-side weave the driver felt) and
+*** ring at ~1 Hz when pulling away from a stop. The simulation below missed this. Kept as a record of what was tested;
+*** see docs/15 (road check).
 
 WHAT IT DOES
   In StarPilot's own torque controller (StarPilot mode, GenericTorquePolicy -> HKGShapedTorquePolicy), the error
@@ -17,7 +22,7 @@ https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/15_lka_
       low-frequency tracking +0.02 (slightly better), no instability up to 3x plant gain or +0.4 s extra delay.
   - The patched code matches the simulated controller to 1e-9. tools/lka_error_lowpass_test.py (3/3) checks that it is
     off for other cars, reduces to the unpatched path with the filter made transparent, and filters P only.
-  - Simulation only: not yet driven with the patch. Supervise as always.
+  - Road check (after this was written): it failed, see the note at the top.
 
 HOW TO TEST (on the device, parked, from /data/openpilot; StarPilot testing 3296da63 / 7.0.3)
   patch -p1 --dry-run < 50_starpilot_3296da63_lka_error_lowpass.patch    # must apply cleanly

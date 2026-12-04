@@ -776,5 +776,124 @@
    "time_lost_s_per_h": 0.334,
    "unneeded_slowdowns_per_h": 0.0
   }
+ },
+ "road_check": {
+  "note": "Patch 50 driven on the RAV4 (5 patched drives, ~60 hands-off 10 s windows >= 20 m/s) vs the pre-patch 7.0.3 drives (93 windows); different roads, normalised by using the requested lateral acceleration as the input. Then reverted.",
+  "filter_active": {
+   "P_over_error_0.6_1Hz": 0.56,
+   "P_over_error_3_5Hz": 0.17,
+   "pre": "flat ~0.73"
+  },
+  "command_1_5Hz_ratio": 0.8,
+  "closed_loop_gain_desired_to_actual": {
+   "0.1-0.3": [
+    0.966,
+    1.011
+   ],
+   "0.3-0.5": [
+    0.953,
+    1.159
+   ],
+   "0.5-0.7": [
+    0.912,
+    1.377
+   ],
+   "0.7-0.9": [
+    0.874,
+    1.148
+   ],
+   "0.9-1.2": [
+    0.764,
+    0.968
+   ],
+   "1.2-1.6": [
+    0.56,
+    0.567
+   ],
+   "1.6-2.5": [
+    0.369,
+    0.259
+   ]
+  },
+  "error_over_request_ratio": {
+   "0.1-0.3": {
+    "ratio": 1.128,
+    "ci90": [
+     0.942,
+     1.358
+    ]
+   },
+   "0.3-0.5": {
+    "ratio": 1.647,
+    "ci90": [
+     1.305,
+     1.964
+    ]
+   },
+   "0.5-0.7": {
+    "ratio": 1.529,
+    "ci90": [
+     1.356,
+     1.749
+    ]
+   },
+   "0.7-0.9": {
+    "ratio": 1.427,
+    "ci90": [
+     1.199,
+     1.704
+    ]
+   },
+   "0.9-1.2": {
+    "ratio": 1.424,
+    "ci90": [
+     1.248,
+     1.604
+    ]
+   },
+   "1.2-1.6": {
+    "ratio": 1.17,
+    "ci90": [
+     1.05,
+     1.309
+    ]
+   },
+   "1.6-2.5": {
+    "ratio": 1.062,
+    "ci90": [
+     0.943,
+     1.23
+    ]
+   }
+  },
+  "speed_bands_gain_0_5_0_7Hz": {
+   "20-25 m/s": [
+    0.99,
+    1.35
+   ],
+   "25-31 m/s": [
+    0.89,
+    1.39
+   ]
+  },
+  "pull_aways_wheel_swing_over_3deg": {
+   "before the patch, 7.0.3": {
+    "n": 4,
+    "over_3deg": 0
+   },
+   "before the patch, 7.0": {
+    "n": 12,
+    "over_3deg": 0
+   },
+   "patched, first drives": {
+    "n": 12,
+    "over_3deg": 0
+   },
+   "patched, drives where the wobble was reported": {
+    "n": 12,
+    "over_3deg": 2
+   }
+  },
+  "verdict": "not recommended: the filter lag makes the loop overshoot at 0.5-0.7 Hz (a ~1.6 s weave the driver felt) and ring at ~1 Hz pulling away from a stop"
  }
 }
