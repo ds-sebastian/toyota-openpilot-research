@@ -10,7 +10,9 @@ the rlogs the device records, and compares that with the smart_dsu source (Retro
   3. the block works: once openpilot sends 0x343, the radar's own 0x343 (src 0) stops reaching the car bus
   4. the 2022 RAV4 edit: unedited smart_dsu forces PERMIT_BRAKING and ACC_TYPE to 1 on every radar 0x343 it relays;
      a relayed PERMIT_BRAKING 0 means the edit is in
-  5. extras: heartbeat STATE (0 relaying the radar, 5 = relay timeout = normal under openpilot long), ctrl_mode byte,
+  5. firmware marker (only boards flashed with patches/can_filter/smart_dsu_heartbeat_marker_*.patch): 0x2FF byte 1
+     bits 3-7 = marker version, bit 2 = radar ACC bits passed unmodified; bits 2-7 all zero = a build without the marker
+  6. extras: heartbeat STATE (0 relaying the radar, 5 = relay timeout = normal under openpilot long), ctrl_mode byte,
      follow-distance button presses
 
 Use rlogs (qlogs drop most CAN). Segment 0 of a drive shows the start-up handover; any later segment works for 1-3.
@@ -129,7 +131,19 @@ def check(paths):
       verdict, note = "SKIP", "too few relayed frames to tell"
     put("permit_braking_edit", verdict, {"relayed_frames": len(r343), "PERMIT_BRAKING": dict(pb), "ACC_TYPE": dict(at), "note": note})
 
-  # 5 extras
+  # 5 firmware marker in heartbeat byte 1
+  if hb:
+    b1 = Counter(x[1] for _, x in hb if len(x) > 1)
+    markers = Counter(v & 0xFC for v in b1.elements())
+    if len(markers) == 1 and 0 in markers:
+      put("firmware_marker", "INFO", {"note": "no marker: firmware built without the heartbeat-marker patch"})
+    elif len(markers) == 1:
+      m = next(iter(markers))
+      put("firmware_marker", "PASS", {"marker_version": m >> 3, "pass_radar_acc_bits": bool(m & 0x4), "byte1": hex(m)})
+    else:
+      put("firmware_marker", "WARN", {"note": "byte 1 marker bits change within the log", "values": {hex(k): v for k, v in markers.items()}})
+
+  # 6 extras
   if hb:
     runs, last = [], None
     for t, x in hb:
@@ -138,7 +152,7 @@ def check(paths):
         runs.append([round(t, 2), st])
         last = st
     res["heartbeat"] = {"state_counts": dict(Counter(x[2] >> 4 for _, x in hb)), "state_runs": runs[:20],
-                        "ctrl_mode_byte1": dict(Counter(x[1] for _, x in hb if len(x) > 1)),
+                        "ctrl_mode": dict(Counter(x[1] & 0x3 for _, x in hb if len(x) > 1)),
                         "button_frames": sum(x[0] >> 7 for _, x in hb)}
   return res
 

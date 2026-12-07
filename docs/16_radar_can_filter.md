@@ -52,15 +52,36 @@ Two consequences:
 - A Linux PC with Docker and `dfu-util`, and a USB-C data cable.
 - Optional: a small enclosure. The board sits behind the grille in the airflow.
 
-## 1. Edit and flash the firmware
+## 1. Patch and flash the firmware
 
 ```bash
 git clone https://github.com/RetroPilot/ocelot.git
 cd ocelot
+git apply /path/to/toyota-openpilot-research/patches/can_filter/smart_dsu_heartbeat_marker_ocelot_94efc67.patch
 ```
 
-**Edit `firmware/smart_dsu/main.c`.** In `CAN3_RX0_IRQ_Handler` (frames from the radar), case `DSU_ACC_CONTROL`, comment out
-the three lines that rewrite the radar's ACC frame:
+The patch ([`smart_dsu_heartbeat_marker_ocelot_94efc67.patch`](../patches/can_filter/smart_dsu_heartbeat_marker_ocelot_94efc67.patch),
+made on ocelot `94efc67`, 2025-11-13) does two things:
+- **The 2022 RAV4 edit becomes a switch.** `PASS_RADAR_ACC_BITS 1` (the default) relays the radar's ACC frame with its own
+  `ACC_TYPE` and `PERMIT_BRAKING` bits, instead of commenting out lines by hand. `0` keeps the original behaviour.
+- **The board reports what it runs.** Byte 1 of its `0x2FF` heartbeat now carries a marker, which the check tool in step 5 reads from
+  any drive log: bit 2 is the switch, bits 3-7 the marker version (1). openpilot and its forks do not read byte 1 (opendbc defines
+  only the button and `STATE` in that message), and bits 0-1 keep their old meaning.
+
+Both settings of the switch build with the project's `-Werror` flags (Ubuntu 20.04 toolchain, 2026-12-06). The patched board has
+not been driven yet ○.
+
+**Why the switch matters (●):**
+- The original firmware forces `ACC_TYPE` and `PERMIT_BRAKING` to 1 on every radar ACC frame it passes. That is meant for older
+  DSU cars.
+- This radar sets `PERMIT_BRAKING` itself: 1 when it wants the friction brakes, 0 for regeneration and drag only.
+- The rewrite only matters while openpilot is not sending: stock cruise with the board fitted, the first half second after
+  start-up, or openpilot off. Then it gives the car friction-brake permission the radar did not give.
+- Passing the bits, the board relays the radar's frames untouched (case A below). A forcing board shows up as case B.
+
+**Without the patch:** in `firmware/smart_dsu/main.c`, `CAN3_RX0_IRQ_Handler`, case `DSU_ACC_CONTROL`, comment out the three
+lines that rewrite the radar's ACC frame. Leave the `dat[7] = toyota_checksum(...)` line below them; it then recomputes the same
+checksum. This is the edit the ocelot README describes, but the board then cannot report it.
 
 ```c
           if(dat[7] == toyota_checksum(address, dat, 8)) {
@@ -69,14 +90,6 @@ the three lines that rewrite the radar's ACC frame:
             // dat[2] |= (1 << 6U); // SET_ME_X01
             // dat[3] |= (1 << 6U); // permit_braking
 ```
-
-Leave the `dat[7] = toyota_checksum(...)` line below them; it then recomputes the same checksum. Why the edit (●):
-- Unedited, the board forces `ACC_TYPE` and `PERMIT_BRAKING` to 1 on every radar ACC frame it passes. That is meant for older
-  DSU cars.
-- This radar sets `PERMIT_BRAKING` itself: 1 when it wants the friction brakes, 0 for regeneration and drag only.
-- The rewrite only matters while openpilot is not sending: stock cruise with the board fitted, the first half second after
-  start-up, or openpilot off. Then it gives the car friction-brake permission the radar did not give.
-- With the edit the board passes the radar's frames untouched (case A below). An unedited board shows up as case B.
 
 **Build and flash.** The repository's recommended route is Docker. Its build image is Ubuntu 20.04, so the host's Ubuntu
 version does not matter. (The old advice was "use Ubuntu 20.04 or the flash corrupts". It came from building on newer
@@ -160,6 +173,7 @@ OPENPILOT=/path/to/openpilot python tools/check_can_filter.py rlog.zst
 | `radar_left_on` | openpilot sent no "stop transmitting" command to the radar; the radar's PCS messages keep coming. Other UDS frames are openpilot's normal start-up firmware query | the fork did not see the board at start-up and disabled the radar |
 | `radar_0x343_blocked` | while openpilot sends `0x343`, none of the radar's reach the car | CAN1 / CAN3 swapped, or not smart_dsu firmware |
 | `permit_braking_edit` | the board passed the radar's `PERMIT_BRAKING` 0: the edit is in | WARN: likely unedited firmware (see step 1) |
+| `firmware_marker` | PASS with `marker_version` and `pass_radar_acc_bits`: a board flashed with the patch, and its setting | INFO: a build without the marker (every board flashed before it, cases A and B) |
 
 Four logs, checked with the tool ([`can_filter_check.json`](../data/summaries/can_filter_check.json)):
 
@@ -178,12 +192,13 @@ Four logs, checked with the tool ([`can_filter_check.json`](../data/summaries/ca
 
 From `firmware/smart_dsu/main.c` (●, matches the logs above):
 - **Frames both ways are relayed unchanged** except two. The radar's `0x343` is dropped from the moment a `0x343` arrives from
-  the car side (openpilot). After a timeout without one, the radar's is passed again, so stock cruise comes back. The radar's
+  the car side (openpilot). After 0.1 s without one, the radar's is passed again, so stock cruise comes back. The radar's
   `0x344` is changed only if something sends the board's AEB override frame (`0xF11`). openpilot does not.
 - **`0x2FF` heartbeat**, sent on every other timer tick (about 50 Hz in the logs), 4 bytes:
   - byte 0 bit 7: the follow-distance button, copied from the radar's own `0x343` `DISTANCE` bit on the radar side, so it
     still works while that frame is blocked;
-  - byte 1: the board's optional override modes (`0xF10` ACC, `0xF11` AEB), always 0 with openpilot;
+  - byte 1: bits 0-1 the board's optional override modes (`0xF10` ACC, `0xF11` AEB), always 0 with openpilot; bits 2-7 the
+    marker from step 1's patch (0 on unpatched builds);
   - byte 2: `STATE` (high nibble) and a counter;
   - byte 3: Toyota checksum.
 - A UDS request passes the board like any other frame. The radar answered openpilot's firmware query through it in case A. So
@@ -195,5 +210,6 @@ From `firmware/smart_dsu/main.c` (●, matches the logs above):
   smartDSU-type board, unedited, and later without it). Other radar-ACC Toyotas use the same message layout in opendbc but
   are not observed here ○.
 - Wiring and connector cavities: from eFiniLan's diagram and the ocelot Pro hardware README; not re-measured here.
-- Flashing: from the ocelot repository; not re-run here.
+- Flashing: from the ocelot repository; not re-run here. The patched firmware was built (both switch settings) but not yet
+  flashed or driven.
 - Credits: the original forum guide, wocsor's `smart_dsu`, RetroPilot's ocelot, and eFiniLan's `radar_acc_filter`.
