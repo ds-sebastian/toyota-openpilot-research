@@ -79,6 +79,30 @@ not been driven yet ○.
   start-up, or openpilot off. Then it gives the car friction-brake permission the radar did not give.
 - Passing the bits, the board relays the radar's frames untouched (case A below). A forcing board shows up as case B.
 
+**Optional second patch: log the radar's own ACC frame while openpilot drives.** Once openpilot takes over, the board
+drops the radar's `0x343`, so its ACC command, lead bit and fault bits (`ACC_MALFUNCTION`, `RADAR_DIRTY`) never reach a log.
+[`smart_dsu_radar_acc_mirror_ocelot_94efc67.patch`](../patches/can_filter/smart_dsu_radar_acc_mirror_ocelot_94efc67.patch)
+copies every valid radar `0x343` to the car side as `0x543`, unmodified, whether or not openpilot has taken over.
+Apply it after the first patch:
+
+```bash
+git apply /path/to/toyota-openpilot-research/patches/can_filter/smart_dsu_radar_acc_mirror_ocelot_94efc67.patch
+```
+
+- What the copy is for: stock ACC's command next to openpilot's on every drive, and radar faults that are otherwise
+  invisible under openpilot longitudinal. No car ECU is known to use this id, and openpilot and the forks checked
+  (sunnypilot, StarPilot) do not read it.
+- The marker version becomes 2, so the heartbeat says which build runs. `MIRROR_RADAR_ACC 0` builds it without the copy
+  (marker version 1).
+- Why `0x543`: no radar-ACC Toyota sent it on any bus in 580 logs (two owners' cars over many drives, other owners' cars,
+  comma's test and fleet logs), and no Toyota DBC defines it. It ranks below `0x343` on the bus, so it never delays the
+  original. The idea is borrowed from [Smartype/canfilter](https://github.com/Smartype/canfilter), which mirrors the same
+  frame as `0x2AA`. That id is avoided on purpose: sunnypilot and StarPilot treat a `0x2AA` sender on these cars as that
+  other filter and then stop reading the follow-distance button from `0x2FF`.
+- It adds about 33 frames a second to the car bus.
+
+Built with both settings (`-Werror`, 2026-12-07); not yet flashed or driven ○.
+
 **Without the patch:** in `firmware/smart_dsu/main.c`, `CAN3_RX0_IRQ_Handler`, case `DSU_ACC_CONTROL`, comment out the three
 lines that rewrite the radar's ACC frame. Leave the `dat[7] = toyota_checksum(...)` line below them; it then recomputes the same
 checksum. This is the edit the ocelot README describes, but the board then cannot report it.
@@ -216,6 +240,7 @@ OPENPILOT=/path/to/openpilot python tools/check_can_filter.py rlog.zst
 | `radar_0x343_blocked` | while openpilot sends `0x343`, none of the radar's reach the car | CAN1 / CAN3 swapped, or not smart_dsu firmware |
 | `permit_braking_edit` | the board passed the radar's `PERMIT_BRAKING` 0: the edit is in | WARN: likely unedited firmware (see step 1) |
 | `firmware_marker` | PASS with `marker_version` and `pass_radar_acc_bits`: a board flashed with the patch, and its setting | INFO: a build without the marker (every board flashed before it, cases A and B) |
+| `radar_acc_mirror` | `0x543` present with valid checksums, matching the frames relayed before the takeover and still coming while openpilot sends; summarises the radar's `ACCEL_CMD`, lead and fault bits from it | SKIP: no mirror patch. FAIL: a version-2 board with no copy, or a copy that stops or does not match |
 
 Four logs, checked with the tool ([`can_filter_check.json`](../data/summaries/can_filter_check.json)):
 
@@ -243,6 +268,8 @@ From `firmware/smart_dsu/main.c` (●, matches the logs above):
     marker from step 1's patch (0 on unpatched builds);
   - byte 2: `STATE` (high nibble) and a counter;
   - byte 3: Toyota checksum.
+- **With the mirror patch, `0x543`**: the radar's `0x343` bytes 0-6 as received, byte 7 the Toyota checksum for the
+  new id, about 33 Hz, sent before the relayed or dropped original.
 - A UDS request passes the board like any other frame. The radar answered openpilot's firmware query through it in case A. So
   a radar disable sent by stock openpilot reaches the radar too.
 
@@ -252,6 +279,6 @@ From `firmware/smart_dsu/main.c` (●, matches the logs above):
   smartDSU-type board, unedited, and later without it). Other radar-ACC Toyotas use the same message layout in opendbc but
   are not observed here ○.
 - Wiring and connector cavities: from eFiniLan's diagram and the ocelot Pro hardware README; not re-measured here.
-- Flashing: from the ocelot repository; not re-run here. The patched firmware was built (both switch settings) but not yet
-  flashed or driven.
+- Flashing: from the ocelot repository; not re-run here. The patched firmware was built (both switch settings of each patch) but
+  not yet flashed or driven.
 - Credits: the original forum guide, wocsor's `smart_dsu`, RetroPilot's ocelot, and eFiniLan's `radar_acc_filter`.

@@ -25,3 +25,5 @@ jobs:
         run: python tools/test_can_filter_flash.py
       - name: doc links resolve
         run: python tools/check_links.py
+      - name: CAN filter log check on synthetic bus data
+        run: python tools/test_check_can_filter.py
