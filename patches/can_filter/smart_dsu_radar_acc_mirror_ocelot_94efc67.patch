@@ -1,5 +1,5 @@
 diff --git a/firmware/smart_dsu/main.c b/firmware/smart_dsu/main.c
-index e4d6e4e..f512ed3 100644
+index e4d6e4e..d55d9ea 100644
 --- a/firmware/smart_dsu/main.c
 +++ b/firmware/smart_dsu/main.c
 @@ -209,7 +209,18 @@ uint8_t toyota_checksum(uint32_t addr, uint8_t *dat, int len){
@@ -16,13 +16,24 @@ index e4d6e4e..f512ed3 100644
 +#ifndef MIRROR_RADAR_ACC
 +#define MIRROR_RADAR_ACC 1
 +#endif
-+// 0x543: sent by nothing in 580 logs of radar-ACC Toyotas (all buses) and in no Toyota DBC; lower priority than 0x343.
++// 0x543: sent by nothing in 580 logs of radar-ACC Toyotas (all buses) and in no Toyota DBC.
 +#define RADAR_ACC_MIRROR_ID 0x543U
 +#define SDSU_MARKER_VERSION (MIRROR_RADAR_ACC ? 2U : 1U)
  #define SDSU_MARKER ((uint8_t)(((SDSU_MARKER_VERSION & 0x1FU) << 3) | ((PASS_RADAR_ACC_BITS ? 1U : 0U) << 2)))
  uint8_t counter = 0;
  
-@@ -420,6 +431,21 @@ void CAN3_RX0_IRQ_Handler(void) {
+@@ -393,6 +404,10 @@ void CAN3_RX0_IRQ_Handler(void) {
+   while ((CAN3->RF0R & CAN_RF0R_FMP0) != 0) {
+ 
+     CAN_FIFOMailBox_TypeDef to_fwd;
++    #if MIRROR_RADAR_ACC
++    CAN_FIFOMailBox_TypeDef to_mirror = {0};
++    bool mirror_pending = false;
++    #endif
+     to_fwd.RIR = CAN3->sFIFOMailBox[0].RIR | 1; // TXQ
+     to_fwd.RDTR = CAN3->sFIFOMailBox[0].RDTR;
+     to_fwd.RDLR = CAN3->sFIFOMailBox[0].RDLR;
+@@ -420,6 +435,20 @@ void CAN3_RX0_IRQ_Handler(void) {
            dat[i] = GET_BYTE(&CAN3->sFIFOMailBox[0], i);
          }
          distance_button = (dat[2] >> 4U) & 1U;
@@ -33,14 +44,26 @@ index e4d6e4e..f512ed3 100644
 +            mir[i] = dat[i];
 +          }
 +          mir[7] = toyota_checksum(RADAR_ACC_MIRROR_ID, mir, 8);
-+          CAN_FIFOMailBox_TypeDef to_mirror;
 +          to_mirror.RIR = (RADAR_ACC_MIRROR_ID << 21) | 1U; // standard id, TXQ
 +          to_mirror.RDTR = 8;
 +          to_mirror.RDLR = mir[0] | (mir[1] << 8) | (mir[2] << 16) | (mir[3] << 24);
 +          to_mirror.RDHR = mir[4] | (mir[5] << 8) | (mir[6] << 16) | (mir[7] << 24);
-+          can_send(&to_mirror, 0, false);
++          mirror_pending = true; // queued after the relayed frame, below
 +        }
 +        #endif
          if (op_ctrl_mode){
            to_fwd.RIR &= 0xFFFFFFFE; // do not fwd
            // op_ctrl_mode = 0; 
+@@ -498,6 +527,12 @@ void CAN3_RX0_IRQ_Handler(void) {
+     }
+     // send to CAN1
+     can_send(&to_fwd, 0, false);
++    #if MIRROR_RADAR_ACC
++    // the copy goes after the original: CAN1 sends its queue in order through one mailbox
++    if (mirror_pending) {
++      can_send(&to_mirror, 0, false);
++    }
++    #endif
+     // next
+     can_rx(2);
+   }

@@ -95,11 +95,13 @@ git apply /path/to/toyota-openpilot-research/patches/can_filter/smart_dsu_radar_
 - The marker version becomes 2, so the heartbeat says which build runs. `MIRROR_RADAR_ACC 0` builds it without the copy
   (marker version 1).
 - Why `0x543`: no radar-ACC Toyota sent it on any bus in 580 logs (two owners' cars over many drives, other owners' cars,
-  comma's test and fleet logs), and no Toyota DBC defines it. It ranks below `0x343` on the bus, so it never delays the
-  original. The idea is borrowed from [Smartype/canfilter](https://github.com/Smartype/canfilter), which mirrors the same
+  comma's test and fleet logs), and no Toyota DBC defines it. The idea is borrowed from [Smartype/canfilter](https://github.com/Smartype/canfilter), which mirrors the same
   frame as `0x2AA`. That id is avoided on purpose: sunnypilot and StarPilot treat a `0x2AA` sender on these cars as that
   other filter and then stop reading the follow-distance button from `0x2FF`.
-- It adds about 33 frames a second to the car bus.
+- It adds about 33 frames a second to the car bus. The board sends its car-side frames one at a time, in order, so each copy
+  is queued right after the radar frame it copies and can hold the next relayed frame back by about one frame time. After
+  the first drive with it, check that `board_seen` still reads about 51 Hz and the radar's `0x344` about 20 Hz (case A:
+  50.9 Hz and 1,737 frames in 87 s).
 
 Built with both settings (`-Werror`, 2026-12-07); not yet flashed or driven ○.
 
@@ -269,7 +271,7 @@ From `firmware/smart_dsu/main.c` (●, matches the logs above):
   - byte 2: `STATE` (high nibble) and a counter;
   - byte 3: Toyota checksum.
 - **With the mirror patch, `0x543`**: the radar's `0x343` bytes 0-6 as received, byte 7 the Toyota checksum for the
-  new id, about 33 Hz, sent before the relayed or dropped original.
+  new id, about 33 Hz, queued right after the relayed (or dropped) original.
 - A UDS request passes the board like any other frame. The radar answered openpilot's firmware query through it in case A. So
   a radar disable sent by stock openpilot reaches the radar too.
 
