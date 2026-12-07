@@ -1,0 +1,199 @@
+# 16 Radar CAN filter: openpilot longitudinal with the radar left on
+
+A step-by-step guide to building, flashing, wiring and checking a radar CAN filter (an ocelot Pro running RetroPilot's
+`smart_dsu` firmware) on a radar-ACC Toyota. It replaces a forum guide written years ago. Its claims are rechecked against the
+current firmware and fork source, and against logs from two cars. Check results:
+[`can_filter_check.json`](../data/summaries/can_filter_check.json); check tool: [`tools/check_can_filter.py`](../tools/check_can_filter.py).
+
+Confidence marks: ● confirmed (logs or source), ◐ likely, ○ untested. Where a step was only read from a project's docs and
+not repeated here, it says so.
+
+## Why a filter
+
+On the radar-ACC Toyotas (RAV4 / RAV4 Hybrid 2022-25, C-HR TSS2 2021-22, non-US Yaris) the front radar is also the car's
+cruise-control computer. It sends the ACC command (`0x343`) and the Pre-Collision System (PCS / AEB) messages, and the comma
+harness at the camera cannot block them. There are two ways to give openpilot control of speed:
+
+| | openpilot's radar disable (stock openpilot) | radar CAN filter (this guide) |
+|---|---|---|
+| how | at start-up openpilot tells the radar over UDS to stop transmitting on the car bus | a small board between the radar and the car drops only the radar's `0x343` while openpilot sends its own; everything else passes |
+| stock PCS / AEB | **off** (PCS OFF lamp, the radar's brake request is gone) | **kept** |
+| radar leads for openpilot | none from the car bus; a parser of the radar's private bus can still add them | the radar's ACC target (e.g. the [`acc` profile](https://github.com/ds-sebastian/ars510-radar)) |
+| follow-distance wheel button | lost | reported by the board (StarPilot / FrogPilot use it) |
+| hardware | none | board + two connectors |
+
+More on the messages involved: ars510-radar [docs/13](https://github.com/ds-sebastian/ars510-radar/blob/main/docs/13_car_bus_messages.md#openpilot-longitudinal-filter-or-disable).
+
+## Which software uses it
+
+The board announces itself with a status message (`0x2FF`, about 50 times a second). Software that knows the board looks
+for it when the car starts and then skips the radar disable:
+
+| software (source checked) | uses the board | what to set |
+|---|---|---|
+| openpilot (upstream, opendbc of 2026-09-23) | **no** ●: with the longitudinal toggle on, it always disables the radar, board or not, and that command passes through the board. The board then only costs you stock AEB | – |
+| sunnypilot (opendbc master, 2026-12) | yes ● | turn on the openpilot longitudinal (alpha) toggle; the board alone does not enable it |
+| StarPilot (2026-09 and 7.0) | yes ● | same; StarPilot 7.0 also turns on the ARS510 `acc` radar profile on RAV4 2022 / 2023 |
+| FrogPilot | yes ◐ (board detection read in source; the disable skip was not rechecked) | same |
+
+Two consequences:
+- **The board must be powered and talking when the car starts.** If the fork does not see `0x2FF` at start-up, it falls
+  back to the radar disable (the longitudinal toggle is on), and you lose AEB for that drive. The check below shows which happened.
+- **The follow-distance button** reaches StarPilot and FrogPilot through the board (they step the driving personality).
+  sunnypilot does not read it on radar-ACC cars yet (fix proposed in sunnypilot/opendbc PR 533, open).
+
+## Parts
+
+- **RetroPilot ocelot Pro** (devkit, from the RetroPilot shop). A white or grey comma panda running the older `smart_dsu`
+  panda branch is the original build (eFiniLan's `radar_acc_filter`). It is not covered here.
+- **Connectors:** Toyota `90980-12520` (plugs into the radar) and `90980-12519` (takes the car's radar plug), with their
+  terminals. Search by part number; listings change.
+- Wire: two twisted pairs for CAN, plus power, ground and two pass-through wires. Also heat shrink, a soldering iron and a multimeter.
+- A Linux PC with Docker and `dfu-util`, and a USB-C data cable.
+- Optional: a small enclosure. The board sits behind the grille in the airflow.
+
+## 1. Edit and flash the firmware
+
+```bash
+git clone https://github.com/RetroPilot/ocelot.git
+cd ocelot
+```
+
+**Edit `firmware/smart_dsu/main.c`.** In `CAN3_RX0_IRQ_Handler` (frames from the radar), case `DSU_ACC_CONTROL`, comment out
+the three lines that rewrite the radar's ACC frame:
+
+```c
+          if(dat[7] == toyota_checksum(address, dat, 8)) {
+            // add permit_braking and recompute the checksum
+            // dat[2] &= 0x3F; // mask off the top 2 bits
+            // dat[2] |= (1 << 6U); // SET_ME_X01
+            // dat[3] |= (1 << 6U); // permit_braking
+```
+
+Leave the `dat[7] = toyota_checksum(...)` line below them; it then recomputes the same checksum. Why the edit (●):
+- Unedited, the board forces `ACC_TYPE` and `PERMIT_BRAKING` to 1 on every radar ACC frame it passes. That is meant for older
+  DSU cars.
+- This radar sets `PERMIT_BRAKING` itself: 1 when it wants the friction brakes, 0 for regeneration and drag only.
+- The rewrite only matters while openpilot is not sending: stock cruise with the board fitted, the first half second after
+  start-up, or openpilot off. Then it gives the car friction-brake permission the radar did not give.
+- With the edit the board passes the radar's frames untouched (case A below). An unedited board shows up as case B.
+
+**Build and flash.** The repository's recommended route is Docker. Its build image is Ubuntu 20.04, so the host's Ubuntu
+version does not matter. (The old advice was "use Ubuntu 20.04 or the flash corrupts". It came from building on newer
+toolchains; Docker sidesteps it.)
+
+```bash
+sudo apt install docker.io dfu-util      # or your distribution's packages
+./build_container.sh                     # once: builds the ocelot-builder image
+```
+
+Put the board in DFU mode: plug it into the PC by USB-C, hold **BOOT**, press and release **RESET**, then release BOOT.
+`lsusb` should list `0483:df11`. Then:
+
+```bash
+./flash_docker.sh smart_dsu              # builds smart_dsu in Docker, then runs ./recover.sh smart_dsu (dfu-util) on the host
+```
+
+If `dfu-util` reports a permission error, run `sudo ./recover.sh smart_dsu` (the build is already done). These commands are from
+the ocelot README and scripts as of 2026-12. They were not re-run for this guide.
+
+Notes on the old instructions:
+- `firmware/smart_dsu/` no longer has a `recover.sh`. It is at the repository root and takes the project name.
+- Without Docker, `./get_sdk.sh` installs the toolchain, but it asks for `python-pip` (use `python3-pip`) and does not install
+  `dfu-util`.
+
+## 2. Wire it
+
+Use eFiniLan's diagram for the connector cavities:
+[radar_acc_filter.png](https://github.com/eFiniLan/radar_acc_filter/blob/master/assets/radar_acc_filter.png).
+It shows a panda; the ocelot Pro equivalents are:
+
+| signal | `90980-12519` (car side) | ocelot Pro | `90980-12520` (radar side) |
+|---|---|---|---|
+| car CAN H / L | CAN H / L | **CAN1 H / L** | – |
+| radar CAN H / L | – | **CAN3 H / L** | CAN H / L |
+| switched +12 V (`IGB`) | `IGB` | **12V** (this pin is the board's 12 V *input*) | `IGB` |
+| ground (`SGND`) | `SGND` | **GND** | `SGND` |
+| the two "direct" wires | straight through | – | straight through |
+
+- **CAN1 faces the car, CAN3 faces the radar ●.** The board blocks the radar's `0x343` once openpilot's `0x343` arrives on
+  CAN1. Swap them and nothing is blocked: the check reports `radar_0x343_blocked FAIL`.
+- **Terminate CAN3 ●:** bridge the `JL2` pads on the back of the board with solder (built-in resistor). The panda build used a
+  120 Ω resistor across CAN3 H / L instead.
+- **Power:** use the `12V` input pin. `IGN_OUT` is a switched 12 V *output*. The panda diagram's `IGNITION` wire has no
+  ocelot equivalent; leave it out.
+- **Never plug the comma's OBD-C cable into the ocelot's USB-C port.** The ocelot README warns it can burn the 5 V rail. USB-C is
+  only for flashing and debugging.
+- Twist each CAN pair. Before going to the car, check every pass-through wire end to end, and that CAN H / L do not short to
+  12 V or ground.
+
+## 3. Install
+
+With the car off:
+1. Lift or remove the plastic air-guide cover at the front, under the hood. Pry up the centre of each clip with a small
+   screwdriver, then pull the clip. There may be two bolts to the frame.
+2. The radar sits behind the Toyota emblem. Its connector latch is stiff: press the tab firmly and pull the plug straight off.
+3. Plug the adapter in between: `90980-12520` into the radar, the car's plug into `90980-12519`.
+4. Secure the board and wires away from hot or moving parts. Protect the board from water (enclosure or heat shrink).
+
+## 4. Software
+
+Install a fork from the table above and turn on its openpilot longitudinal toggle (the name varies: "openpilot
+longitudinal", "alpha longitudinal"). Restart the car so the fork sees the board at start-up. With openpilot longitudinal
+active, the fork's experimental mode becomes available.
+
+## 5. Check it worked
+
+You do not need to open anything. The comma records the car bus, and the board's behaviour shows in the logs.
+
+1. Drive (or just start the car and let openpilot start; the handover happens at start-up).
+2. Get the `rlog` of segment 0 of that drive, from comma connect or over SSH. A qlog is not enough.
+3. Run (needs an openpilot checkout for its `LogReader`):
+
+```bash
+OPENPILOT=/path/to/openpilot python tools/check_can_filter.py rlog.zst
+```
+
+| check | PASS means | if not |
+|---|---|---|
+| `board_seen` | `0x2FF` present, about 50 Hz, valid checksums: the fork can detect the board | board unpowered, not flashed, or CAN1 not on the car side |
+| `radar_left_on` | openpilot sent no "stop transmitting" command to the radar; the radar's PCS messages keep coming. Other UDS frames are openpilot's normal start-up firmware query | the fork did not see the board at start-up and disabled the radar |
+| `radar_0x343_blocked` | while openpilot sends `0x343`, none of the radar's reach the car | CAN1 / CAN3 swapped, or not smart_dsu firmware |
+| `permit_braking_edit` | the board passed the radar's `PERMIT_BRAKING` 0: the edit is in | WARN: likely unedited firmware (see step 1) |
+
+Four logs, checked with the tool ([`can_filter_check.json`](../data/summaries/can_filter_check.json)):
+
+| case | board | blocked | radar left on | edit |
+|---|---|---|---|---|
+| A: ocelot Pro, edited, StarPilot openpilot long (2026-12-06) | ● 4,435 frames, 50.9 Hz | ● radar's last `0x343` 0.027 s before openpilot's first, 0 after | ● 0 disable commands, 1,737 radar `0x344` frames | ● `PERMIT_BRAKING` 0 on 379 / 379 relayed |
+| B: pre-built board, sunnypilot openpilot long | ● | ● 0 radar frames after takeover | ● | WARN: `PERMIT_BRAKING` 1 on 329 / 329 |
+| B: same board, stock cruise | ● | (openpilot not sending) | ● | WARN: 1 on 2,031 / 2,031 |
+| no board, stock cruise | FAIL | – | ● | – |
+
+**The board's status byte reads 5 most of the time. That is normal ●.** `STATE` is 0 while the board passes the radar's
+`0x343`. About 0.5 s after it last passed one (openpilot took over), it reads 5, which opendbc names `FAULT_TIMEOUT`. It reads
+3 for a moment at power-up. A fork that treated 5 as a fault would flag every openpilot-longitudinal drive.
+
+## How the board works
+
+From `firmware/smart_dsu/main.c` (●, matches the logs above):
+- **Frames both ways are relayed unchanged** except two. The radar's `0x343` is dropped from the moment a `0x343` arrives from
+  the car side (openpilot). After a timeout without one, the radar's is passed again, so stock cruise comes back. The radar's
+  `0x344` is changed only if something sends the board's AEB override frame (`0xF11`). openpilot does not.
+- **`0x2FF` heartbeat**, sent on every other timer tick (about 50 Hz in the logs), 4 bytes:
+  - byte 0 bit 7: the follow-distance button, copied from the radar's own `0x343` `DISTANCE` bit on the radar side, so it
+    still works while that frame is blocked;
+  - byte 1: the board's optional override modes (`0xF10` ACC, `0xF11` AEB), always 0 with openpilot;
+  - byte 2: `STATE` (high nibble) and a counter;
+  - byte 3: Toyota checksum.
+- A UDS request passes the board like any other frame. The radar answered openpilot's firmware query through it in case A. So
+  a radar disable sent by stock openpilot reaches the radar too.
+
+## Scope
+
+- Logs: one RAV4 Hybrid 2022 (radar firmware `8821F0R03100`, ocelot Pro, edited) and one RAV4 Hybrid 2025 (pre-built
+  smartDSU-type board, unedited, and later without it). Other radar-ACC Toyotas use the same message layout in opendbc but
+  are not observed here ○.
+- Wiring and connector cavities: from eFiniLan's diagram and the ocelot Pro hardware README; not re-measured here.
+- Flashing: from the ocelot repository; not re-run here.
+- Credits: the original forum guide, wocsor's `smart_dsu`, RetroPilot's ocelot, and eFiniLan's `radar_acc_filter`.

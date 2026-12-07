@@ -8,6 +8,7 @@ ARS510) work lives in its own repository, `ds-sebastian/ars510-radar`. This one 
 - **The dash**: the LTA icon, lane-line highlight and "follow-up" dots, and how openpilot can drive them.
 - **openpilot longitudinal: radard lead dropouts**: when radard drops a radar-tracked lead, and a lead-hold fix to test (14).
 - **LKA on StarPilot 7.0.3**: a low-pass steering patch that looked good in simulation but made the car weave on the road, and which StarPilot settings help this car (15).
+- **Radar CAN filter**: how to build and check the board that lets openpilot control speed while the radar keeps stock AEB (16).
 
 Confidence marks: ● confirmed (observed on the car or in logs at the stated scope), ◐ likely (derived, or inferred with
 strong support), ○ candidate (plausible, untested). Every number links to a summary JSON in [`data/summaries`](data/summaries)
@@ -53,6 +54,7 @@ before installing anything.
 | PR evidence pack | every table and figure for the upstream PR in one page | | [13](docs/13_pr_evidence.md) |
 | radard lead dropouts (openpilot longitudinal: openpilot master, sunnypilot, StarPilot 7.0) | radard (the same logic in openpilot master, sunnypilot and StarPilot 7.0) drops a radar-tracked lead while the camera is unsure: 6.2 dropouts ≥ 0.5 s per long-control hour [3.3, 10.0], one ending in a late −3.0 m/s² brake; a narrow lead-hold fix with tester diffs for openpilot master, sunnypilot and StarPilot 7.0.3; measured on one RAV4 / ARS510 | ● logs, ◐ fix (replay) | [14](docs/14_radard_lead_dropouts.md) |
 | LKA on StarPilot 7.0.3: low-pass patch and settings | a 1 Hz low-pass on the error feeding P and friction (RAV4 2022 only) calmed the command in simulation but on the road made the car overshoot at 0.5-0.7 Hz (a weave the driver felt): do not use; Highway Smoothing has no effect on this car (bypassed while the steering-limited flag is set, ~half the time); Lead Approach Buffer +0.5 m closest gap; Curve Speed Controller −20 % time at the torque limit | ● patch (road), ◐ settings (simulation) | [15](docs/15_lka_lowpass_and_starpilot_settings.md) |
+| Radar CAN filter guide (ocelot Pro + smart_dsu) | keeps stock AEB and radar leads with openpilot longitudinal on radar-ACC Toyotas; build, the 2022 RAV4 firmware edit, wiring, which forks use it (not upstream), and a log check that the board works | ● logs (2 cars) + source | [16](docs/16_radar_can_filter.md) |
 | Dash: LTA icon and follow-up dots | 0x412 `LKAS_STATUS` 2 = green icon, `BARRIERS` 0 = highlight off, bit 38 = the three dots | ● on the dash | [07](docs/07_dash_lta_display.md) |
 
 ## Can LTA beat LKA?

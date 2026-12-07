@@ -1,0 +1,212 @@
+{
+ "A: ocelot Pro, smart_dsu with the edit, openpilot long (StarPilot), 2026-12-06": {
+  "duration_s": 87.1,
+  "checks": {
+   "board_seen": {
+    "verdict": "PASS",
+    "frames": 4435,
+    "rate_hz": 50.9,
+    "lengths": {
+     "4": 4435
+    },
+    "checksum_ok": 4435
+   },
+   "radar_left_on": {
+    "verdict": "PASS",
+    "comm_control_to_radar": 0,
+    "radar_0x344_frames": 1737,
+    "other_radar_uds_frames": 7,
+    "note": "other UDS frames are openpilot's start-up firmware query (3E, 10 01, 10 03, 22 F181)"
+   },
+   "radar_0x343_blocked": {
+    "verdict": "PASS",
+    "openpilot_0x343_frames": 2517,
+    "radar_0x343_while_openpilot_sends": 0,
+    "last_radar_0x343_minus_first_openpilot_s": -0.027
+   },
+   "permit_braking_edit": {
+    "verdict": "PASS",
+    "relayed_frames": 379,
+    "PERMIT_BRAKING": {
+     "0": 379
+    },
+    "ACC_TYPE": {
+     "1": 379
+    },
+    "note": "PERMIT_BRAKING 0 passed through: the edit is in (unedited firmware forces 1)"
+   }
+  },
+  "heartbeat": {
+   "state_counts": {
+    "0": 599,
+    "5": 3836
+   },
+   "state_runs": [
+    [
+     0.05,
+     0
+    ],
+    [
+     11.94,
+     5
+    ]
+   ],
+   "ctrl_mode_byte1": {
+    "0": 4435
+   },
+   "button_frames": 0
+  }
+ },
+ "B: pre-built smartDSU board, unedited, openpilot long (sunnypilot)": {
+  "duration_s": 61.4,
+  "checks": {
+   "board_seen": {
+    "verdict": "PASS",
+    "frames": 3151,
+    "rate_hz": 51.3,
+    "lengths": {
+     "4": 3151
+    },
+    "checksum_ok": 3151
+   },
+   "radar_left_on": {
+    "verdict": "PASS",
+    "comm_control_to_radar": 0,
+    "radar_0x344_frames": 1218,
+    "other_radar_uds_frames": 7,
+    "note": "other UDS frames are openpilot's start-up firmware query (3E, 10 01, 10 03, 22 F181)"
+   },
+   "radar_0x343_blocked": {
+    "verdict": "PASS",
+    "openpilot_0x343_frames": 1702,
+    "radar_0x343_while_openpilot_sends": 0,
+    "last_radar_0x343_minus_first_openpilot_s": 0.0
+   },
+   "permit_braking_edit": {
+    "verdict": "WARN",
+    "relayed_frames": 329,
+    "PERMIT_BRAKING": {
+     "1": 329
+    },
+    "ACC_TYPE": {
+     "1": 329
+    },
+    "note": "PERMIT_BRAKING 1 on every relayed frame: likely unedited firmware (forces the bit)"
+   }
+  },
+  "heartbeat": {
+   "state_counts": {
+    "3": 18,
+    "5": 2606,
+    "0": 527
+   },
+   "state_runs": [
+    [
+     0.04,
+     3
+    ],
+    [
+     0.39,
+     5
+    ],
+    [
+     0.48,
+     0
+    ],
+    [
+     10.85,
+     5
+    ]
+   ],
+   "ctrl_mode_byte1": {
+    "0": 3151
+   },
+   "button_frames": 0
+  }
+ },
+ "B: same board, stock ACC": {
+  "duration_s": 61.4,
+  "checks": {
+   "board_seen": {
+    "verdict": "PASS",
+    "frames": 3120,
+    "rate_hz": 50.8,
+    "lengths": {
+     "4": 3120
+    },
+    "checksum_ok": 3120
+   },
+   "radar_left_on": {
+    "verdict": "PASS",
+    "comm_control_to_radar": 0,
+    "radar_0x344_frames": 1219,
+    "other_radar_uds_frames": 0,
+    "note": "other UDS frames are openpilot's start-up firmware query (3E, 10 01, 10 03, 22 F181)"
+   },
+   "radar_0x343_blocked": {
+    "verdict": "SKIP",
+    "note": "openpilot sent no 0x343 in these logs (longitudinal off?)"
+   },
+   "permit_braking_edit": {
+    "verdict": "WARN",
+    "relayed_frames": 2031,
+    "PERMIT_BRAKING": {
+     "1": 2031
+    },
+    "ACC_TYPE": {
+     "1": 2031
+    },
+    "note": "PERMIT_BRAKING 1 on every relayed frame: likely unedited firmware (forces the bit)"
+   }
+  },
+  "heartbeat": {
+   "state_counts": {
+    "3": 19,
+    "5": 5,
+    "0": 3096
+   },
+   "state_runs": [
+    [
+     0.04,
+     3
+    ],
+    [
+     0.41,
+     5
+    ],
+    [
+     0.49,
+     0
+    ]
+   ],
+   "ctrl_mode_byte1": {
+    "0": 3120
+   },
+   "button_frames": 0
+  }
+ },
+ "no board (second car, filter removed), stock ACC": {
+  "duration_s": 61.4,
+  "checks": {
+   "board_seen": {
+    "verdict": "FAIL",
+    "note": "no 0x2FF on bus 0: forks will not detect the board; with openpilot longitudinal on they disable the radar instead"
+   },
+   "radar_left_on": {
+    "verdict": "PASS",
+    "comm_control_to_radar": 0,
+    "radar_0x344_frames": 1224,
+    "other_radar_uds_frames": 0,
+    "note": "other UDS frames are openpilot's start-up firmware query (3E, 10 01, 10 03, 22 F181)"
+   },
+   "radar_0x343_blocked": {
+    "verdict": "SKIP",
+    "note": "openpilot sent no 0x343 in these logs (longitudinal off?)"
+   },
+   "permit_braking_edit": {
+    "verdict": "SKIP",
+    "note": "no board: these are the radar's own bits"
+   }
+  }
+ }
+}
