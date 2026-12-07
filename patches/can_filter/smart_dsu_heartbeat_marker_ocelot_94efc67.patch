@@ -1,0 +1,46 @@
+diff --git a/firmware/smart_dsu/main.c b/firmware/smart_dsu/main.c
+index 15b4d24..e4d6e4e 100644
+--- a/firmware/smart_dsu/main.c
++++ b/firmware/smart_dsu/main.c
+@@ -198,6 +198,19 @@ uint8_t toyota_checksum(uint32_t addr, uint8_t *dat, int len){
+ 
+ #define CAN_UPDATE  0xF0 //bootloader
+ #define COUNTER_CYCLE 0xFU
++
++// Build marker reported in byte 1 of the 0x2FF heartbeat, so the firmware can be identified from a car-bus log.
++// Byte 1 bits 0-1 stay ctrl_mode (0xF10 / 0xF11 overrides). The new bits are not read by openpilot or its forks
++// (opendbc's SDSU message defines only FD_BUTTON and STATE):
++//   bit 2     1 = PASS_RADAR_ACC_BITS: the radar's 0x343 is relayed with its own ACC_TYPE / PERMIT_BRAKING
++//   bits 3-7  SDSU_MARKER_VERSION (1-31); all of bits 2-7 zero = a build without the marker
++// Set PASS_RADAR_ACC_BITS 1 for radar-ACC cars whose radar sets PERMIT_BRAKING itself (RAV4 2022+): this replaces
++// commenting out the three bit-forcing lines by hand. 0 keeps the original behaviour (force both bits to 1).
++#ifndef PASS_RADAR_ACC_BITS
++#define PASS_RADAR_ACC_BITS 1
++#endif
++#define SDSU_MARKER_VERSION 1U
++#define SDSU_MARKER ((uint8_t)(((SDSU_MARKER_VERSION & 0x1FU) << 3) | ((PASS_RADAR_ACC_BITS ? 1U : 0U) << 2)))
+ uint8_t counter = 0;
+ 
+ void CAN1_TX_IRQ_Handler(void) {
+@@ -413,10 +426,12 @@ void CAN3_RX0_IRQ_Handler(void) {
+           // for now, just set this flag until the next reboot
+         } else { 
+           if(dat[7] == toyota_checksum(address, dat, 8)) {
++            #if !PASS_RADAR_ACC_BITS
+             // add permit_braking and recompute the checksum
+             dat[2] &= 0x3F; // mask off the top 2 bits
+             dat[2] |= (1 << 6U); // SET_ME_X01
+             dat[3] |= (1 << 6U); // permit_braking
++            #endif
+             if (enable_acc){ 
+               // modify this before sending to the car only if requested
+               dat[0] = (acc_cmd >> 8U);
+@@ -501,7 +516,7 @@ void TIM3_IRQ_Handler(void) {
+     if ((CAN1->TSR & CAN_TSR_TME0) == CAN_TSR_TME0) {
+       uint8_t dat[4];
+       dat[0] = (distance_button) << 7U;
+-      dat[1] = ctrl_mode;
++      dat[1] = (ctrl_mode & 0x3U) | SDSU_MARKER;
+       dat[2] = ((state & 0xFU) << 4) | (counter);
+       dat[3] = toyota_checksum(0x2FF, dat, 4);
+ 

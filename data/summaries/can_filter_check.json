@@ -34,6 +34,10 @@
      "1": 379
     },
     "note": "PERMIT_BRAKING 0 passed through: the edit is in (unedited firmware forces 1)"
+   },
+   "firmware_marker": {
+    "verdict": "INFO",
+    "note": "no marker: firmware built without the heartbeat-marker patch"
    }
   },
   "heartbeat": {
@@ -51,7 +55,7 @@
      5
     ]
    ],
-   "ctrl_mode_byte1": {
+   "ctrl_mode": {
     "0": 4435
    },
    "button_frames": 0
@@ -92,6 +96,10 @@
      "1": 329
     },
     "note": "PERMIT_BRAKING 1 on every relayed frame: likely unedited firmware (forces the bit)"
+   },
+   "firmware_marker": {
+    "verdict": "INFO",
+    "note": "no marker: firmware built without the heartbeat-marker patch"
    }
   },
   "heartbeat": {
@@ -118,7 +126,7 @@
      5
     ]
    ],
-   "ctrl_mode_byte1": {
+   "ctrl_mode": {
     "0": 3151
    },
    "button_frames": 0
@@ -157,6 +165,10 @@
      "1": 2031
     },
     "note": "PERMIT_BRAKING 1 on every relayed frame: likely unedited firmware (forces the bit)"
+   },
+   "firmware_marker": {
+    "verdict": "INFO",
+    "note": "no marker: firmware built without the heartbeat-marker patch"
    }
   },
   "heartbeat": {
@@ -179,7 +191,7 @@
      0
     ]
    ],
-   "ctrl_mode_byte1": {
+   "ctrl_mode": {
     "0": 3120
    },
    "button_frames": 0
