@@ -115,6 +115,36 @@ Notes on the old instructions:
 - Without Docker, `./get_sdk.sh` installs the toolchain, but it asks for `python-pip` (use `python3-pip`) and does not install
   `dfu-util`.
 
+### Later updates over CAN, without removing the board
+
+Once the board is in the car, it can be reflashed over the car bus from the comma with
+[`tools/can_filter_flash.py`](../tools/can_filter_flash.py) ◐. The method is read from the ocelot source and tested against a
+simulated board (`tools/test_can_filter_flash.py`), but not yet on a car. How it works:
+- smart_dsu reboots into its loader on CAN id `0xF0` with a fixed key.
+- The ocelot bootloader then takes the new image over CAN (ids `0x1` / `0x2`) with the same commands as USB flashing.
+- The bootloader itself is never erased. A failed transfer leaves the board waiting in its loader, so you can retry, or flash over USB.
+
+What it needs:
+- **A debug build of the comma's panda firmware.** Only that build can send ids other than openpilot's own. A release build
+  refuses, and the script stops before sending anything.
+- **openpilot stopped** (`sudo systemctl stop comma`, or `tmux kill-server`). Reboot the device afterwards.
+- **The car parked, ignition on.** The script checks that the board's heartbeat is present and the car's speed (`0xB4`) is 0,
+  and asks you to type `FLASH`. While the board is in its loader the radar is cut off from the car: expect PCS and cruise
+  warnings until you restart the car.
+
+Copy the script and the signed image (`firmware/obj/smart_dsu.bin.signed`) to the device, for example to `/data/tmp/`, then
+over SSH:
+
+```bash
+sudo systemctl stop comma
+cd /data/openpilot                                                                       # so `panda` imports
+python /data/tmp/can_filter_flash.py /data/tmp/smart_dsu.bin.signed --dry-run   # checks only, sends nothing
+python /data/tmp/can_filter_flash.py /data/tmp/smart_dsu.bin.signed             # flashes after the checks and your confirmation
+sudo reboot
+```
+
+Afterwards the script waits for the heartbeat and prints the marker (`0xc` with step 1's patch).
+
 ## 2. Wire it
 
 Use eFiniLan's diagram for the connector cavities:
