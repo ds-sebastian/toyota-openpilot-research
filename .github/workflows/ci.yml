@@ -21,5 +21,7 @@ jobs:
       - run: ruff check --select E,F,W --line-length 160 tools/
       - name: figures regenerate from the summaries
         run: LTA_DATA=data/summaries python tools/lta_limits_figure.py --out /tmp/figs
+      - name: CAN filter flasher against a simulated board
+        run: python tools/test_can_filter_flash.py
       - name: doc links resolve
         run: python tools/check_links.py
