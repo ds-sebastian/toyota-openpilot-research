@@ -12,7 +12,11 @@ the rlogs the device records, and compares that with the smart_dsu source (Retro
      a relayed PERMIT_BRAKING 0 means the edit is in
   5. firmware marker (only boards flashed with patches/can_filter/smart_dsu_heartbeat_marker_*.patch): 0x2FF byte 1
      bits 3-7 = marker version, bit 2 = radar ACC bits passed unmodified; bits 2-7 all zero = a build without the marker
-  6. extras: heartbeat STATE (0 relaying the radar, 5 = relay timeout = normal under openpilot long), ctrl_mode byte,
+  6. radar ACC mirror (boards flashed with patches/can_filter/smart_dsu_radar_acc_mirror_*.patch, marker version 2):
+     the radar's own 0x343, unmodified, under MIRROR_ID on bus 0. Checks the checksum, that it keeps coming while
+     openpilot drives, and that it matches the frames the board relays before the takeover; summarises the radar's
+     ACCEL_CMD, lead and fault bits from it
+  7. extras: heartbeat STATE (0 relaying the radar, 5 = relay timeout = normal under openpilot long), ctrl_mode byte,
      follow-distance button presses
 
 Use rlogs (qlogs drop most CAN). Segment 0 of a drive shows the start-up handover; any later segment works for 1-3.
@@ -31,10 +35,9 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, os.environ.get("OPENPILOT", str(ROOT.parent / "openpilot")))
-from openpilot.tools.lib.logreader import LogReader  # noqa: E402
 
 RADAR_UDS_SUB = 0x0F  # the radar's sub-address on 0x750
+MIRROR_ID = 0x543  # smart_dsu RADAR_ACC_MIRROR_ID (patches/can_filter/smart_dsu_radar_acc_mirror_*.patch)
 
 
 def toyota_checksum(addr: int, dat: bytes) -> int:
@@ -42,7 +45,10 @@ def toyota_checksum(addr: int, dat: bytes) -> int:
 
 
 def read(paths):
-  out = {"hb": [], "radar343": [], "op343": [], "radar344": 0, "radar_uds_sent": [], "aa": 0, "t_end": 0.0}
+  sys.path.insert(0, os.environ.get("OPENPILOT", str(ROOT.parent / "openpilot")))
+  from openpilot.tools.lib.logreader import LogReader
+
+  out = {"hb": [], "radar343": [], "op343": [], "radar344": 0, "radar_uds_sent": [], "aa": 0, "mirror": [], "t_end": 0.0}
   t0 = None
   for p in paths:
     for msg in LogReader(str(p), sort_by_time=True):
@@ -50,7 +56,10 @@ def read(paths):
       t0 = t if t0 is None else t0
       t -= t0
       out["t_end"] = t
-      w = msg.which()
+      try:
+        w = msg.which()
+      except Exception:  # event types of a fork that this openpilot checkout's schema lacks
+        continue
       if w == "can":
         for f in msg.can:
           if f.src == 0 and f.address == 0x2FF:
@@ -63,6 +72,8 @@ def read(paths):
             out["radar344"] += 1
           elif f.src == 0 and f.address == 0x2AA:
             out["aa"] += 1
+          elif f.src == 0 and f.address == MIRROR_ID:
+            out["mirror"].append((t, bytes(f.dat)))
       elif w == "sendcan":
         for f in msg.sendcan:
           d = bytes(f.dat)
@@ -71,8 +82,17 @@ def read(paths):
   return out
 
 
+def accel_cmd(x: bytes) -> float:
+  """0x343 ACCEL_CMD, 7|16 big-endian signed, 0.001 m/s^2."""
+  v = (x[0] << 8) | x[1]
+  return (v - 0x10000 if v & 0x8000 else v) * 0.001
+
+
 def check(paths):
-  d = read(paths)
+  return check_data(read(paths))
+
+
+def check_data(d):
   dur = d["t_end"]
   hb, r343, op = d["hb"], d["radar343"], d["op343"]
   res = {"duration_s": round(dur, 1), "checks": {}}
@@ -143,7 +163,56 @@ def check(paths):
     else:
       put("firmware_marker", "WARN", {"note": "byte 1 marker bits change within the log", "values": {hex(k): v for k, v in markers.items()}})
 
-  # 6 extras
+  # 6 radar ACC mirror
+  mir = d.get("mirror", [])
+  version = None
+  if hb:
+    vs = Counter((x[1] & 0xFC) >> 3 for _, x in hb if len(x) > 1)
+    version = vs.most_common(1)[0][0] if vs else None
+  if not mir:
+    if version is not None and version >= 2:
+      put("radar_acc_mirror", "FAIL", {"note": f"marker version {version} (mirror build) but no 0x{MIRROR_ID:X} on bus 0"})
+    else:
+      put("radar_acc_mirror", "SKIP", {"note": f"no 0x{MIRROR_ID:X}: firmware without the mirror patch"})
+  else:
+    ok = sum(len(x) == 8 and x[7] == toyota_checksum(MIRROR_ID, x) for _, x in mir)
+    detail = {"frames": len(mir), "rate_hz": round(len(mir) / dur, 1) if dur else None, "checksum_ok": ok}
+    verdict = "PASS" if ok == len(mir) else "FAIL"
+    # before the takeover: every relayed radar frame should have a mirror frame with the same bytes 0-6 (the relayed
+    # copy differs only where PASS_RADAR_ACC_BITS 0 forces ACC_TYPE / PERMIT_BRAKING)
+    if r343:
+      import bisect
+      mt = [t for t, _ in mir]
+      matched = 0
+      for t, x in r343:
+        i = bisect.bisect_left(mt, t - 0.02)
+        while i < len(mt) and mt[i] <= t + 0.02:
+          y = mir[i][1]
+          if y[:2] == x[:2] and y[4:7] == x[4:7] and (y[2] & 0x3F) == (x[2] & 0x3F) and (y[3] & 0xBF) == (x[3] & 0xBF):
+            matched += 1
+            break
+          i += 1
+      detail["relayed_frames_matched"] = f"{matched}/{len(r343)}"
+      if matched < 0.95 * len(r343):
+        verdict = "FAIL"
+    if op:
+      t_op0, t_op1 = min(op), max(op)
+      under = [x for t, x in mir if t_op0 + 0.3 < t <= t_op1 and ok == len(mir)]
+      detail["frames_while_openpilot_sends"] = len(under)
+      if len(under) == 0 and t_op1 - t_op0 > 2:
+        verdict = "FAIL"
+      if under:
+        acc = [accel_cmd(x) for x in under]
+        detail["radar_while_openpilot_sends"] = {
+          "accel_cmd_min": round(min(acc), 3), "accel_cmd_max": round(max(acc), 3),
+          "lead_frames": sum((x[2] >> 5) & 1 for x in under),
+          "acc_malfunction_frames": sum((x[2] >> 2) & 1 for x in under),
+          "radar_dirty_frames": sum((x[2] >> 3) & 1 for x in under),
+          "distance_bit_frames": sum((x[2] >> 4) & 1 for x in under),
+          "permit_braking_frames": sum((x[3] >> 6) & 1 for x in under)}
+    put("radar_acc_mirror", verdict, detail)
+
+  # 7 extras
   if hb:
     runs, last = [], None
     for t, x in hb:
