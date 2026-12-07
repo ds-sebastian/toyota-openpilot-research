@@ -103,7 +103,7 @@ git apply /path/to/toyota-openpilot-research/patches/can_filter/smart_dsu_radar_
   the first drive with it, check that `board_seen` still reads about 51 Hz and the radar's `0x344` about 20 Hz (case A:
   50.9 Hz and 1,737 frames in 87 s).
 
-Built with both settings (`-Werror`, 2026-12-07); not yet flashed or driven ○.
+Built with both settings (`-Werror`, 2026-12-07). Flashed over CAN on case A's car (2026-12-07, below); not yet driven ○.
 
 **Without the patch:** in `firmware/smart_dsu/main.c`, `CAN3_RX0_IRQ_Handler`, case `DSU_ACC_CONTROL`, comment out the three
 lines that rewrite the radar's ACC frame. Leave the `dat[7] = toyota_checksum(...)` line below them; it then recomputes the same
@@ -144,44 +144,72 @@ Notes on the old instructions:
 ### Later updates over CAN, without removing the board
 
 Once the board is in the car, it can be reflashed over the car bus from the comma with
-[`tools/can_filter_flash.py`](../tools/can_filter_flash.py) ◐. The method is read from the ocelot source and tested against a
-simulated board (`tools/test_can_filter_flash.py`, in CI), but **not yet on a car**. How it works:
+[`tools/can_filter_flash.py`](../tools/can_filter_flash.py) ●. It worked on case A's car (ocelot Pro flashed in 2022 with the
+forum guide, comma 3X on StarPilot) on 2026-12-07: the dry run passed, then the board took the image and came back with marker
+`0x14` (step 1 + mirror patch) in under a minute, no USB. The protocol is also tested against a simulated board
+(`tools/test_can_filter_flash.py`, in CI). How it works:
 - smart_dsu reboots into its loader on CAN id `0xF0` with a fixed key.
-- The ocelot bootloader then takes the new image over CAN (ids `0x1` / `0x2`) with the same commands as USB flashing.
+- The ocelot bootloader then takes the new image over CAN (ids `0x1` / `0x2`) with the same commands as USB flashing. It erases
+  only the app sector (sector 1); the bootloader itself (sector 0) is never erased, so it **cannot be updated over CAN**.
 - smart_dsu builds have put this CAN loader in the bootloader since the first ocelot release (2022, read from the build
-  configuration), so a board flashed over USB from that repository should have it.
-- The bootloader itself is never erased.
+  configuration), so a board flashed over USB from that repository has it.
 
 What it needs:
+- **A bootloader that accepts the image's signature.** `scons` signs the image with the repository's debug key. Bootloaders built
+  without `RELEASE`, which includes every board flashed with ocelot's `recover.sh` / `flash_docker.sh`, accept it. A board
+  flashed with a release-signed build would refuse it (the flash then fails at the entry step, with nothing erased).
+- **An image from the same ocelot era as the board's bootloader.** The bootloader and the app share the linker script, the
+  signing and the CAN loader. ocelot reorganised its build after commit `34896bb` (2025-02): if the board was flashed before
+  2025-04 (the forum guide's `firmware/smart_dsu/recover.sh`), build from `34896bb` with `cd firmware && GATEWAY=1 SDSU=1
+  scons -u` (image `firmware/obj/panda.bin.signed`). Both patches apply there unchanged. Everything the bootloader and app share
+  is identical from the first ocelot release up to `34896bb`, so one build serves all boards of that era. Boards flashed later
+  use the current repository and `firmware/obj/smart_dsu.bin.signed`.
 - **A debug build of the comma's panda firmware.** Only that build can send ids other than openpilot's own. A release build
-  refuses, and the script stops before sending anything (`--dry-run` tells you which you have).
+  refuses, and the script stops before sending anything (`--dry-run` tells you which you have). Development builds of the forks
+  (for example StarPilot's dev mode) are debug builds: `/data/openpilot/panda/board/obj/gitversion.h` ends in `DEBUG`.
 - **openpilot stopped** (`sudo systemctl stop comma`). Reboot the device afterwards.
 - **The car parked, ignition on.** The script listens first and refuses unless the board's heartbeat is present and the car's
   speed (`0xB4`) is 0. Only then does it switch the panda to all-output, which also disconnects the camera from the car bus until
   the script switches back. Finally it asks you to type `FLASH`.
 - While the board is in its loader, the radar is cut off from the car: expect PCS and cruise warnings until the car is restarted.
 
-Copy the script and the signed image (`firmware/obj/smart_dsu.bin.signed`) to the device, for example to `/data/tmp/`, then
-over SSH:
+Copy the script and the signed image to the device, for example to `/data/tmp/`, check the image's `sha256sum` against the one
+you built, then over SSH:
 
 ```bash
-sudo systemctl stop comma
-cd /data/openpilot                                                                       # so `panda` imports
-python /data/tmp/can_filter_flash.py /data/tmp/smart_dsu.bin.signed --dry-run   # checks only, sends nothing
-python /data/tmp/can_filter_flash.py /data/tmp/smart_dsu.bin.signed             # flashes after the checks and your confirmation
+sudo systemctl stop comma                                   # wait about 10 s for openpilot to release the panda
+cd /data/openpilot                                          # so `panda` imports
+PY=/usr/local/venv/bin/python                               # plain `python` may not exist in an SSH shell
+PYTHONPATH=/data/openpilot $PY /data/tmp/can_filter_flash.py /data/tmp/smart_dsu.bin.signed --dry-run   # checks only, sends nothing
+PYTHONPATH=/data/openpilot setsid nohup $PY /data/tmp/can_filter_flash.py --yes /data/tmp/smart_dsu.bin.signed > /data/tmp/flash.log 2>&1
+cat /data/tmp/flash.log
 sudo reboot
 ```
 
-Afterwards the script waits for the heartbeat and prints the marker (`0xc` with step 1's patch). If something goes wrong:
+`setsid nohup` keeps the flash running if the SSH connection drops midway. Without it a dropped connection would kill the script
+between erase and write (recoverable with `--resume`, but avoidable). `--yes` skips the typed confirmation, which a detached
+run cannot answer. Run the dry run first and only then the real flash. On case A's car the real flash printed:
+
+```
+bus 0: 3994 frames in 2.0 s, board heartbeats 137, marker 0x0, speed frames 112, max speed 0.0 km/h
+About to flash. The radar is cut off from the car until the board restarts; PCS / cruise warnings are expected.
+flasher answered
+erased sectors [1]
+wrote 14824 bytes
+done: heartbeat back, marker 0x14. Restart the car to clear warnings, reboot the comma, then run tools/check_can_filter.py on the next drive
+```
+
+The first listen reads more heartbeats than 50 Hz gives (about 70 Hz here) because the panda hands over frames it buffered while
+openpilot was stopping. The marker after the flash says what runs: `0xc` for step 1's patch alone, `0x14` with the mirror, `0x0`
+for a build without the marker. Then restart the car and drive once with openpilot engaged, and check the log (step 5).
+
+If something goes wrong:
 
 | what the script says | the board | what to do |
 |---|---|---|
 | `REFUSED: …` | untouched | fix what it names |
 | `FAILED: … Nothing was erased.` | old firmware intact; it may sit in its loader | switch the car off and on: it boots its old firmware |
 | `FAILED: … erased or incomplete` / no heartbeat after the reset | waits in its loader, no heartbeat, radar cut off | rerun with `--resume` (skips the entry step), or flash over USB |
-
-Not yet observed: whether the panda's frames on ids `0xF0`, `0x1` and `0x2` reach the board in the car the way openpilot's
-`0x343` and UDS frames do. If they don't, the script fails at the entry step, with nothing erased.
 
 ## 2. Wire it
 
@@ -281,6 +309,6 @@ From `firmware/smart_dsu/main.c` (●, matches the logs above):
   smartDSU-type board, unedited, and later without it). Other radar-ACC Toyotas use the same message layout in opendbc but
   are not observed here ○.
 - Wiring and connector cavities: from eFiniLan's diagram and the ocelot Pro hardware README; not re-measured here.
-- Flashing: from the ocelot repository; not re-run here. The patched firmware was built (both switch settings of each patch) but
-  not yet flashed or driven.
+- Flashing: USB flashing from the ocelot repository, not re-run here. Flashing over CAN was run once, on case A's car
+  (2026-12-07, marker `0x14`); the patched firmware is not yet driven.
 - Credits: the original forum guide, wocsor's `smart_dsu`, RetroPilot's ocelot, and eFiniLan's `radar_acc_filter`.

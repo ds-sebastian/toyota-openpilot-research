@@ -216,7 +216,8 @@ def flash(bus: Bus, image: dict, log=print, enter_wait: float = 5.0, resume: boo
 
 def pandad_running() -> bool:
   try:
-    return subprocess.run(["pgrep", "-f", "pandad"], capture_output=True).returncode == 0
+    # match the process name exactly: `pgrep -f pandad` also matched the ssh command line that ran this script
+    return subprocess.run(["pgrep", "-x", "pandad"], capture_output=True).returncode == 0
   except FileNotFoundError:
     return False
 
