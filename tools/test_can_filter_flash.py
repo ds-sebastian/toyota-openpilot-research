@@ -135,11 +135,12 @@ class SimBoard:
 
 
 class SimPanda:
-  def __init__(self, board, release=False):
+  def __init__(self, board, release=False, fail_send_at=None):
     self.board, self.release = board, release
     self.safety = cff.NO_OUTPUT
     self.sent = []
     self.modes = []
+    self.fail_send_at = fail_send_at  # raise like a panda SPI error on this send (0-based)
 
   def set_safety_mode(self, mode):
     self.modes.append(mode)
@@ -150,6 +151,8 @@ class SimPanda:
 
   def can_send(self, addr, dat, bus):
     assert self.safety == cff.ALL_OUTPUT, "sent a frame without all-output mode"
+    if self.fail_send_at is not None and len(self.sent) == self.fail_send_at:
+      raise OSError("simulated PandaSpiException")
     self.sent.append((addr, dat))
     self.board.rx(addr, dat)
     self.board.out.append(("echo", addr, dat))
@@ -252,6 +255,14 @@ def main():
 
   rc, board, panda, logs = run_case("dry run release", img, release=True, dry_run=True)
   check(rc == 1 and not panda.sent and "release build" in logs[-1], "dry run reports a release panda build")
+
+  board = SimBoard()
+  rc, board, panda, logs = run_case("panda error mid-write", img, board=board, panda=SimPanda(board, fail_send_at=300))
+  check(rc == 2 and board.mode == "flasher" and "--resume" in logs[-1] and panda.safety == cff.NO_OUTPUT,
+        "panda transport error mid-write: failure that points to --resume, no-output restored")
+  board = SimBoard()
+  rc, board, panda, logs = run_case("panda error at entry", img, board=board, panda=SimPanda(board, fail_send_at=0))
+  check(rc == 2 and board.mode == "app" and "Nothing was erased" in logs[-1], "panda error on the first send: failure, nothing erased")
 
   print(f"\n{len(failures)} failure(s)")
   return 1 if failures else 0

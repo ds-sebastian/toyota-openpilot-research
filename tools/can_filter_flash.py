@@ -85,10 +85,17 @@ class Bus:
     self.p, self.bus = panda, bus
 
   def send(self, addr: int, dat: bytes):
-    self.p.can_send(addr, bytes(dat), self.bus)
+    try:
+      self.p.can_send(addr, bytes(dat), self.bus)
+    except Exception as e:  # panda SPI / USB errors (e.g. PandaSpiException after its own retries)
+      raise FlashError(f"panda error while sending: {e!r}") from e
 
   def recv(self):
-    for m in self.p.can_recv():
+    try:
+      msgs = self.p.can_recv()
+    except Exception as e:
+      raise FlashError(f"panda error while receiving: {e!r}") from e
+    for m in msgs:
       addr, dat, src = (m[0], m[1], m[2]) if len(m) == 3 else (m[0], m[2], m[3])
       if src == self.bus:
         yield addr, bytes(dat)
@@ -231,7 +238,11 @@ def run(args, panda=None, confirm=input, log=print) -> int:
   bus = Bus(panda, args.bus)
 
   # 1. listen-only checks, before the safety mode is touched (all-output also closes the harness relay)
-  pf = preflight(bus, args.listen)
+  try:
+    pf = preflight(bus, args.listen)
+  except FlashError as e:
+    log(f"REFUSED: {e}; nothing sent")
+    return 1
   log(f"bus {args.bus}: {pf['frames']} frames in {args.listen} s, board heartbeats {pf['heartbeats']}, "
       f"marker {pf['marker'] if pf['marker'] is None else hex(pf['marker'])}, speed frames {pf['speed_frames']}, "
       f"max speed {pf['max_speed_kph']} km/h")
@@ -275,7 +286,12 @@ def run(args, panda=None, confirm=input, log=print) -> int:
             "the car off and on, and it boots its old firmware")
       return 2
     time.sleep(args.boot_wait)
-    post = preflight(bus, args.listen)
+    try:
+      post = preflight(bus, args.listen)
+    except FlashError as e:
+      log(f"FAILED: the image was written but the check after the reset failed ({e}). Run the tool again with --dry-run: "
+          "a heartbeat means the board runs the new image, none means rerun with --resume")
+      return 2
     if post["heartbeats"] < 10:
       log("FAILED: no heartbeat after the reset. The image likely failed the bootstub's signature check, so the board "
           "waits in its flasher: rerun with --resume and a correctly signed image, or flash over USB")
