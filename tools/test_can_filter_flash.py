@@ -23,14 +23,14 @@ FLASH_BASE = 0x08000000
 FLASH_SIZE = sum(cff.SECTOR_SIZES)
 
 
-def make_image(n_code: int) -> bytes:
+def make_image(n_code: int, good_sig: bool = True) -> bytes:
   body = bytes((i * 7 + 3) & 0xFF for i in range(n_code)) + b"VERS" + struct.pack("<I", 2)
   dat = struct.pack("<I", len(body)) + body[4:]
-  return dat + bytes(range(128))  # stand-in signature
+  return dat + (bytes(range(128)) if good_sig else bytes(128))  # stand-in signature; all zero = fails the check
 
 
 class SimBoard:
-  def __init__(self, enters=True, marker=0x00, speed_kph=0.0, heartbeat=True):
+  def __init__(self, enters=True, marker=0x00, speed_kph=0.0, heartbeat=True, drop_cf_at=None):
     self.flash = bytearray(b"\xff" * FLASH_SIZE)
     self.flash[0:0x4000] = b"\xb5" * 0x4000          # bootstub, must survive
     self.mode = "app" if heartbeat else "dead"
@@ -41,6 +41,7 @@ class SimBoard:
     self.resp, self.resp_idx = b"", 0
     self.counter = 0
     self.boots = 0
+    self.cf_seen, self.drop_cf_at = 0, drop_cf_at
 
   # ---- app (smart_dsu) ----
   def tick(self):
@@ -50,15 +51,18 @@ class SimBoard:
         d[3] = cff.toyota_checksum(0x2FF, bytes(d))
         self.out.append((0x2FF, bytes(d)))
         self.counter += 1
-    if self.mode != "dead":
-      v = int(self.speed * 100)
-      self.out.append((0xB4, bytes([0, 0, 0, 0, 0, v >> 8, v & 0xFF, 0])))
+    v = int(self.speed * 100)  # the car's speed frame, present whatever the board does
+    self.out.append((0xB4, bytes([0, 0, 0, 0, 0, v >> 8, v & 0xFF, 0])))
 
   def rx(self, addr, dat):
     if self.mode == "app" and addr == cff.ENTER_ADDR and dat == cff.ENTER_DATA and self.enters:
       self.mode = "flasher"
       self.locked, self.unlocked, self.prog = True, False, 0
     elif self.mode == "flasher" and addr == cff.BL_IN:
+      if dat[0] & 0xF0 == 0x20:
+        self.cf_seen += 1
+        if self.cf_seen == self.drop_cf_at:
+          return  # a lost frame on the bus
       self._isotp(dat)
 
   # ---- bootstub CAN flasher (spi_flasher.h) ----
@@ -125,7 +129,7 @@ class SimBoard:
     self.boots += 1
     app = bytes(self.flash[0x4000:])
     n = struct.unpack("<I", app[:4])[0]
-    ok = 8 <= n < len(app) and app[n - 8:n - 4] == b"VERS"
+    ok = 8 <= n < len(app) and app[n - 8:n - 4] == b"VERS" and app[n:n + 128] != bytes(128)
     self.mode = "app" if ok else "flasher"
     self.marker = 0x0C if ok else self.marker
 
@@ -135,8 +139,10 @@ class SimPanda:
     self.board, self.release = board, release
     self.safety = cff.NO_OUTPUT
     self.sent = []
+    self.modes = []
 
   def set_safety_mode(self, mode):
+    self.modes.append(mode)
     self.safety = mode if not (self.release and mode == cff.ALL_OUTPUT) else cff.NO_OUTPUT
 
   def health(self):
@@ -161,14 +167,14 @@ class SimPanda:
 
 
 def args_for(path, **kw):
-  base = {"image": path, "dry_run": False, "bus": 0, "listen": 0.05, "boot_wait": 0.0, "yes": True}
+  base = {"image": path, "dry_run": False, "resume": False, "bus": 0, "listen": 0.05, "boot_wait": 0.0, "yes": True}
   base.update(kw)
   return SimpleNamespace(**base)
 
 
-def run_case(name, image_bytes, board=None, release=False, confirm="FLASH", **kw):
+def run_case(name, image_bytes, board=None, release=False, confirm="FLASH", panda=None, **kw):
   board = board or SimBoard()
-  panda = SimPanda(board, release=release)
+  panda = panda or SimPanda(board, release=release)
   with tempfile.NamedTemporaryFile(suffix=".bin.signed", delete=False) as f:
     f.write(image_bytes)
   logs = []
@@ -207,16 +213,17 @@ def main():
   check(rc == 0 and board.flash[0x8000:0x8010] != b"\x00" * 16, "sectors are erased before programming")
 
   rc, board, panda, _ = run_case("dry", img, dry_run=True)
-  check(rc == 0 and not panda.sent and board.mode == "app", "dry run sends nothing")
+  check(rc == 0 and not panda.sent and board.mode == "app" and panda.safety == cff.NO_OUTPUT, "dry run sends nothing, restores no-output")
 
   rc, board, panda, logs = run_case("release", img, release=True)
   check(rc == 1 and not panda.sent, "release panda firmware: refused, nothing sent")
 
   rc, board, panda, _ = run_case("moving", img, board=SimBoard(speed_kph=12.5))
-  check(rc == 1 and not panda.sent, "car moving: refused, nothing sent")
+  check(rc == 1 and not panda.sent and cff.ALL_OUTPUT not in panda.modes, "car moving: refused before all-output, nothing sent")
 
-  rc, board, panda, _ = run_case("no board", img, board=SimBoard(heartbeat=False))
-  check(rc == 1 and not panda.sent, "no heartbeat: refused, nothing sent")
+  rc, board, panda, logs = run_case("no board", img, board=SimBoard(heartbeat=False))
+  check(rc == 1 and not panda.sent and cff.ALL_OUTPUT not in panda.modes and "--resume" in logs[-1],
+        "no heartbeat: refused before all-output, points to --resume")
 
   rc, board, panda, _ = run_case("no confirm", img, yes=False, confirm="no")
   check(rc == 1 and not panda.sent, "confirmation not typed: nothing sent")
@@ -225,7 +232,26 @@ def main():
   check(rc == 1 and not panda.sent, "malformed image: refused, nothing sent")
 
   rc, board, panda, logs = run_case("ignores entry", img, board=SimBoard(enters=False))
-  check(rc == 2 and board.mode == "app", "board does not enter the flasher: reported as failure")
+  check(rc == 2 and board.mode == "app" and "Nothing was erased" in logs[-1], "board does not enter the flasher: failure, nothing erased")
+
+  rc, board, panda, _ = run_case("resume while running", img, resume=True)
+  check(rc == 1 and not panda.sent and cff.ALL_OUTPUT not in panda.modes, "--resume with a running board: refused, nothing sent")
+
+  board = SimBoard(drop_cf_at=200)
+  rc, board, panda, logs = run_case("lost frame", img, board=board)
+  check(rc == 2 and board.mode == "flasher" and "--resume" in logs[-1], "frame lost mid-write: failure, board waits in its flasher")
+  board.drop_cf_at = None
+  rc, board, panda, logs = run_case("resume after lost frame", img, board=board, resume=True)
+  check(rc == 0 and board.mode == "app" and bytes(board.flash[0x4000:0x4000 + len(padded)]) == padded,
+        "--resume after the lost frame flashes the image")
+
+  rc, board, panda, logs = run_case("bad signature", make_image(14068, good_sig=False))
+  check(rc == 2 and board.mode == "flasher" and "--resume" in logs[-1], "image failing the signature: board stays in its flasher")
+  rc, board, panda, logs = run_case("resume after bad signature", img, board=board, resume=True)
+  check(rc == 0 and board.mode == "app", "--resume with a good image recovers it")
+
+  rc, board, panda, logs = run_case("dry run release", img, release=True, dry_run=True)
+  check(rc == 1 and not panda.sent and "release build" in logs[-1], "dry run reports a release panda build")
 
   print(f"\n{len(failures)} failure(s)")
   return 1 if failures else 0

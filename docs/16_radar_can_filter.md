@@ -119,18 +119,21 @@ Notes on the old instructions:
 
 Once the board is in the car, it can be reflashed over the car bus from the comma with
 [`tools/can_filter_flash.py`](../tools/can_filter_flash.py) ◐. The method is read from the ocelot source and tested against a
-simulated board (`tools/test_can_filter_flash.py`), but not yet on a car. How it works:
+simulated board (`tools/test_can_filter_flash.py`, in CI), but **not yet on a car**. How it works:
 - smart_dsu reboots into its loader on CAN id `0xF0` with a fixed key.
 - The ocelot bootloader then takes the new image over CAN (ids `0x1` / `0x2`) with the same commands as USB flashing.
-- The bootloader itself is never erased. A failed transfer leaves the board waiting in its loader, so you can retry, or flash over USB.
+- smart_dsu builds have put this CAN loader in the bootloader since the first ocelot release (2022, read from the build
+  configuration), so a board flashed over USB from that repository should have it.
+- The bootloader itself is never erased.
 
 What it needs:
 - **A debug build of the comma's panda firmware.** Only that build can send ids other than openpilot's own. A release build
-  refuses, and the script stops before sending anything.
-- **openpilot stopped** (`sudo systemctl stop comma`, or `tmux kill-server`). Reboot the device afterwards.
-- **The car parked, ignition on.** The script checks that the board's heartbeat is present and the car's speed (`0xB4`) is 0,
-  and asks you to type `FLASH`. While the board is in its loader the radar is cut off from the car: expect PCS and cruise
-  warnings until you restart the car.
+  refuses, and the script stops before sending anything (`--dry-run` tells you which you have).
+- **openpilot stopped** (`sudo systemctl stop comma`). Reboot the device afterwards.
+- **The car parked, ignition on.** The script listens first and refuses unless the board's heartbeat is present and the car's
+  speed (`0xB4`) is 0. Only then does it switch the panda to all-output, which also disconnects the camera from the car bus until
+  the script switches back. Finally it asks you to type `FLASH`.
+- While the board is in its loader, the radar is cut off from the car: expect PCS and cruise warnings until the car is restarted.
 
 Copy the script and the signed image (`firmware/obj/smart_dsu.bin.signed`) to the device, for example to `/data/tmp/`, then
 over SSH:
@@ -143,7 +146,16 @@ python /data/tmp/can_filter_flash.py /data/tmp/smart_dsu.bin.signed             
 sudo reboot
 ```
 
-Afterwards the script waits for the heartbeat and prints the marker (`0xc` with step 1's patch).
+Afterwards the script waits for the heartbeat and prints the marker (`0xc` with step 1's patch). If something goes wrong:
+
+| what the script says | the board | what to do |
+|---|---|---|
+| `REFUSED: …` | untouched | fix what it names |
+| `FAILED: … Nothing was erased.` | old firmware intact; it may sit in its loader | switch the car off and on: it boots its old firmware |
+| `FAILED: … erased or incomplete` / no heartbeat after the reset | waits in its loader, no heartbeat, radar cut off | rerun with `--resume` (skips the entry step), or flash over USB |
+
+Not yet observed: whether the panda's frames on ids `0xF0`, `0x1` and `0x2` reach the board in the car the way openpilot's
+`0x343` and UDS frames do. If they don't, the script fails at the entry step, with nothing erased.
 
 ## 2. Wire it
 

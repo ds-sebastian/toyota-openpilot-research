@@ -5,8 +5,10 @@ How it works (RetroPilot/ocelot source, read 2026-12):
   - smart_dsu reboots into its soft-loader when it receives CAN id 0xF0 with data ce fa ad de 1e 0b b0 0a on CAN1 (car side)
   - the ocelot bootstub (built with -DGATEWAY) then runs a CAN flasher on CAN1: ISO-TP requests on 0x1, replies on 0x2,
     carrying the same commands as USB flashing (0xb0 echo, 0xb1 unlock, 0xb2 erase sector, endpoint-2 data, 0xd8 reset)
-  - the flasher never erases sector 0 (the bootstub), so a failed transfer leaves the board in the flasher: run this again,
-    or flash over USB
+  - the flasher never erases sector 0 (the bootstub). A failure before the erase changes nothing (restart the car); after
+    it, the board waits in its flasher with no heartbeat: rerun with --resume, or flash over USB
+  - all-output mode also closes the comma harness relay (camera cut from the car bus) until the script restores no-output;
+    the listen-only checks run before it is set
 
 Requirements and risks:
   - the comma's panda must run a debug build (non-RELEASE, ALLOW_DEBUG): only that build offers the all-output safety mode
@@ -19,6 +21,7 @@ Requirements and risks:
 
     python can_filter_flash.py IMAGE --dry-run     # checks only, transmits nothing
     python can_filter_flash.py IMAGE               # checks, asks for confirmation, flashes
+    python can_filter_flash.py IMAGE --resume      # after a failed update: the board waits in its flasher (no heartbeat)
 
 Exit status: 0 flashed and heartbeat back, 1 refused by a check (nothing sent), 2 failed during or after flashing.
 """
@@ -45,7 +48,7 @@ REQ_IN = 0xC0                            # USB bmRequestType vendor | device-to-
 
 
 class FlashError(Exception):
-  pass
+  erased = False
 
 
 def toyota_checksum(addr: int, dat: bytes) -> int:
@@ -158,20 +161,22 @@ def preflight(bus: Bus, listen_s: float) -> dict:
   return {"frames": len(frames), "heartbeats": n_hb, "marker": marker, "speed_frames": len(v), "max_speed_kph": max(v) if v else None}
 
 
-def flash(bus: Bus, image: dict, log=print, enter_wait: float = 5.0) -> None:
-  for _ in range(3):
-    bus.send(ENTER_ADDR, ENTER_DATA)
-    time.sleep(0.02)
-  # wait for the heartbeat to stop: while smart_dsu still runs it relays car-side frames to the radar, so the flasher's
-  # 0x1 requests are only sent once the board has rebooted into the bootstub
+def flash(bus: Bus, image: dict, log=print, enter_wait: float = 5.0, resume: bool = False) -> None:
+  """Raises FlashError; its .erased says whether the old firmware may already be gone."""
   t_end = time.monotonic() + enter_wait
-  quiet_since = time.monotonic()
-  while time.monotonic() - quiet_since < 0.3:
-    if any(a == HEARTBEAT for a, _ in bus.recv()):
-      quiet_since = time.monotonic()
-    if time.monotonic() > t_end:
-      raise FlashError("the board kept sending its heartbeat: it did not reboot into its flasher")
-    time.sleep(0.005)
+  if not resume:
+    for _ in range(3):
+      bus.send(ENTER_ADDR, ENTER_DATA)
+      time.sleep(0.02)
+    # wait for the heartbeat to stop: while smart_dsu still runs it relays car-side frames to the radar, so the flasher's
+    # 0x1 requests are only sent once the board has rebooted into the bootstub
+    quiet_since = time.monotonic()
+    while time.monotonic() - quiet_since < 0.3:
+      if any(a == HEARTBEAT for a, _ in bus.recv()):
+        quiet_since = time.monotonic()
+      if time.monotonic() > t_end:
+        raise FlashError("the board kept sending its heartbeat: it did not reboot into its flasher")
+      time.sleep(0.005)
   fl = Flasher(bus, timeout=0.2)
   while True:
     try:
@@ -179,23 +184,27 @@ def flash(bus: Bus, image: dict, log=print, enter_wait: float = 5.0) -> None:
       break
     except FlashError:
       if time.monotonic() > t_end:
-        raise FlashError("the board did not enter its flasher (no echo on 0x2)") from None
+        raise FlashError("no answer from the board's flasher (0x2)") from None
   if echo[4:8] != b"\xde\xad\xd0\x0d":
     raise FlashError(f"unexpected flasher echo {echo.hex()}")
   log("flasher answered")
   fl.timeout = 6.0  # a 128 KB sector erase can take seconds; the board answers once it is done
   fl.control(0xB1)
-  for s in image["sectors"]:
-    r = fl.control(0xB2, value=s)
-    if len(r) < 2 or r[1] != 0xFF:
-      raise FlashError(f"erase of sector {s} refused ({r.hex()})")
-  log(f"erased sectors {image['sectors']}")
-  fl.timeout = 1.0
-  code = image["padded"]
-  for i in range(0, len(code), CHUNK):
-    fl.write(code[i:i + CHUNK])
-  log(f"wrote {len(code)} bytes")
-  fl.control(0xD8, reply=False)  # reset into the new image; the board reboots before it can answer
+  try:
+    for s in image["sectors"]:
+      r = fl.control(0xB2, value=s)
+      if len(r) < 2 or r[1] != 0xFF:
+        raise FlashError(f"erase of sector {s} refused ({r.hex()})")
+    log(f"erased sectors {image['sectors']}")
+    fl.timeout = 1.0
+    code = image["padded"]
+    for i in range(0, len(code), CHUNK):
+      fl.write(code[i:i + CHUNK])
+    log(f"wrote {len(code)} bytes")
+    fl.control(0xD8, reply=False)  # reset into the new image; the board reboots before it can answer
+  except FlashError as e:
+    e.erased = True
+    raise
 
 
 def pandad_running() -> bool:
@@ -215,60 +224,75 @@ def run(args, panda=None, confirm=input, log=print) -> int:
 
   if panda is None:
     if pandad_running():
-      log("REFUSED: openpilot is running (pandad). Stop it first, e.g. `sudo systemctl stop comma` (or `tmux kill-server`), "
-          "and reboot the device when done")
+      log("REFUSED: openpilot is running (pandad). Stop it first (`sudo systemctl stop comma`) and reboot the device when done")
       return 1
     from panda import Panda  # only on a device or a PC with a panda
     panda = Panda()  # disable_checks=True (default): no host heartbeat needed while flashing
   bus = Bus(panda, args.bus)
+
+  # 1. listen-only checks, before the safety mode is touched (all-output also closes the harness relay)
+  pf = preflight(bus, args.listen)
+  log(f"bus {args.bus}: {pf['frames']} frames in {args.listen} s, board heartbeats {pf['heartbeats']}, "
+      f"marker {pf['marker'] if pf['marker'] is None else hex(pf['marker'])}, speed frames {pf['speed_frames']}, "
+      f"max speed {pf['max_speed_kph']} km/h")
+  if pf["speed_frames"] == 0 or pf["max_speed_kph"] > 0:
+    log("REFUSED: the car is not provably stopped (0xB4 speed missing or above 0); nothing sent")
+    return 1
+  if args.resume and pf["heartbeats"] >= 10:
+    log("REFUSED: --resume, but the board is running normally (heartbeat present); run without --resume; nothing sent")
+    return 1
+  if not args.resume and pf["heartbeats"] < 10:
+    log("REFUSED: no board heartbeat (0x2FF) on this bus: board unpowered, ignition off, wrong bus, or the board is "
+        "waiting in its flasher after a failed update (then rerun with --resume); nothing sent")
+    return 1
+
+  # 2. all-output, verified, then confirmation
   try:
-    if not args.dry_run:
-      panda.set_safety_mode(ALL_OUTPUT)
-      mode = panda.health()["safety_mode"]
-      if mode != ALL_OUTPUT:
-        log(f"REFUSED: the panda refused all-output mode (safety mode {mode}): its firmware is a release build. "
-            "A debug panda build is needed to send these ids; nothing was sent")
-        return 1
-    pf = preflight(bus, args.listen)
-    log(f"bus {args.bus}: {pf['frames']} frames in {args.listen} s, board heartbeats {pf['heartbeats']}, "
-        f"marker {pf['marker'] if pf['marker'] is None else hex(pf['marker'])}, speed frames {pf['speed_frames']}, "
-        f"max speed {pf['max_speed_kph']} km/h")
-    if pf["heartbeats"] < 10:
-      log("REFUSED: no board heartbeat (0x2FF) on this bus: board unpowered, ignition off, or wrong bus")
-      return 1
-    if pf["speed_frames"] == 0 or pf["max_speed_kph"] > 0:
-      log("REFUSED: the car is not provably stopped (0xB4 speed missing or above 0)")
+    panda.set_safety_mode(ALL_OUTPUT)
+    mode = panda.health()["safety_mode"]
+    if mode != ALL_OUTPUT:
+      log(f"REFUSED: the panda refused all-output mode (safety mode {mode}): its firmware is a release build. "
+          "A debug panda build is needed to send these ids; nothing was sent")
       return 1
     if args.dry_run:
-      log("dry run: all checks passed, nothing sent")
+      log("dry run: all checks passed (all-output available); nothing sent")
       return 0
-    log("About to flash. The radar is cut off from the car until the board restarts; PCS / cruise warnings are expected.")
+    if args.resume:
+      log("Resuming: the board is assumed to be waiting in its flasher. The radar stays cut off from the car until it is flashed.")
+    else:
+      log("About to flash. The radar is cut off from the car until the board restarts; PCS / cruise warnings are expected.")
     if not args.yes and confirm("Type FLASH to continue: ").strip() != "FLASH":
       log("aborted, nothing sent")
       return 1
     try:
-      flash(bus, image, log)
+      flash(bus, image, log, resume=args.resume)
     except FlashError as e:
-      log(f"FAILED: {e}. If the board is in its flasher it relays nothing; run this again or flash over USB")
+      if e.erased or args.resume:
+        log(f"FAILED: {e}. The board's old firmware is erased or incomplete: it waits in its flasher and relays nothing "
+            "(radar cut off). Rerun with --resume, or flash it over USB")
+      else:
+        log(f"FAILED: {e}. Nothing was erased. If the board reached its flasher it relays nothing until restarted: switch "
+            "the car off and on, and it boots its old firmware")
       return 2
     time.sleep(args.boot_wait)
     post = preflight(bus, args.listen)
     if post["heartbeats"] < 10:
-      log("FAILED: no heartbeat after the reset. The image may have failed the bootstub's signature check (the board then "
-          "stays in its flasher); run this again with a correctly signed image, or flash over USB")
+      log("FAILED: no heartbeat after the reset. The image likely failed the bootstub's signature check, so the board "
+          "waits in its flasher: rerun with --resume and a correctly signed image, or flash over USB")
       return 2
     log(f"done: heartbeat back, marker {post['marker'] if post['marker'] is None else hex(post['marker'])}. "
         "Restart the car to clear warnings, reboot the comma, then run tools/check_can_filter.py on the next drive")
     return 0
   finally:
-    if not args.dry_run:
-      panda.set_safety_mode(NO_OUTPUT)
+    panda.set_safety_mode(NO_OUTPUT)
 
 
 def main():
   ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
   ap.add_argument("image", help="signed smart_dsu image (firmware/obj/smart_dsu.bin.signed)")
-  ap.add_argument("--dry-run", action="store_true", help="checks only; transmits nothing")
+  ap.add_argument("--dry-run", action="store_true", help="checks only (incl. that all-output is available); transmits nothing")
+  ap.add_argument("--resume", action="store_true", help="the board waits in its flasher after a failed update (no heartbeat): "
+                  "skip the 0xF0 entry and flash")
   ap.add_argument("--bus", type=int, default=0, help="panda bus that carries the board's heartbeat (0 on a comma 3 / 3X)")
   ap.add_argument("--listen", type=float, default=2.0, help="seconds to listen before and after flashing")
   ap.add_argument("--boot-wait", type=float, default=3.0, help="seconds to wait after the reset")
