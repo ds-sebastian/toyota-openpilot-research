@@ -103,7 +103,7 @@ radar track it followed on the previous frame, as long as:
   own lane lines at that range; and
 - `radard` did not pick it through its low-speed override (ego below 4 m/s and a point within 1 m sideways, upstream's
   `Track.potential_low_speed_lead`). Without this, a near point the override published while ego was pulling away was held
-  after ego passed 4 m/s, and the replay braked to −2.6 m/s² for a point ego then drove through (one case, below).
+  after ego passed 4 m/s, and the replay braked to −2.6 m/s² while ego was accelerating away from a stop (one case, below).
 
 ```python
 def in_ego_lane(track, model):   # within half a lane of the model's planned path at the track's range
@@ -153,7 +153,7 @@ rate (in lane ≤ 1.2 m, out of lane ≥ 2.4 m).
 | drives | hard | mild | missed | unnecessary braking | lead-source flips |
 |---|---|---|---|---|---|
 | development, 12.7 h | 0 [0, 0] | 0 [0, 0] | 0 [0, 0] | +0.18 s/h [0, +0.60] | +0.2 /h |
-| test, held out, 18.2 h | 0 [0, 0] | +0.06 /h [0, +0.19] | 0 [0, 0] | +0.19 s/h [0, +0.56] | +0.4 /h |
+| test, held out, 18.2 h | 0 [0, 0] | +0.06 /h [0, +0.19] | 0 [0, 0] | +0.19 s/h [0, +0.55] | +0.4 /h |
 
 Hard braking and missed braking do not change. The cost is a little more braking that the hindsight reference calls
 unnecessary: about 3 s more in 18 hours of test drives. The upper end of its interval is above the +0.2 s/h limit this
@@ -175,7 +175,8 @@ not used to design or score it until this check; there is no hindsight reference
 hold changes no braking stretch (> 0.3 m/s² for ≥ 0.3 s); it bridges 3.0 of 5.2 s of in-lane dropouts (fixed hold 0.0) and
 holds 0.0 of 18 s off-lane (fixed hold 0.2). The first version of the rule had one stretch here: pulling away from 2 to 5 m/s,
 a stationary point straight ahead that the low-speed override had published was held past 4 m/s and the replay braked to
-−2.6 m/s², while ego drove on through where the point was. The low-speed condition above removes it and changes nothing on
+−2.6 m/s² while ego kept accelerating. The point's range and its radar speed disagree (by range it moved about 7 m
+forward in 2.6 s; its speed read stationary), so what it was is unknown; the driver did not brake for it. The low-speed condition above removes it and changes nothing on
 any other drive set: the dropout tables, changed stretches and braking counts are identical, the flip rate and
 intervals differ in the second decimal (the table shows the final rule). That condition was added after seeing this case,
 so these drives no longer count as untouched for it.
@@ -202,7 +203,7 @@ The other 0.85 s (0.05 s/h) is braking for a car about 2 m off ego's path, the o
 
 **Limits:**
 - Open-loop replay only, one car and one radar type. No road drive with the lane hold yet.
-- The −2.6 m/s² ghost case is read from geometry (ego passed where the point was); no video was stored for that drive.
+- What the near point in the −2.6 m/s² case was is unknown: its range and radar speed disagree and no video was stored.
 - The lane label is derived from ego's own path: an ego lane change, a turn, or ego's own position in the lane moves it.
 - The planned path can cut a curve. On one road-test curve the lead sat centred between the lane lines but 1.3-2.1 m from
   the planned path, and the lane hold did not hold it (a 0.7 s dropout).

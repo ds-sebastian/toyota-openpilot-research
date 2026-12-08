@@ -21,9 +21,10 @@ https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/14_rada
     interval includes no difference).
   - The fixed 2 m limit rejects 6-15 % of in-lane cars (curves); the planned-path test 0.2-0.3 %.
   - Braking vs current radard: no change in hard or missed braking on 18 h of held-out drives;
-    +0.19 s/h [0, +0.56] more braking a hindsight reference calls unnecessary (about 3 s in 18 h); a small trade.
+    +0.19 s/h [0, +0.55] more braking a hindsight reference calls unnecessary (about 3 s in 18 h); a small trade.
     Against the 3 s fixed hold: +0.09 s/h [0, +0.24] of that braking.
-  - Fresh check on about 3 h of 7.0.3 drives not used before: no change in braking against current radard;
+  - Fresh check on about 3 h of 7.0.3 drives not used before (the low-speed condition was added after seeing them):
+    no change in braking against current radard;
     the 3 s hold brakes harder for cars outside the lane on the earlier 7.0 drives (5 times), this patch never.
   - Unit test 9/9 (tools/radard_lane_hold_test.py in the repo above). Not yet road-tested. Supervise as always.
 
