@@ -3,8 +3,9 @@
 
 Extracts the lead-selection code (Track, match_vision_to_track, get_RadarState_from_vision, in_ego_lane, get_lead) from
 the patched radard by AST and runs it frame by frame at DT_MDL = 0.05 s with synthetic tracks and a fake modelV2
-(lead, planned path, lane lines). The three lines of RadarD.update glue the patch adds (pick the previous frame's lead
-track, keep it only if in_ego_lane, remember the published track id) are reproduced in run() below.
+(lead, planned path, lane lines). The lines of RadarD.update glue the patch adds (pick the previous frame's lead track,
+keep it only if in_ego_lane, remember the published track id unless the low-speed override may have picked it) are
+reproduced in run() below.
 
 Run: python radard_lane_hold_test.py PATCHED_radard.py   (needs numpy only)
 """
@@ -54,6 +55,7 @@ def load(path):
         'KF1D': KF1D, 'capnp': SimpleNamespace(_DynamicStructReader=object)}
   exec(compile(ast.Module(body=body, type_ignores=[]), str(path), 'exec'), ns)
   assert 'in_ego_lane' in ns, 'not a lane-hold radard'
+  ns['low_speed_guard'] = 'potential_low_speed_lead(self.v_ego)' in Path(path).read_text()
   return ns
 
 
@@ -70,9 +72,11 @@ def model(curve=0.0, lanes=True, lead=(30.0, 0.0, 18.0)):
 
 
 def run(ns, frames):
-  """frames: (tracks {id: (d, yRel, v_lead)}, lead prob, model). Returns per-frame (present, radar, id) for lead one and two."""
-  v_ego, tracks, lead_one_id, out1, out2 = 20.0, {}, None, [], []
-  for spec, prob, md in frames:
+  """frames: (tracks {id: (d, yRel, v_lead)}, lead prob, model[, v_ego]). Returns per-frame (present, radar, id) for lead one and two."""
+  tracks, lead_one_id, out1, out2 = {}, None, [], []
+  for fr in frames:
+    spec, prob, md = fr[:3]
+    v_ego = fr[3] if len(fr) > 3 else 20.0
     for tid in list(tracks):
       if tid not in spec:
         del tracks[tid]
@@ -84,7 +88,8 @@ def run(ns, frames):
     if hold is not None and not ns['in_ego_lane'](hold, md):
       hold = None
     l1 = ns['get_lead'](v_ego, True, tracks, md.lead, v_ego, prob, low_speed_override=True, hold=hold)
-    lead_one_id = l1['radarTrackId'] if l1.get('radar') else None
+    lead = tracks.get(l1['radarTrackId']) if l1.get('radar') else None
+    lead_one_id = lead.identifier if lead is not None and not (ns['low_speed_guard'] and lead.potential_low_speed_lead(v_ego)) else None
     l2 = ns['get_lead'](v_ego, True, tracks, md.lead, v_ego, prob, low_speed_override=False)
     out1.append((l1['present'], l1.get('radar', False), l1.get('radarTrackId')))
     out2.append((l2['present'], l2.get('radar', False), l2.get('radarTrackId')))
@@ -152,6 +157,11 @@ def main():
   _, o2 = run(ns, f)
   w = o2[sec(1):]
   ok('h: lead two is never held', not any(p for p, _, _ in w))
+
+  f = [({7: (5.0, 0.0, 0.0)}, 0.1, model(), 2.0)] * sec(1) + [({7: (5.0, 0.0, 0.0)}, 0.1, model(), 5.0)] * sec(1)
+  o, _ = run(ns, f)
+  ok('i: near point published by the low-speed override (ego 2 m/s, camera 0.1): not held once ego passes 4 m/s',
+     all(r for _, r, _ in o[:sec(1)]) and not any(p for p, _, _ in o[sec(1):]))
 
   for name, passed, detail in res:
     print(('PASS ' if passed else 'FAIL ') + name + (f'  [{detail}]' if detail else ''))

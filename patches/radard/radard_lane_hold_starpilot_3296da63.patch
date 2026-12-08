@@ -8,8 +8,10 @@ WHAT IT DOES
     - the camera has no confident lead (filtered prob <= 0.5, radard's own gate; a confident camera lead always wins);
     - the same radar track still exists;
     - it lies within half a lane of the driving model's planned path at its range (half width from the model's lane
-      lines at that range), so a car that moves into the next lane is released, and a car in a curve is kept.
-  No time limit and no new constant. Lead one only. 21 changed lines in radard.py; no car, panda or safety code changes.
+      lines at that range), so a car that moves into the next lane is released, and a car in a curve is kept;
+    - radard did not pick it through its low-speed override (ego below 4 m/s, a point within 1 m sideways;
+      upstream's Track.potential_low_speed_lead), so a near point is not held once ego pulls away.
+  No time limit and no new constant. Lead one only. 23 changed lines in radard.py; no car, panda or safety code changes.
 
 WHY / EVIDENCE (one RAV4 with a Continental ARS510 radar, openpilot longitudinal; details and figures:
 https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/14_radard_lead_dropouts.md)
@@ -19,9 +21,11 @@ https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/14_rada
     interval includes no difference).
   - The fixed 2 m limit rejects 6-15 % of in-lane cars (curves); the planned-path test 0.2-0.3 %.
   - Braking vs current radard: no change in hard or missed braking on 18 h of held-out drives;
-    +0.19 s/h [0, +0.53] more braking a hindsight reference calls unnecessary (about 3 s in 18 h); a small trade.
+    +0.19 s/h [0, +0.56] more braking a hindsight reference calls unnecessary (about 3 s in 18 h); a small trade.
     Against the 3 s fixed hold: +0.09 s/h [0, +0.24] of that braking.
-  - Unit test 8/8 (tools/radard_lane_hold_test.py in the repo above). Not yet road-tested. Supervise as always.
+  - Fresh check on about 3 h of 7.0.3 drives not used before: no change in braking against current radard;
+    the 3 s hold brakes harder for cars outside the lane on the earlier 7.0 drives (5 times), this patch never.
+  - Unit test 9/9 (tools/radard_lane_hold_test.py in the repo above). Not yet road-tested. Supervise as always.
 
 HOW TO TEST (on the device, parked, from /data/openpilot)
   patch -p1 --dry-run < radard_lane_hold.patch    # must apply cleanly
@@ -79,7 +83,7 @@ WHAT TO WATCH AND REPORT
      self.adjacent_enabled = adjacent_enabled
      self.adjacent_radar_available = radar_available
      self.adjacent_clock_pair_fn = clock_pair_fn or _clock_pair
-@@ -356,7 +371,12 @@
+@@ -356,7 +371,14 @@
        elif self.honda_bosch_a is not None:
          self.radar_state.leadOne, self.radar_state.leadTwo = self.honda_bosch_a.leads(sm, self, model_v_ego)
        else:
@@ -89,7 +93,9 @@ WHAT TO WATCH AND REPORT
 +          hold = None
 +        self.radar_state.leadOne = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[0], model_v_ego, self.lead_prob_filters[0].x,
 +                                            low_speed_override=True, hold=hold)
-+        self.lead_one_id = self.radar_state.leadOne.radarTrackId if self.radar_state.leadOne.radar else None
++        lead = self.tracks.get(self.radar_state.leadOne.radarTrackId) if self.radar_state.leadOne.radar else None
++        # a lead the low-speed override may have picked is not held once ego speeds up
++        self.lead_one_id = lead.identifier if lead is not None and not lead.potential_low_speed_lead(self.v_ego) else None
          self.radar_state.leadTwo = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[1], model_v_ego,
                                            self.lead_prob_filters[1].x, low_speed_override=False)
      if self.adjacent_enabled:

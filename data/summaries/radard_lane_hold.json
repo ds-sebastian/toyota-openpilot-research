@@ -1,6 +1,6 @@
 {
  "note": "radard lane hold (workspace SCR-1800); one RAV4 with a Continental ARS510 radar on the acc interface, open-loop replay through unchanged openpilot radard + planner. Lane label: offset of the radar target from the path ego drove afterwards (dead reckoned from vEgo and yaw rate); in lane <= 1.2 m, out of lane >= 2.4 m (gates) / >= 1.8 m (dropouts).",
- "rule": "keep the radar track radard followed on the previous frame while the filtered camera lead prob <= 0.5 (radard's own gate) and the track is within half a lane of the model's planned path at its range (half width from the model lane lines); no time limit; lead one only",
+ "rule": "keep the radar track radard followed on the previous frame while the filtered camera lead prob <= 0.5 (radard's own gate) and the track is within half a lane of the model's planned path at its range (half width from the model lane lines); not a lead radard picked through its low-speed override (upstream Track.potential_low_speed_lead); no time limit; lead one only",
  "gates": [
   {
    "group": "StarPilot 7.0-family drives (design)",
@@ -127,6 +127,30 @@
      -9.4,
      -22.1,
      2.0
+    ]
+   }
+  },
+  {
+   "group": "fresh StarPilot 7.0.3 drives",
+   "routes": 8,
+   "in_lane": {
+    "base_dropout_s": 5.2,
+    "fixed_hold_bridged_s": 0.0,
+    "lane_hold_bridged_s": 3.0,
+    "difference_s_ci95": [
+     3.0,
+     0.0,
+     9.0
+    ]
+   },
+   "out_of_lane": {
+    "base_dropout_s": 18.0,
+    "fixed_hold_held_s": 0.2,
+    "lane_hold_held_s": 0.0,
+    "difference_s_ci95": [
+     -0.2,
+     -0.5,
+     0.0
     ]
    }
   }
@@ -2339,10 +2363,10 @@
     "routes": 35
    },
    "flips": {
-    "per_h": 0.393,
+    "per_h": 0.236,
     "ci95": [
-     0.088,
-     0.849
+     0.0,
+     0.563
     ],
     "routes": 35
    }
@@ -2360,7 +2384,7 @@
     "per_h": 0.055,
     "ci95": [
      0.0,
-     0.184
+     0.191
     ],
     "routes": 90
    },
@@ -2368,7 +2392,7 @@
     "per_h": 0.187,
     "ci95": [
      0.0,
-     0.533
+     0.556
     ],
     "routes": 90
    },
@@ -2381,10 +2405,10 @@
     "routes": 90
    },
    "flips": {
-    "per_h": 0.551,
+    "per_h": 0.44,
     "ci95": [
-     0.172,
-     1.108
+     0.112,
+     0.916
     ],
     "routes": 90
    }
@@ -2425,17 +2449,19 @@
     "routes": 90
    },
    "flips": {
-    "per_h": 4.68,
+    "per_h": 4.57,
     "ci95": [
-     2.826,
-     7.165
+     2.716,
+     7.066
     ],
     "routes": 90
    }
   }
  },
  "changed_stretches_7_0_drives": {
+  "note": "stretches where the request differs from current radard by > 0.3 m/s2 for >= 0.3 s; dom, new, sp703 and fresh drives",
   "lane_hold": 0,
+  "first_lane_hold_version": 1,
   "fixed_hold_harder": 5,
   "fixed_hold_harder_driven_offset_m": [
    2.6,

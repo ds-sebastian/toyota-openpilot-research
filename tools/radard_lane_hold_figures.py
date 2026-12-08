@@ -60,7 +60,8 @@ def dropouts(doc, out):
       d = r[key]
       for k, (v, col, lab) in enumerate(((d[fk], ORANGE, "fixed hold (2 m, 3 s, prob < 0.7)"), (d[lk], BLUE, "lane hold"))):
         ax[j].barh(i + (k - 0.5) * 0.36, 100 * v / d["base_dropout_s"], height=0.32, color=col, label=lab if i == 0 else None)
-        ax[j].text(100 * v / d["base_dropout_s"] + 1, i + (k - 0.5) * 0.36, f"{v:.0f} of {d['base_dropout_s']:.0f} s", va="center", fontsize=8)
+        txt = f"{v:.0f}" if v >= 1 or v == 0 else f"{v:.1f}"
+        ax[j].text(100 * v / d["base_dropout_s"] + 1, i + (k - 0.5) * 0.36, f"{txt} of {d['base_dropout_s']:.0f} s", va="center", fontsize=8)
     ax[j].set_title(title, loc="left", fontsize=9, color=INK)
     ax[j].set_xlabel("% of the dropout time")
     ax[j].set_xlim(0, 100)

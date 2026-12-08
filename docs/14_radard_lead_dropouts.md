@@ -14,9 +14,9 @@ Not only StarPilot. The lead logic involved is upstream openpilot's, and these f
 
 | software (checked 2026-11-29) | lead check in `radard.get_lead` | diff to test |
 |---|---|---|
-| openpilot master (d95aef46) | filtered camera prob > 0.5 | [`radard_lane_hold_openpilot_master_d95aef46.patch`](../patches/radard/radard_lane_hold_openpilot_master_d95aef46.patch) (unit test 8/8) |
+| openpilot master (d95aef46) | filtered camera prob > 0.5 | [`radard_lane_hold_openpilot_master_d95aef46.patch`](../patches/radard/radard_lane_hold_openpilot_master_d95aef46.patch) (unit test 9/9) |
 | sunnypilot master (1d8788e9) | same (plus a Hyundai-only yRel tweak; `get_lead` also takes `CP`, `CP_SP`) | not ported yet: the same three edits apply, by hand |
-| StarPilot 7.0 / 7.0.3 (3296da63) | same | [`radard_lane_hold_starpilot_3296da63.patch`](../patches/radard/radard_lane_hold_starpilot_3296da63.patch) (unit test 8/8; the replayed rule) |
+| StarPilot 7.0 / 7.0.3 (3296da63) | same | [`radard_lane_hold_starpilot_3296da63.patch`](../patches/radard/radard_lane_hold_starpilot_3296da63.patch) (unit test 9/9; the replayed rule) |
 | FrogPilot (c26a2600) | **raw** camera prob > `lead_detection_probability`, a user setting | none. Its existing setting is the lever: lowering the threshold is what the older StarPilot builds did (0.35), with far fewer dropouts (below) |
 
 It matters when openpilot controls speed (openpilot longitudinal) and the car's radar interface gives `radard` radar tracks.
@@ -98,9 +98,12 @@ What the driver braked for is not known (no video of this drive).
 
 While the camera has no confident lead (its filtered probability is at or below radard's own 0.5 gate), `radard` keeps the
 radar track it followed on the previous frame, as long as:
-- the same track still exists; and
+- the same track still exists;
 - it lies within half a lane of the driving model's planned path at that range, with the half width read from the model's
-  own lane lines at that range.
+  own lane lines at that range; and
+- `radard` did not pick it through its low-speed override (ego below 4 m/s and a point within 1 m sideways, upstream's
+  `Track.potential_low_speed_lead`). Without this, a near point the override published while ego was pulling away was held
+  after ego passed 4 m/s, and the replay braked to −2.6 m/s² for a point ego then drove through (one case, below).
 
 ```python
 def in_ego_lane(track, model):   # within half a lane of the model's planned path at the track's range
@@ -110,8 +113,8 @@ def in_ego_lane(track, model):   # within half a lane of the model's planned pat
 ```
 
 There is no time limit and no new constant: the probability gate is the one `radard` already has, and the lane width and
-curve come from the model on every frame. A confident camera lead always wins. Lead one only. 21 changed lines (a helper,
-three lines in `RadarD.update`, two in `get_lead`); no car, panda or safety code changes.
+curve come from the model on every frame. A confident camera lead always wins. Lead one only. 23 changed lines (a helper,
+five lines in `RadarD.update`, two in `get_lead`); no car, panda or safety code changes.
 
 **Why the planned path and not a fixed lateral limit.** The radar's own lateral offset is measured straight ahead, so a car
 in ego's lane in a curve sits several metres to the side. Each test was scored as a classifier against a lane label built
@@ -136,6 +139,7 @@ rate (in lane ≤ 1.2 m, out of lane ≥ 2.4 m).
 | StarPilot 7.0-family (9 routes) | 20 / 41 of 64 | +22 [+4, +46] | 8 / 0 of 41 | −8 [−15, −3] |
 | development (32 routes) | 41 / 71 of 266 | +30 [+4, +70] | 9 / 9 of 122 | 0 [−4, +5] |
 | test, held out (70 routes) | 20 / 40 of 193 | +20 [+4, +38] | 18 / 8 of 214 | −9 [−22, +2] |
+| fresh 7.0.3 drives (8 routes) | 0 / 3 of 5 | +3 [0, +9] | 0.2 / 0 of 18 | −0.2 [−0.5, 0] |
 
 - It bridges about twice as much in-lane dropout time on every set. Off-lane hold time is lower or equal on every set
   (point estimates; on the test drives the interval, −22 to +2 s, includes no difference).
@@ -148,14 +152,14 @@ rate (in lane ≤ 1.2 m, out of lane ≥ 2.4 m).
 
 | drives | hard | mild | missed | unnecessary braking | lead-source flips |
 |---|---|---|---|---|---|
-| development, 12.7 h | 0 [0, 0] | 0 [0, 0] | 0 [0, 0] | +0.18 s/h [0, +0.60] | +0.4 /h |
-| test, held out, 18.2 h | 0 [0, 0] | +0.06 /h [0, +0.18] | 0 [0, 0] | +0.19 s/h [0, +0.53] | +0.6 /h |
+| development, 12.7 h | 0 [0, 0] | 0 [0, 0] | 0 [0, 0] | +0.18 s/h [0, +0.60] | +0.2 /h |
+| test, held out, 18.2 h | 0 [0, 0] | +0.06 /h [0, +0.19] | 0 [0, 0] | +0.19 s/h [0, +0.56] | +0.4 /h |
 
 Hard braking and missed braking do not change. The cost is a little more braking that the hindsight reference calls
 unnecessary: about 3 s more in 18 hours of test drives. The upper end of its interval is above the +0.2 s/h limit this
 project uses for "no worse", so the lane hold is a small trade, not a proven free change. The 3 s fixed hold has the same
 kind of cost (+0.10 s/h [0, +0.33]) for half the in-lane bridging; against it directly the lane hold adds +0.09 s/h
-[0, +0.24] of that braking and 4.7 lead-source flips per hour.
+[0, +0.24] of that braking and 4.6 lead-source flips per hour.
 
 Where the requests differ from current `radard` on the test drives (> 0.3 m/s² for ≥ 0.3 s; 6 stretches, 7 s):
 - three are leads in ego's lane, where the lane hold brakes earlier and the reference agrees (−1.07 where it wanted −1.50);
@@ -166,6 +170,16 @@ Where the requests differ from current `radard` on the test drives (> 0.3 m/s² 
 On the StarPilot 7.0-family drives the lane hold changes no braking at all, while the 3 s fixed hold brakes harder in 5
 stretches, each time for a car 2.6-3.6 m off ego's path.
 
+**Fresh drives** (about 3 h of StarPilot 7.0.3 driving, 1.9 h above 5 m/s, recorded after the rule was written and
+not used to design or score it until this check; there is no hindsight reference for them). Against current `radard` the lane
+hold changes no braking stretch (> 0.3 m/s² for ≥ 0.3 s); it bridges 3.0 of 5.2 s of in-lane dropouts (fixed hold 0.0) and
+holds 0.0 of 18 s off-lane (fixed hold 0.2). The first version of the rule had one stretch here: pulling away from 2 to 5 m/s,
+a stationary point straight ahead that the low-speed override had published was held past 4 m/s and the replay braked to
+−2.6 m/s², while ego drove on through where the point was. The low-speed condition above removes it and changes nothing on
+any other drive set: the dropout tables, changed stretches and braking counts are identical, the flip rate and
+intervals differ in the second decimal (the table shows the final rule). That condition was added after seeing this case,
+so these drives no longer count as untouched for it.
+
 **What the extra "unnecessary" braking is.** Of the 3.5 s the reference calls unnecessary for the lane hold and not for
 current `radard`, 2.7 s are one highway moment: a lead in ego's lane at 120 → 100 m, closing at 4.5 m/s. Current `radard`
 and the reference's own replay keep switching to the camera lead, which carries no closing speed, and wait until 100 m to
@@ -175,7 +189,7 @@ The other 0.85 s (0.05 s/h) is braking for a car about 2 m off ego's path, the o
 
 ![unnecessary event](../img/radard_lane_hold_unnecessary_event.png)
 
-**Unit test, 8/8** (`tools/radard_lane_hold_test.py`, on both diffs):
+**Unit test, 9/9** (`tools/radard_lane_hold_test.py`, on both diffs):
 - holds through a 5 s camera dip with the car in the lane;
 - releases a car that cuts out once it leaves the lane;
 - holds a car 5 m to the side in a curve when it is on the lane;
@@ -183,10 +197,12 @@ The other 0.85 s (0.05 s/h) is braking for a car about 2 m off ego's path, the o
 - a confident camera lead with no radar match stays the camera's;
 - releases when the track disappears;
 - no hold without model lane lines;
-- lead two is never held.
+- lead two is never held;
+- a near point the low-speed override published while ego was slow is not held once ego passes 4 m/s.
 
 **Limits:**
 - Open-loop replay only, one car and one radar type. No road drive with the lane hold yet.
+- The −2.6 m/s² ghost case is read from geometry (ego passed where the point was); no video was stored for that drive.
 - The lane label is derived from ego's own path: an ego lane change, a turn, or ego's own position in the lane moves it.
 - The planned path can cut a curve. On one road-test curve the lead sat centred between the lane lines but 1.3-2.1 m from
   the planned path, and the lane hold did not hold it (a 0.7 s dropout).
