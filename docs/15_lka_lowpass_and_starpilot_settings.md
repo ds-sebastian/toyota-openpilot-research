@@ -7,7 +7,7 @@ figure: `tools/lka_lowpass_figure.py`; unit test: `tools/lka_error_lowpass_test.
 [`patches/starpilot/50_starpilot_3296da63_lka_error_lowpass.patch`](../patches/starpilot/50_starpilot_3296da63_lka_error_lowpass.patch).
 
 **Scope.** One RAV4 Hybrid run as the 2022 platform (`TOYOTA_RAV4_TSS2_2022`), StarPilot `testing` 3296da63 (7.0.3), LKA,
-openpilot longitudinal with an earlier 3 s radard lead hold (see [14](14_radard_lead_dropouts.md)). The settings results are simulation
+openpilot longitudinal with the radard lead hold from [14](14_radard_lead_dropouts.md). The settings results are simulation
 (◐ at best) until driven; the patch has been driven.
 
 ## Summary
@@ -112,7 +112,7 @@ Driver torque and driver reactions are not simulated.
   it. 145 hands-off windows of 10 s from 7.0.3 and 7.0 drives, scored against the original request (before smoothing and
   lane centering), so smoothing cannot win by asking for less. Withheld curvature was integrated into an upper bound on
   drift.
-- **Longitudinal:** the real 7.0.3 radard (with the earlier 3 s lead hold), longitudinal planner and MPC with a fitted car response,
+- **Longitudinal:** the real 7.0.3 radard (with the lead hold), longitudinal planner and MPC with a fitted car response,
   the logged lead and the camera plan replayed. Windows chosen by each feature's own trigger plus a random sample of
   ordinary following for cost.
 - All intervals are 90 % segment-block bootstraps. One car, one driver; drives are not identified.

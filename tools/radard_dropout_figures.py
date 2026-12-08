@@ -58,7 +58,9 @@ def event(tl, out, name):
   ax[1].plot(*_xy(lg, "camera_prob_raw"), color=GREY, lw=1, label="camera lead prob, raw")
   ax[1].plot(*_xy(lg, "camera_prob_filtered"), color=BLUE, lw=2, label="filtered (radard, 0.2 s decay)")
   ax[1].axhline(0.5, ls=":", color="k", lw=1)
+  ax[1].axhline(0.7, ls="--", color=GREEN, lw=1)
   ax[1].text(t[0], 0.52, "gate 0.5", fontsize=8)
+  ax[1].text(t[0], 0.72, "3 s lead hold holds below 0.7", fontsize=8, color=GREEN)
   ax[1].set_ylabel("probability")
   ax[1].set_ylim(0, 1.05)
   ax[1].legend(loc="lower right", fontsize=8)
@@ -69,7 +71,7 @@ def event(tl, out, name):
   if rp:
     ax[3].plot([r["t"] for r in rp["base"]], [r["a_target"] for r in rp["base"]], color=ORANGE, lw=2, label="replay: current radard")
     ax[3].plot([r["t"] for r in rp["fix"]], [r["a_target"] for r in rp["fix"]], color=GREEN, lw=2,
-               label="replay: 3 s hold without a lane test (follows the car leaving)")
+               label="replay: 3 s lead hold (no lane test; follows the car leaving)")
   ax[3].plot(*_xy(lg, "acc_closing_mps"), color=BLUE, lw=1, alpha=0.6, label="ACC target relative speed (m/s)")
   ax[3].axhline(0, color="k", lw=0.6)
   ax[3].set_ylabel("m/s² · m/s")

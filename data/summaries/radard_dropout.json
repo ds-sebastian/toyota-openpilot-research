@@ -5710,6 +5710,6 @@
    "unchanged": "13 other lead-one drops happened with the camera at 0.85-1.00 (cars the camera saw leave), left to the camera by design, including the hardest request in the set (-3.45 m/s^2)",
    "note": "replay counts every lead-one drop (broader than the census definition); open loop, no hindsight reference"
   },
-  "note": "an earlier 3 s hold without a lane test; kept for the event figures (orange/green replay lines). The current proposal is the lane hold in radard_lane_hold.json."
+  "note": "the replays here are option 1, the 3 s lead hold (no lane test). Option 2, the lane hold, is in radard_lane_hold.json."
  }
 }

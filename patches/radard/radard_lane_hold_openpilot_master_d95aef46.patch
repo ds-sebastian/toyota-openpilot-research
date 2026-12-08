@@ -12,6 +12,8 @@ WHAT IT DOES
     - radard did not pick it through its low-speed override (ego below 4 m/s, a point within 1 m sideways;
       upstream's Track.potential_low_speed_lead), so a near point is not held once ego pulls away.
   No time limit and no new constant. Lead one only. 23 changed lines in radard.py; no car, panda or safety code changes.
+  An alternative to the 3 s lead hold (radard_lead_hold_*.patch in this folder), to investigate side by side: apply
+  one or the other, not both (they edit the same lines).
 
 WHY / EVIDENCE (one RAV4 with a Continental ARS510 radar, openpilot longitudinal; details and figures:
 https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/14_radard_lead_dropouts.md)
