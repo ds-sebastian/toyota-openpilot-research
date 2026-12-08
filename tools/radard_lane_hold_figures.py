@@ -3,7 +3,8 @@
 
   python tools/radard_lane_hold_figures.py [--out img]
 
-Writes radard_lane_hold_gates.png, radard_lane_hold_dropouts.png and radard_lane_hold_event_A.png.
+Writes radard_lane_hold_gates.png, radard_lane_hold_dropouts.png, radard_lane_hold_event_A.png and
+radard_lane_hold_unnecessary_event.png.
 """
 import argparse
 import json
@@ -97,6 +98,27 @@ def event_a(doc, out):
   plt.close(fig)
 
 
+def unnecessary_event(doc, out):
+  S = doc["extra_unnecessary_attribution"]["main_event"]["series"]
+  cols = (("current radard", GREY), ("lane hold", BLUE), ("hindsight reference", ORANGE))
+  fig, ax = plt.subplots(2, 1, figsize=(8.6, 5.2), sharex=True)
+  for i, (k, c) in enumerate(cols):
+    ax[0].step(S[k]["t"], [v * 0.8 + i * 1.2 for v in S[k]["lead_radar"]], where="post", color=c, lw=2)
+    ax[1].plot(S[k]["t"], S[k]["a_target"], color=c, lw=2, label=k)
+  ax[0].set_yticks([0.4, 1.6, 2.8], ["current radard", "lane hold", "hindsight ref."])
+  ax[0].set_ylabel("lead source\n(high = radar, low = camera)")
+  ax[0].grid(axis="y", visible=False)
+  ax[1].set_ylabel("planner request (m/s²)")
+  ax[1].set_xlabel("s")
+  ax[1].legend(frameon=False, fontsize=8)
+  ax[0].set_title("Most of the lane hold's extra \"unnecessary\" braking: an in-lane lead at 120 -> 100 m closing\n"
+                  "at 4.5 m/s (34 m/s). Others flicker to the camera lead and wait; the lane hold keeps the radar lead",
+                  loc="left", fontsize=10, color=INK)
+  fig.tight_layout()
+  fig.savefig(out / "radard_lane_hold_unnecessary_event.png", dpi=140)
+  plt.close(fig)
+
+
 def main():
   ap = argparse.ArgumentParser()
   ap.add_argument("--out", default=str(ROOT / "img"))
@@ -107,6 +129,7 @@ def main():
   gates(doc, out)
   dropouts(doc, out)
   event_a(doc, out)
+  unnecessary_event(doc, out)
 
 
 if __name__ == "__main__":

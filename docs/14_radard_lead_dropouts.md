@@ -166,6 +166,15 @@ Where the requests differ from current `radard` on the test drives (> 0.3 m/s² 
 On the StarPilot 7.0-family drives the lane hold changes no braking at all, while the 3 s fixed hold brakes harder in 5
 stretches, each time for a car 2.6-3.6 m off ego's path.
 
+**What the extra "unnecessary" braking is.** Of the 3.5 s the reference calls unnecessary for the lane hold and not for
+current `radard`, 2.7 s are one highway moment: a lead in ego's lane at 120 → 100 m, closing at 4.5 m/s. Current `radard`
+and the reference's own replay keep switching to the camera lead, which carries no closing speed, and wait until 100 m to
+brake to −0.58 m/s². The lane hold keeps the radar lead and eases off gradually from 5 s earlier. That is earlier, gentler
+slowing for a real closing car; it counts against the hold only because the reference replay drops the lead the same way.
+The other 0.85 s (0.05 s/h) is braking for a car about 2 m off ego's path, the one real cost found.
+
+![unnecessary event](../img/radard_lane_hold_unnecessary_event.png)
+
 **Unit test, 8/8** (`tools/radard_lane_hold_test.py`, on both diffs):
 - holds through a 5 s camera dip with the car in the lane;
 - releases a car that cuts out once it leaves the lane;
