@@ -1,10 +1,12 @@
-# 14 radard lead dropouts, and a lead-hold fix to test
+# 14 radard lead dropouts, and a lane hold to test
 
-openpilot's `radard` can drop a radar-tracked lead car that is still clearly there, whenever the driving camera becomes
-unsure for more than a moment. The planner then stops braking for it, and once the lead comes back it can have to brake late.
-This page shows how often it happened on one RAV4, why, and a small fix testers can try. Numbers:
-[`radard_dropout.json`](../data/summaries/radard_dropout.json); figures: `tools/radard_dropout_figures.py`; unit test:
-`tools/radard_lead_hold_test.py`; diffs: [`patches/radard/`](../patches/radard/).
+openpilot's `radard` drops a radar-tracked lead whenever the driving camera becomes unsure for more than a moment. Often the
+car is still in the lane, and the planner then stops braking for it. Sometimes the camera is right and the car is leaving
+the lane. A fix has to tell those two apart. This page shows how often dropouts happened on one RAV4, why, and a lane hold
+testers can try: it keeps the radar lead only while that car stays in ego's lane as the driving model sees it. Numbers:
+[`radard_dropout.json`](../data/summaries/radard_dropout.json), [`radard_lane_hold.json`](../data/summaries/radard_lane_hold.json);
+figures: `tools/radard_dropout_figures.py`, `tools/radard_lane_hold_figures.py`; unit test: `tools/radard_lane_hold_test.py`;
+diffs: [`patches/radard/`](../patches/radard/).
 
 ## Who this affects
 
@@ -12,9 +14,9 @@ Not only StarPilot. The lead logic involved is upstream openpilot's, and these f
 
 | software (checked 2026-11-29) | lead check in `radard.get_lead` | diff to test |
 |---|---|---|
-| openpilot master (d95aef46) | filtered camera prob > 0.5 | [`radard_lead_hold_openpilot_master_d95aef46.patch`](../patches/radard/radard_lead_hold_openpilot_master_d95aef46.patch) (unit test 11/11) |
-| sunnypilot master (1d8788e9) | same (plus a Hyundai-only yRel tweak; `get_lead` also takes `CP`, `CP_SP`) | [`radard_lead_hold_sunnypilot_master_1d8788e9.patch`](../patches/radard/radard_lead_hold_sunnypilot_master_1d8788e9.patch) (same hold block; applies cleanly; the unit test was not run on this signature) |
-| StarPilot 7.0 / 7.0.3 (3296da63) | same | [`radard_lead_hold_starpilot_3296da63.patch`](../patches/radard/radard_lead_hold_starpilot_3296da63.patch) (unit test 11/11; replayed on this car's drives) |
+| openpilot master (d95aef46) | filtered camera prob > 0.5 | [`radard_lane_hold_openpilot_master_d95aef46.patch`](../patches/radard/radard_lane_hold_openpilot_master_d95aef46.patch) (unit test 8/8) |
+| sunnypilot master (1d8788e9) | same (plus a Hyundai-only yRel tweak; `get_lead` also takes `CP`, `CP_SP`) | not ported yet: the same three edits apply, by hand |
+| StarPilot 7.0 / 7.0.3 (3296da63) | same | [`radard_lane_hold_starpilot_3296da63.patch`](../patches/radard/radard_lane_hold_starpilot_3296da63.patch) (unit test 8/8; the replayed rule) |
 | FrogPilot (c26a2600) | **raw** camera prob > `lead_detection_probability`, a user setting | none. Its existing setting is the lever: lowering the threshold is what the older StarPilot builds did (0.35), with far fewer dropouts (below) |
 
 It matters when openpilot controls speed (openpilot longitudinal) and the car's radar interface gives `radard` radar tracks.
@@ -58,90 +60,126 @@ radar lead, even though the same radar track is right there.
 - **The older builds used a 0.35 gate** and had far fewer.
 - **Every 7.0 dropout is the camera gate.** Rebuilding `radard`'s filtered probability from the logs matches the logged
   value to within 1e-8, and during every dropout it stayed at or below 0.5 (event medians 0.02-0.33).
+- **Not every dropout is a car still in the lane (◐, replay with a lane label).** On the 7.0-family drives, 41 of the
+  120 s of dropouts (≥ 0.5 s) involved a car that had moved out of ego's lane, and 64 s a car still in it (the rest is
+  ambiguous or unlabelled). The two cases with the hardest outcome, events A and B below, are both leads leaving the lane.
 
 ## What it looks like
 
-![event A](../img/radard_dropout_event_A.png)
+![event A](../img/radard_lane_hold_event_A.png)
 
 **Event A (StarPilot 7.0), the worst case:**
-1. The car ahead slows; the radar keeps tracking it the whole time (top panel).
-2. The camera's confidence falls to about 0.2 for 2.8 s (second panel), so `radard` reports no lead (third panel).
-3. The planner releases the brake it had started (bottom panel, orange), while the gap closes at 5-6 m/s.
-4. When the lead comes back, it has to brake at −3.0 m/s².
+1. The lead is in ego's lane until about 2 s before the dropout. It then moves 3.3 m to the left, into the next lane (top
+   panel; video frames agree). The model's path and the path ego actually drove give the same offset.
+2. The camera's confidence falls to about 0.2 for 2.8 s and `radard` reports no lead. The planner releases the brake it had
+   started.
+3. The car now ahead in ego's lane is slower. The radar's ACC target does not switch to it until 4.4 s in, and the planner
+   then brakes at −3.0 m/s².
 
-With the fix (green), `radard` keeps the radar track. Braking continues smoothly and reaches −2.3 m/s² 0.8 s sooner, with a
-slightly lower peak (−2.8 instead of −3.0 m/s²).
+A hold without a lane test (orange) keeps following the car that left and brakes earlier, but for the wrong car: it helps
+here only because the new lead happened to be slower. The lane hold (blue, dotted) releases the departing car, like current
+`radard`. No radar hold can fix this event on this radar, because it had no track on the new lead until 4.4 s in.
+
+![event A, full](../img/radard_dropout_event_A.png)
 
 ![event B](../img/radard_dropout_event_B.png)
 
 **Event B (StarPilot 7.0.3):**
-1. A radar lead closes at up to 6 m/s at 50 → 44 m.
-2. The camera's confidence drops from 1.0 to almost 0 for 1.6 s, and `radard` has no lead.
-3. The planner accelerates (up to +0.70 m/s²) until the driver brakes, 1.6 s in.
+1. The lead slows and closes at up to 6 m/s at 50 → 44 m.
+2. From 1 s before the dropout it moves to the right: 3.3 m off ego's path by 1.4 s in, and gone from the radar at 1.9 s.
+3. The camera's confidence drops from 1.0 to almost 0, `radard` has no lead, and the planner accelerates (up to
+   +0.70 m/s²) until the driver brakes, 1.6 s in.
 
-With the fix (green), `radard` holds the radar lead for 1.7 s and the planner brakes instead, down to −1.6 m/s², about
-1.1 s before the driver did. Current `radard` (orange) accelerates at up to +0.9 m/s² toward the closing car.
+The camera was right that this car left the lane. A hold without a lane test would have braked for it; the lane hold does not.
+What the driver braked for is not known (no video of this drive).
 
-## The fix: hold the matched radar lead while the camera is unsure (◐, replay)
+## The lane hold (◐, replay)
 
-While the camera's (filtered) lead probability is below 0.7, `radard` keeps the radar track it followed on the previous
-frame, if all of these hold:
-- the same track still exists;
-- it is within 2 m laterally;
-- at most 3 s have passed.
+While the camera has no confident lead (its filtered probability is at or below radard's own 0.5 gate), `radard` keeps the
+radar track it followed on the previous frame, as long as:
+- the same track still exists; and
+- it lies within half a lane of the driving model's planned path at that range, with the half width read from the model's
+  own lane lines at that range.
 
-A confident camera lead (≥ 0.7) always wins, so a car that really cuts out is still released. Lead one only. About 15 lines
-in `get_lead()`; no car, panda or safety code changes.
+```python
+def in_ego_lane(track, model):   # within half a lane of the model's planned path at the track's range
+  x = track.dRel + RADAR_TO_CAMERA
+  half_lane = (interp(x, laneLines[2]) - interp(x, laneLines[1])) / 2
+  return abs(-track.yRel - interp(x, model.position)) < half_lane
+```
 
-**Evidence** (open-loop replay through unchanged openpilot `radard` + planner code on this car's logs):
-- **Unit test, 11/11:**
-  - holds through a camera dip;
-  - a confident camera on another object wins;
-  - no hold at 2.5 m lateral;
-  - expires at 3 s;
-  - ends when the track disappears;
-  - no hold at exactly 0.70;
-  - lead two is never held.
+There is no time limit and no new constant: the probability gate is the one `radard` already has, and the lane width and
+curve come from the model on every frame. A confident camera lead always wins. Lead one only. 21 changed lines (a helper,
+three lines in `RadarD.update`, two in `get_lead`); no car, panda or safety code changes.
 
-  It passes on both the StarPilot 7.0.3 port and the openpilot-master diff.
-- **Event A:** 0.5 s into the dropout it requests −1.61 vs −0.10 m/s²; the peak is −2.8 vs −3.0.
-- **18 h of test drives** (scored against a hindsight reference):
-  - hard, mild and missed braking unchanged;
-  - lead-source switching −4.1 per hour;
-  - cost: +0.10 s per hour of unnecessary braking [0, +0.33], i.e. 1.7 s more in 18 h, mostly gentle.
-- **Later 7.0 drives** (0.38 h, out of sample):
-  - dropouts ≥ 1 s go from 3 to 1;
-  - one 0.5 s stretch changed, braking −1.06 instead of −0.38 m/s² for a car slowing at 30 m (the logged drive then braked
-    −1.17).
-  - Four of six dropouts broke while the camera was still at 0.71-0.99. The fix leaves those to the camera by design.
-- **First StarPilot 7.0.3 drives** (0.82 moving h, 68 segments):
-  - the only changed stretch is event B (above);
-  - lead-one drops of any kind go from 14 to 13 (≥ 0.5 s) and from 7 to 6 (≥ 1 s);
-  - the other 13 happened with the camera at 0.85-1.00, cars the camera saw leave, and are left alone by design. That
-    includes the set's hardest request (−3.45 m/s²).
+**Why the planned path and not a fixed lateral limit.** The radar's own lateral offset is measured straight ahead, so a car
+in ego's lane in a curve sits several metres to the side. Each test was scored as a classifier against a lane label built
+without the camera: where the car was relative to the path ego drove afterwards, dead-reckoned from wheel speed and yaw
+rate (in lane ≤ 1.2 m, out of lane ≥ 2.4 m).
 
-  This replay counts every lead-one drop, a broader definition than the dropout table above.
+![gates](../img/radard_lane_hold_gates.png)
 
-**Why the 0.7 limit and the narrow hold.** comma closed a broader radar-matching change
-([openpilot #35079](https://github.com/commaai/openpilot/pull/35079)) for "too many false positives". A hold on any lost
-match failed in our replay for the same reason: it braked for cars that had genuinely cut out, where the camera was ≥ 0.89
-confident. Limiting it to the same track, a weak camera, 2 m and 3 s keeps that case out.
+| drives | labelled observations | accepts a car outside ego's lane: fixed 2 m / lane lines / **path** | rejects a car in ego's lane: fixed 2 m / lane lines / **path** |
+|---|---|---|---|
+| StarPilot 7.0-family (design) | 14,495 | 35.1 / 27.6 / **10.8 %** | 15.3 / 1.1 / **0.2 %** |
+| development drives | 99,900 | 30.9 / 35.3 / **25.9 %** | 5.6 / 0.8 / **0.3 %** |
+| test drives (held out) | 116,603 | 38.1 / 43.8 / **24.0 %** | 7.5 / 1.0 / **0.3 %** |
+
+**What it does to dropouts** (dropouts ≥ 0.5 s split by the same lane label; replayed lead choice; route-block bootstrap
+95 %). It is compared with a 3 s hold that uses a fixed 2 m limit and a 0.7 probability limit.
+
+![dropouts](../img/radard_lane_hold_dropouts.png)
+
+| drives | car in ego's lane: dropout s bridged, fixed hold / lane hold | difference | car outside ego's lane: s held, fixed hold / lane hold | difference |
+|---|---|---|---|---|
+| StarPilot 7.0-family (9 routes) | 20 / 41 of 64 | +22 [+4, +46] | 8 / 0 of 41 | −8 [−15, −3] |
+| development (32 routes) | 41 / 71 of 266 | +30 [+4, +70] | 9 / 9 of 122 | 0 [−4, +5] |
+| test, held out (70 routes) | 20 / 40 of 193 | +20 [+4, +38] | 18 / 8 of 214 | −9 [−22, +2] |
+
+- It bridges about twice as much in-lane dropout time and holds no more off-lane time on any set.
+- Its longest holds are highway leads the camera lost at 100-130 m for 6-9 s, which a 3 s limit cuts off.
+- Most in-lane dropout time is still not bridged. On the development and test drives, 61-67 % of it has a confident
+  camera lead (> 0.5) that does not match the radar track, so `radard` publishes the camera's lead instead of none. The
+  hold leaves that case to the camera.
+
+**Braking, against current `radard`** (frozen scoreboard, hindsight reference, route-block bootstrap 95 % per moving hour):
+
+| drives | hard | mild | missed | unnecessary braking | lead-source flips |
+|---|---|---|---|---|---|
+| development, 12.7 h | 0 [0, 0] | 0 [0, 0] | 0 [0, 0] | +0.18 s/h [0, +0.60] | +0.4 /h |
+| test, held out, 18.2 h | 0 [0, 0] | +0.06 /h [0, +0.18] | 0 [0, 0] | +0.19 s/h [0, +0.53] | +0.6 /h |
+
+Hard braking and missed braking do not change. The cost is a little more braking that the hindsight reference calls
+unnecessary: about 3 s more in 18 hours of test drives, in 6 short stretches (7 s in total), the strongest −1.07 m/s²
+where the reference itself wanted −1.50. That is above the +0.2 s/h limit this project uses for "no worse" on the upper
+end of the interval, so the lane hold is a small trade, not a proven free change. The 3 s fixed hold has the same kind of
+cost (+0.10 s/h [0, +0.33] on the test drives) for half the in-lane bridging.
+
+**Unit test, 8/8** (`tools/radard_lane_hold_test.py`, on both diffs):
+- holds through a 5 s camera dip with the car in the lane;
+- releases a car that cuts out once it leaves the lane;
+- holds a car 5 m to the side in a curve when it is on the lane;
+- a confident camera lead on another object wins;
+- a confident camera lead with no radar match stays the camera's;
+- releases when the track disappears;
+- no hold without model lane lines;
+- lead two is never held.
 
 **Limits:**
-- Open-loop replay only, one car and one radar type.
-- The ACC target is a radar-internal track, a dependent witness rather than ground truth.
-- The 0.7 / 2 m / 3 s values were set by inspection, not swept. A higher limit would have caught three of the four
-  remaining later dropouts, but is untested.
-- No road test with the fix on 7.0.3 yet.
-- On radars that report many raw points, false matches are more likely than with the ARS510's single ACC target.
+- Open-loop replay only, one car and one radar type. No road drive with the lane hold yet.
+- The lane label is derived from ego's own path: an ego lane change, a turn, or ego's own position in the lane moves it.
+- The planned path can cut a curve. On one road-test curve the lead sat centred between the lane lines but 1.3-2.1 m from
+  the planned path, and the lane hold did not hold it (a 0.7 s dropout).
+- On this radar `radard` sees one track, the ACC target. On radars that report many raw points, the lane test is what
+  keeps a hold off a neighbouring point; that is untested.
 
 ## Testing it
 
 Pick the diff for your software from "Who this affects" above. Each has apply / revert instructions in its header. A fork
-whose `get_lead` matches openpilot master's can use the master diff with `patch -p1` from its openpilot root. Check
-`--dry-run` first; if it doesn't apply cleanly, don't force it.
+whose `get_lead` and `RadarD.update` match openpilot master's can use the master diff with `patch -p1` from its openpilot
+root. Check `--dry-run` first; if it doesn't apply cleanly, don't force it.
 
 On the device, parked, from `/data/openpilot`: `patch -p1 < <file>.patch`; undo with `patch -R -p1 < <file>.patch`.
 `radard` is Python, so no rebuild is needed; the next drive uses it, and a software update removes it. Report fewer late
-brakes behind a car that was clearly there, and any brake for a car that had already left the lane (bookmark it), with the
-route and build.
+brakes behind a car that stayed in your lane, and any brake for a car that had already left the lane (bookmark it), with
+the route and build.

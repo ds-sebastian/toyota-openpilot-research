@@ -6,7 +6,7 @@ ARS510) work lives in its own repository, `ds-sebastian/ars510-radar`. This one 
 - **LTA lateral control** (angle control, `STEERING_LTA`): what limits it, how it compares with LKA torque control, and
   a two-PR upstream stack plus optional experiments (patch map below).
 - **The dash**: the LTA icon, lane-line highlight and "follow-up" dots, and how openpilot can drive them.
-- **openpilot longitudinal: radard lead dropouts**: when radard drops a radar-tracked lead, and a lead-hold fix to test (14).
+- **openpilot longitudinal: radard lead dropouts**: when radard drops a radar-tracked lead, and a lane hold to test (14).
 - **LKA on StarPilot 7.0.3**: a low-pass steering patch that looked good in simulation but made the car weave on the road, and which StarPilot settings help this car (15).
 - **Radar CAN filter**: how to build and check the board that lets openpilot control speed while the radar keeps stock AEB (16).
 - **openpilot longitudinal: closing on a slower lead**: why drivers brake themselves there, which settings help (Relaxed), and why a
@@ -54,7 +54,7 @@ before installing anything.
 | comma precedents, LTA history | ~17 angle / curvature limit PRs with what was asked for; every Toyota LTA PR since 2023 | ● sources | [09](docs/09_comma_precedents_and_lta_history.md) |
 | How forks drive LTA | no field raises EPS authority; no closed loop on Toyota; the fork precedents for feedback and blending | ● code reads | [10](docs/10_how_forks_drive_lta.md) |
 | PR evidence pack | every table and figure for the upstream PR in one page | | [13](docs/13_pr_evidence.md) |
-| radard lead dropouts (openpilot longitudinal: openpilot master, sunnypilot, StarPilot 7.0) | radard (the same logic in openpilot master, sunnypilot and StarPilot 7.0) drops a radar-tracked lead while the camera is unsure: 6.2 dropouts ≥ 0.5 s per long-control hour [3.3, 10.0], one ending in a late −3.0 m/s² brake; a narrow lead-hold fix with tester diffs for openpilot master, sunnypilot and StarPilot 7.0.3; measured on one RAV4 / ARS510 | ● logs, ◐ fix (replay) | [14](docs/14_radard_lead_dropouts.md) |
+| radard lead dropouts (openpilot longitudinal: openpilot master, sunnypilot, StarPilot 7.0) | radard (the same logic in openpilot master, sunnypilot and StarPilot 7.0) drops a radar-tracked lead while the camera is unsure: 6.2 dropouts ≥ 0.5 s per long-control hour [3.3, 10.0], some of them are leads leaving the lane, including the worst case; a lane hold (keep the radar lead while it stays within half a lane of the model's path) bridges about twice the in-lane dropout time of a fixed 3 s / 2 m hold without holding more on cars that left; tester diffs for openpilot master and StarPilot 7.0.3; measured on one RAV4 / ARS510 | ● logs, ◐ lane hold (replay) | [14](docs/14_radard_lead_dropouts.md) |
 | LKA on StarPilot 7.0.3: low-pass patch and settings | a 1 Hz low-pass on the error feeding P and friction (RAV4 2022 only) calmed the command in simulation but on the road made the car overshoot at 0.5-0.7 Hz (a weave the driver felt): do not use; Highway Smoothing has no effect on this car (bypassed while the steering-limited flag is set, ~half the time); Lead Approach Buffer +0.5 m closest gap; Curve Speed Controller −20 % time at the torque limit | ● patch (road), ◐ settings (simulation) | [15](docs/15_lka_lowpass_and_starpilot_settings.md) |
 | Closing on a slower lead (openpilot longitudinal, StarPilot 18c647e1) | the driver's brake takeovers while closing are mostly anticipation: plan and driving model both asked ~−0.2 m/s², the driver −1.3; a throttle gate does nothing (and `allow_throttle` is gone upstream, #39097); Relaxed (1.75 s on StarPilot) is the one setting that helps: +2.2 m when the driver braked, 10-15 % less hard braking; upstream gave Relaxed Standard's gap in #39440, so no upstream PR | ◐ sim + logs | [17](docs/17_closing_on_a_slower_lead.md) |
 | Radar CAN filter guide (ocelot Pro + smart_dsu) | keeps stock AEB and radar leads with openpilot longitudinal on radar-ACC Toyotas; build, a firmware patch (the 2022 RAV4 edit as a switch, plus a heartbeat marker so a drive log shows what the board runs), an optional patch that copies the radar's own ACC frame to `0x543` so it stays in the logs under openpilot longitudinal, wiring, reflashing it over CAN from the comma (done once on a car), which forks use it (not upstream), and a log check that the board works | ● logs (2 cars) + source | [16](docs/16_radar_can_filter.md) |
@@ -107,7 +107,7 @@ Cross-car comparison (different cars, drivers and roads) on frames where the dri
 ## Layout
 
 - `docs/`: one page per topic, numbered.
-- `img/`: figures, made by `tools/lta_limits_figure.py`, `tools/radard_dropout_figures.py` and `tools/lka_lowpass_figure.py`, plus dash photos.
+- `img/`: figures, made by `tools/lta_limits_figure.py`, `tools/radard_dropout_figures.py`, `tools/radard_lane_hold_figures.py` and `tools/lka_lowpass_figure.py`, plus dash photos.
 - `patches/`:
   - `00`-`03`: opendbc LTA patches on opendbc master `66b40028`, as `git format-patch` files (00 + 01 are the upstream stack).
   - `30`-`33`: the same for sunnypilot master's opendbc (testers, 11); `19`-`22` for our sunnypilot opendbc branch that
@@ -115,7 +115,7 @@ Cross-car comparison (different cars, drivers and roads) on frames where the dri
   - `10`-`11`: dash display patches.
   - `starpilot/40`-`43`: hand ports of patches 0-4 and 05 to StarPilot `testing` 29b703d2 (03).
   - `starpilot/50`: LKA error low-pass for the RAV4 2022 platform on StarPilot `testing` 3296da63; kept as a record, not recommended (it made the car weave on the road, 15).
-  - `radard/`: the radard lead-hold diffs for testers (openpilot master, sunnypilot master, StarPilot 7.0.3; 14).
+  - `radard/`: the radard lane-hold diffs for testers (openpilot master, StarPilot 7.0.3; 14).
 - `data/summaries/`: the anonymised numbers behind every page. Raw drives stay private.
 - `tools/`: extraction, analysis, safety replay and figure scripts, with a privacy check for this repo.
 

@@ -7,7 +7,7 @@ personalities. Numbers: [`closing_lead.json`](../data/summaries/closing_lead.jso
 
 **Scope.** One RAV4 Hybrid (2022 platform), one driver, openpilot longitudinal with the ARS510 ACC-target radar profile:
 - **Drives:** StarPilot 7.x, 2.55 h engaged, 1.75 h following a lead outside experimental mode.
-- **Simulation:** the device build (StarPilot `testing` 18c647e1) with the radard lead hold from [14](14_radard_lead_dropouts.md),
+- **Simulation:** the device build (StarPilot `testing` 18c647e1) with an earlier 3 s radard lead hold (fixed 2 m limit; see [14](14_radard_lead_dropouts.md) for the lane hold that replaces it),
   run closed loop against a first-order car model, without the driver's pedals.
 - **Confidence:** everything below is ◐ (logs and simulation) or ○ (candidate). No change has been driven.
 
