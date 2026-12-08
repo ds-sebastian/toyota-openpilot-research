@@ -2389,5 +2389,57 @@
     "routes": 90
    }
   }
+ },
+ "scoreboard_vs_fixed_hold": {
+  "test": {
+   "hard": {
+    "per_h": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "routes": 90
+   },
+   "mild": {
+    "per_h": 0.055,
+    "ci95": [
+     0.0,
+     0.191
+    ],
+    "routes": 90
+   },
+   "unnecessary_s": {
+    "per_h": 0.091,
+    "ci95": [
+     0.0,
+     0.238
+    ],
+    "routes": 90
+   },
+   "missed_s": {
+    "per_h": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "routes": 90
+   },
+   "flips": {
+    "per_h": 4.68,
+    "ci95": [
+     2.826,
+     7.165
+    ],
+    "routes": 90
+   }
+  }
+ },
+ "changed_stretches_7_0_drives": {
+  "lane_hold": 0,
+  "fixed_hold_harder": 5,
+  "fixed_hold_harder_driven_offset_m": [
+   2.6,
+   3.6
+  ]
  }
 }

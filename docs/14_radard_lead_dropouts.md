@@ -62,7 +62,8 @@ radar lead, even though the same radar track is right there.
   value to within 1e-8, and during every dropout it stayed at or below 0.5 (event medians 0.02-0.33).
 - **Not every dropout is a car still in the lane (◐, replay with a lane label).** On the 7.0-family drives, 41 of the
   120 s of dropouts (≥ 0.5 s) involved a car that had moved out of ego's lane, and 64 s a car still in it (the rest is
-  ambiguous or unlabelled). The two cases with the hardest outcome, events A and B below, are both leads leaving the lane.
+  ambiguous or unlabelled). The two cases with the hardest outcome, events A and B below, are leads moving 3.3 m off ego's path (A is a
+  lane change on video; B has no video).
 
 ## What it looks like
 
@@ -90,7 +91,7 @@ here only because the new lead happened to be slower. The lane hold (blue, dotte
 3. The camera's confidence drops from 1.0 to almost 0, `radard` has no lead, and the planner accelerates (up to
    +0.70 m/s²) until the driver brakes, 1.6 s in.
 
-The camera was right that this car left the lane. A hold without a lane test would have braked for it; the lane hold does not.
+The camera was right that this car left ego's path. A hold without a lane test would have braked for it; the lane hold does not.
 What the driver braked for is not known (no video of this drive).
 
 ## The lane hold (◐, replay)
@@ -136,7 +137,8 @@ rate (in lane ≤ 1.2 m, out of lane ≥ 2.4 m).
 | development (32 routes) | 41 / 71 of 266 | +30 [+4, +70] | 9 / 9 of 122 | 0 [−4, +5] |
 | test, held out (70 routes) | 20 / 40 of 193 | +20 [+4, +38] | 18 / 8 of 214 | −9 [−22, +2] |
 
-- It bridges about twice as much in-lane dropout time and holds no more off-lane time on any set.
+- It bridges about twice as much in-lane dropout time on every set. Off-lane hold time is lower or equal on every set
+  (point estimates; on the test drives the interval, −22 to +2 s, includes no difference).
 - Its longest holds are highway leads the camera lost at 100-130 m for 6-9 s, which a 3 s limit cuts off.
 - Most in-lane dropout time is still not bridged. On the development and test drives, 61-67 % of it has a confident
   camera lead (> 0.5) that does not match the radar track, so `radard` publishes the camera's lead instead of none. The
@@ -150,10 +152,19 @@ rate (in lane ≤ 1.2 m, out of lane ≥ 2.4 m).
 | test, held out, 18.2 h | 0 [0, 0] | +0.06 /h [0, +0.18] | 0 [0, 0] | +0.19 s/h [0, +0.53] | +0.6 /h |
 
 Hard braking and missed braking do not change. The cost is a little more braking that the hindsight reference calls
-unnecessary: about 3 s more in 18 hours of test drives, in 6 short stretches (7 s in total), the strongest −1.07 m/s²
-where the reference itself wanted −1.50. That is above the +0.2 s/h limit this project uses for "no worse" on the upper
-end of the interval, so the lane hold is a small trade, not a proven free change. The 3 s fixed hold has the same kind of
-cost (+0.10 s/h [0, +0.33] on the test drives) for half the in-lane bridging.
+unnecessary: about 3 s more in 18 hours of test drives. The upper end of its interval is above the +0.2 s/h limit this
+project uses for "no worse", so the lane hold is a small trade, not a proven free change. The 3 s fixed hold has the same
+kind of cost (+0.10 s/h [0, +0.33]) for half the in-lane bridging; against it directly the lane hold adds +0.09 s/h
+[0, +0.24] of that braking and 4.7 lead-source flips per hour.
+
+Where the requests differ from current `radard` on the test drives (> 0.3 m/s² for ≥ 0.3 s; 6 stretches, 7 s):
+- three are leads in ego's lane, where the lane hold brakes earlier and the reference agrees (−1.07 where it wanted −1.50);
+- one brakes less than current `radard` for 0.35 s (−0.60 vs −1.73): the hold kept the radar lead at 49 m while current
+  `radard` had moved to a nearer camera lead;
+- two follow a car about 2 m off ego's path, one with a −0.90 m/s² request where the reference wanted −0.61.
+
+On the StarPilot 7.0-family drives the lane hold changes no braking at all, while the 3 s fixed hold brakes harder in 5
+stretches, each time for a car 2.6-3.6 m off ego's path.
 
 **Unit test, 8/8** (`tools/radard_lane_hold_test.py`, on both diffs):
 - holds through a 5 s camera dip with the car in the lane;

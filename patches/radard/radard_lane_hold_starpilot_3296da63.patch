@@ -15,10 +15,12 @@ WHY / EVIDENCE (one RAV4 with a Continental ARS510 radar, openpilot longitudinal
 https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/14_radard_lead_dropouts.md)
   - Open-loop replay through unchanged radard + planner. Lane label from the path ego actually drove (wheel speed + yaw).
   - Against a 3 s hold with a fixed 2 m lateral limit: about twice the in-lane dropout time bridged on every drive set
-    (held-out test drives: 40 vs 20 s of 193 s), and no more time held on cars outside the lane (8 vs 18 s of 214 s).
+    (held-out test drives: 40 vs 20 s of 193 s), and less time held on cars outside the lane (8 vs 18 s of 214 s;
+    interval includes no difference).
   - The fixed 2 m limit rejects 6-15 % of in-lane cars (curves); the planned-path test 0.2-0.3 %.
   - Braking vs current radard: no change in hard or missed braking on 18 h of held-out drives;
-    +0.19 s/h [0, +0.53] more braking a hindsight reference calls unnecessary (about 3 s in 18 h, peak -1.07 m/s2).
+    +0.19 s/h [0, +0.53] more braking a hindsight reference calls unnecessary (about 3 s in 18 h); a small trade.
+    Against the 3 s fixed hold: +0.09 s/h [0, +0.24] of that braking.
   - Unit test 8/8 (tools/radard_lane_hold_test.py in the repo above). Not yet road-tested. Supervise as always.
 
 HOW TO TEST (on the device, parked, from /data/openpilot)
