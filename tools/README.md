@@ -26,6 +26,7 @@ and `lkacar-lta` (the LKA car run on LTA).
 | 22 | `can_filter_flash.py IMAGE [--dry-run]` | `panda` (on the comma, openpilot stopped, debug panda firmware) | reflash the radar CAN filter over CAN (16); refuses unless the board is seen and the car is stopped |
 | 23 | `test_can_filter_flash.py` | none | `can_filter_flash.py` against a simulated board (CI) |
 | 24 | `test_check_can_filter.py` | none | `check_can_filter.py`'s analysis on synthetic bus data (CI) |
+| 25 | `closing_lead_figure.py [--out img]` | matplotlib | `img/closing_lead_options.png` from `closing_lead.json` (17); the takeover census and closed-loop simulations run on the private drives |
 | 16 | `lta_release_rule.py [GROUP ...]` | numpy | release-rule study for patch 4: fault share with LTA requested vs released, rule coverage and cost (`lta_release_rule.json`) |
 | 15 | `lta_patch3_estimate.py` | numpy | `lta_patch3_estimate.json`: EPS torque fit; why patch 3 cannot be estimated offline |
 | 14 | `lta_safety_fuzz.py --seeds 300 [...]` | an opendbc tree (PYTHONPATH) | controller + compiled safety fuzz; results in `lta_safety_fuzz.json` |
