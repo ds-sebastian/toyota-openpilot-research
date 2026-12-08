@@ -1,0 +1,1493 @@
+{
+ "scope": {
+  "car": "one RAV4 Hybrid (2022 platform), one driver, openpilot longitudinal, ARS510 ACC-target radar profile",
+  "drives": "StarPilot 7.x drives 2026-11-11 to 2026-12-03 (plus one older route), 26 routes",
+  "engaged_h": 2.55,
+  "lead_following_not_experimental_h": 1.75,
+  "sim": "closed loop, StarPilot 18c647e1 radard (with the lead-hold patch of doc 14) + LongitudinalPlanner + LongControl, first-order plant (tau 0.1 s); driver pedals not simulated; loop closed 7.5 s before a takeover / 3.5 s before scoring",
+  "cohort_A_long_h": 1.4503681049733343,
+  "upstream_master_checked": "8201ea4179 (2026-12-08)"
+ },
+ "takeovers": {
+  "brake_with_lead": 40,
+  "classes": {
+   "closing": 13,
+   "turn_or_exit": 10,
+   "other": 9,
+   "stop_ahead": 4,
+   "lead_hard": 4
+  },
+  "by_class_median": {
+   "closing": {
+    "v": 20.0,
+    "thw": 2.07,
+    "vrel": -1.38,
+    "l_a": -0.5,
+    "plan": -0.22,
+    "model": -0.22,
+    "driver_a2": -1.31
+   },
+   "lead_hard": {
+    "v": 13.68,
+    "thw": 2.66,
+    "vrel": -4.31,
+    "l_a": -3.05,
+    "plan": -2.07,
+    "model": -0.68,
+    "driver_a2": -3.16
+   },
+   "other": {
+    "v": 20.63,
+    "thw": 1.81,
+    "vrel": 0.38,
+    "l_a": -0.09,
+    "plan": 0.15,
+    "model": 0.02,
+    "driver_a2": -1.17
+   },
+   "stop_ahead": {
+    "v": 8.75,
+    "thw": 3.59,
+    "vrel": 0.14,
+    "l_a": 0.29,
+    "plan": 0.63,
+    "model": 0.29,
+    "driver_a2": -2.38
+   },
+   "turn_or_exit": {
+    "v": 19.04,
+    "thw": 2.2,
+    "vrel": -0.19,
+    "l_a": -0.05,
+    "plan": -0.05,
+    "model": -0.11,
+    "driver_a2": -1.35
+   }
+  },
+  "gas_with_lead": 31,
+  "note": "state one tick before the press; plan = logged planner aTarget (chill mode); model = modelV2.action.desiredAcceleration; driver_a2 = min ego accel in the 2 s after the press"
+ },
+ "closing_after_press": {
+  "base": {
+   "peak_after": -1.11,
+   "t_to_m1": 1.04,
+   "t_to_drv": 2.4,
+   "min_gap_after": 33.71,
+   "min_ttc_after": 16.57,
+   "lead_dv8": -4.49
+  },
+  "lab": {
+   "peak_after": -1.11,
+   "t_to_m1": 0.99,
+   "t_to_drv": 2.25,
+   "min_gap_after": 34.65,
+   "min_ttc_after": 17.69,
+   "lead_dv8": -4.49
+  },
+  "relaxed": {
+   "peak_after": -1.11,
+   "t_to_m1": 1.1,
+   "t_to_drv": 5.15,
+   "min_gap_after": 38.47,
+   "min_ttc_after": 19.75,
+   "lead_dv8": -4.49
+  },
+  "relaxed_jerk05": {
+   "peak_after": -1.11,
+   "t_to_m1": 0.95,
+   "t_to_drv": 2.1,
+   "min_gap_after": 39.28,
+   "min_ttc_after": 20.79,
+   "lead_dv8": -4.49
+  }
+ },
+ "closing_after_press_counts": {
+  "n": 13,
+  "base_reaches_minus1": 7,
+  "base_reaches_driver_level": 3,
+  "lead_slowed_3mps_in_8s": 6,
+  "base_min_ttc_lt4": 2
+ },
+ "gas_gate_census": {
+  "t_follow_measured_s": 1.56,
+  "by_t_follow": [
+   {
+    "t_follow": 1.25,
+    "gate_s": 13.2,
+    "gate_pct_lead_acc": 0.21,
+    "logged_at_or_below_cap_pct": 76.515,
+    "bind_s": 3.1,
+    "bind_per_h": 1.774,
+    "bind_med_extra_decel": 0.179,
+    "bind_p90_extra_decel": 0.269,
+    "bind_med_v": 28.173,
+    "bind_med_a_target": -0.121
+   },
+   {
+    "t_follow": 1.45,
+    "gate_s": 132.0,
+    "gate_pct_lead_acc": 2.098,
+    "logged_at_or_below_cap_pct": 62.273,
+    "bind_s": 49.8,
+    "bind_per_h": 28.497,
+    "bind_med_extra_decel": 0.153,
+    "bind_p90_extra_decel": 0.251,
+    "bind_med_v": 22.235,
+    "bind_med_a_target": -0.147
+   },
+   {
+    "t_follow": 1.55,
+    "gate_s": 314.15,
+    "gate_pct_lead_acc": 4.993,
+    "logged_at_or_below_cap_pct": 51.6,
+    "bind_s": 152.05,
+    "bind_per_h": 87.007,
+    "bind_med_extra_decel": 0.162,
+    "bind_p90_extra_decel": 0.293,
+    "bind_med_v": 22.157,
+    "bind_med_a_target": -0.138
+   },
+   {
+    "t_follow": 1.75,
+    "gate_s": 623.5,
+    "gate_pct_lead_acc": 9.911,
+    "logged_at_or_below_cap_pct": 44.94,
+    "bind_s": 343.3,
+    "bind_per_h": 196.446,
+    "bind_med_extra_decel": 0.187,
+    "bind_p90_extra_decel": 0.323,
+    "bind_med_v": 21.083,
+    "bind_med_a_target": -0.113
+   }
+  ],
+  "variants": [
+   {
+    "variant": "friend 1.2*Tf*v",
+    "t_follow": 1.45,
+    "bind_s_per_h": 28.497,
+    "episodes_per_h": 25.75,
+    "median_v": 22.235,
+    "dv_removed_med": 0.146,
+    "dv_removed_max": 0.58,
+    "brake_onsets_hit": 2,
+    "gas_onsets_hit": 1
+   },
+   {
+    "variant": "friend 1.2*Tf*v",
+    "t_follow": 1.55,
+    "bind_s_per_h": 87.007,
+    "episodes_per_h": 48.639,
+    "median_v": 22.157,
+    "dv_removed_med": 0.238,
+    "dv_removed_max": 1.514,
+    "brake_onsets_hit": 2,
+    "gas_onsets_hit": 1
+   },
+   {
+    "variant": "friend 1.2*Tf*v",
+    "t_follow": 1.75,
+    "bind_s_per_h": 196.446,
+    "episodes_per_h": 90.984,
+    "median_v": 21.083,
+    "dv_removed_med": 0.304,
+    "dv_removed_max": 3.043,
+    "brake_onsets_hit": 6,
+    "gas_onsets_hit": 1
+   },
+   {
+    "variant": "with stop dist 1.2*(Tf*v+6)",
+    "t_follow": 1.45,
+    "bind_s_per_h": 192.011,
+    "episodes_per_h": 94.99,
+    "median_v": 20.569,
+    "dv_removed_med": 0.274,
+    "dv_removed_max": 1.911,
+    "brake_onsets_hit": 7,
+    "gas_onsets_hit": 1
+   },
+   {
+    "variant": "with stop dist 1.2*(Tf*v+6)",
+    "t_follow": 1.55,
+    "bind_s_per_h": 229.091,
+    "episodes_per_h": 106.434,
+    "median_v": 20.66,
+    "dv_removed_med": 0.318,
+    "dv_removed_max": 2.771,
+    "brake_onsets_hit": 10,
+    "gas_onsets_hit": 1
+   },
+   {
+    "variant": "with stop dist 1.2*(Tf*v+6)",
+    "t_follow": 1.75,
+    "bind_s_per_h": 311.464,
+    "episodes_per_h": 123.601,
+    "median_v": 21.139,
+    "dv_removed_med": 0.34,
+    "dv_removed_max": 3.816,
+    "brake_onsets_hit": 11,
+    "gas_onsets_hit": 1
+   }
+  ]
+ },
+ "fidelity_open_loop": [
+  {
+   "cohort": "out_C",
+   "ticks": 6422,
+   "median": 0.039,
+   "p90": 0.162,
+   "p99": 0.542
+  },
+  {
+   "cohort": "out_A",
+   "ticks": 68211,
+   "median": 0.03,
+   "p90": 0.11,
+   "p99": 0.274
+  }
+ ],
+ "sim_takeovers": {
+  "gate": {
+   "label": "custom gas gate (allow_throttle off when closing inside 1.2 x follow)",
+   "brake_closing": {
+    "n": 13,
+    "d_cmd_at_press": [
+     -0.01,
+     -0.027,
+     0.0
+    ],
+    "d_gap_at_press_m": [
+     -0.024,
+     -0.073,
+     0.0
+    ],
+    "d_closest_gap_m": [
+     0.022,
+     0.0,
+     0.059
+    ],
+    "d_min_cmd_3s_before": [
+     -0.012,
+     -0.033,
+     0.0
+    ]
+   },
+   "brake_all": {
+    "n": 40,
+    "d_cmd_at_press": [
+     -0.004,
+     -0.009,
+     -0.001
+    ],
+    "d_gap_at_press_m": [
+     0.001,
+     -0.014,
+     0.017
+    ],
+    "d_closest_gap_m": [
+     0.047,
+     0.015,
+     0.089
+    ],
+    "d_min_cmd_3s_before": [
+     -0.006,
+     -0.012,
+     -0.0
+    ]
+   },
+   "gas_all": {
+    "n": 31,
+    "d_cmd_at_press": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "d_gap_at_press_m": [
+     -0.002,
+     -0.006,
+     0.001
+    ],
+    "d_closest_gap_m": [
+     -0.001,
+     -0.004,
+     0.002
+    ],
+    "d_min_cmd_3s_before": [
+     -0.0,
+     -0.0,
+     0.0
+    ]
+   }
+  },
+  "lab": {
+   "label": "LeadApproachBuffer on",
+   "brake_closing": {
+    "n": 13,
+    "d_cmd_at_press": [
+     -0.016,
+     -0.024,
+     -0.008
+    ],
+    "d_gap_at_press_m": [
+     0.23,
+     0.06,
+     0.408
+    ],
+    "d_closest_gap_m": [
+     0.852,
+     0.621,
+     1.067
+    ],
+    "d_min_cmd_3s_before": [
+     -0.015,
+     -0.023,
+     -0.007
+    ]
+   },
+   "brake_all": {
+    "n": 40,
+    "d_cmd_at_press": [
+     -0.005,
+     -0.01,
+     -0.0
+    ],
+    "d_gap_at_press_m": [
+     0.207,
+     0.135,
+     0.286
+    ],
+    "d_closest_gap_m": [
+     0.596,
+     0.436,
+     0.757
+    ],
+    "d_min_cmd_3s_before": [
+     -0.009,
+     -0.014,
+     -0.003
+    ]
+   },
+   "gas_all": {
+    "n": 31,
+    "d_cmd_at_press": [
+     0.003,
+     -0.002,
+     0.008
+    ],
+    "d_gap_at_press_m": [
+     0.158,
+     0.061,
+     0.264
+    ],
+    "d_closest_gap_m": [
+     0.16,
+     0.062,
+     0.271
+    ],
+    "d_min_cmd_3s_before": [
+     -0.007,
+     -0.011,
+     -0.003
+    ]
+   }
+  },
+  "relaxed": {
+   "label": "Relaxed personality (1.75 s)",
+   "brake_closing": {
+    "n": 13,
+    "d_cmd_at_press": [
+     -0.008,
+     -0.033,
+     0.015
+    ],
+    "d_gap_at_press_m": [
+     2.159,
+     1.497,
+     2.731
+    ],
+    "d_closest_gap_m": [
+     3.119,
+     2.323,
+     3.843
+    ],
+    "d_min_cmd_3s_before": [
+     0.004,
+     -0.012,
+     0.016
+    ]
+   },
+   "brake_all": {
+    "n": 40,
+    "d_cmd_at_press": [
+     0.01,
+     -0.002,
+     0.021
+    ],
+    "d_gap_at_press_m": [
+     1.895,
+     1.554,
+     2.223
+    ],
+    "d_closest_gap_m": [
+     2.755,
+     2.256,
+     3.259
+    ],
+    "d_min_cmd_3s_before": [
+     0.003,
+     -0.006,
+     0.011
+    ]
+   },
+   "gas_all": {
+    "n": 31,
+    "d_cmd_at_press": [
+     0.013,
+     0.007,
+     0.02
+    ],
+    "d_gap_at_press_m": [
+     1.505,
+     0.993,
+     2.039
+    ],
+    "d_closest_gap_m": [
+     1.112,
+     0.688,
+     1.606
+    ],
+    "d_min_cmd_3s_before": [
+     0.009,
+     0.002,
+     0.018
+    ]
+   }
+  },
+  "relaxed_lab": {
+   "label": "Relaxed + LeadApproachBuffer",
+   "brake_closing": {
+    "n": 13,
+    "d_cmd_at_press": [
+     -0.026,
+     -0.051,
+     -0.002
+    ],
+    "d_gap_at_press_m": [
+     2.385,
+     1.655,
+     3.078
+    ],
+    "d_closest_gap_m": [
+     3.922,
+     3.0,
+     4.791
+    ],
+    "d_min_cmd_3s_before": [
+     -0.014,
+     -0.032,
+     0.0
+    ]
+   },
+   "brake_all": {
+    "n": 40,
+    "d_cmd_at_press": [
+     0.005,
+     -0.009,
+     0.021
+    ],
+    "d_gap_at_press_m": [
+     2.1,
+     1.714,
+     2.474
+    ],
+    "d_closest_gap_m": [
+     3.304,
+     2.689,
+     3.894
+    ],
+    "d_min_cmd_3s_before": [
+     -0.007,
+     -0.02,
+     0.004
+    ]
+   },
+   "gas_all": {
+    "n": 31,
+    "d_cmd_at_press": [
+     0.017,
+     0.009,
+     0.027
+    ],
+    "d_gap_at_press_m": [
+     1.669,
+     1.088,
+     2.319
+    ],
+    "d_closest_gap_m": [
+     1.274,
+     0.784,
+     1.833
+    ],
+    "d_min_cmd_3s_before": [
+     0.003,
+     -0.005,
+     0.012
+    ]
+   }
+  },
+  "jerk07": {
+   "label": "jerk factor 0.7 (Standard gap)",
+   "brake_closing": {
+    "n": 13,
+    "d_cmd_at_press": [
+     -0.023,
+     -0.033,
+     -0.015
+    ],
+    "d_gap_at_press_m": [
+     -0.118,
+     -0.203,
+     -0.044
+    ],
+    "d_closest_gap_m": [
+     0.372,
+     0.239,
+     0.505
+    ],
+    "d_min_cmd_3s_before": [
+     -0.021,
+     -0.031,
+     -0.012
+    ]
+   },
+   "brake_all": {
+    "n": 40,
+    "d_cmd_at_press": [
+     -0.014,
+     -0.021,
+     -0.007
+    ],
+    "d_gap_at_press_m": [
+     -0.076,
+     -0.146,
+     -0.01
+    ],
+    "d_closest_gap_m": [
+     0.321,
+     0.215,
+     0.441
+    ],
+    "d_min_cmd_3s_before": [
+     -0.011,
+     -0.019,
+     -0.002
+    ]
+   },
+   "gas_all": {
+    "n": 31,
+    "d_cmd_at_press": [
+     0.01,
+     0.002,
+     0.021
+    ],
+    "d_gap_at_press_m": [
+     -0.004,
+     -0.059,
+     0.063
+    ],
+    "d_closest_gap_m": [
+     0.018,
+     -0.033,
+     0.077
+    ],
+    "d_min_cmd_3s_before": [
+     -0.01,
+     -0.017,
+     -0.004
+    ]
+   }
+  },
+  "jerk05": {
+   "label": "jerk factor 0.5 (Standard gap)",
+   "brake_closing": {
+    "n": 13,
+    "d_cmd_at_press": [
+     -0.045,
+     -0.063,
+     -0.028
+    ],
+    "d_gap_at_press_m": [
+     -0.209,
+     -0.352,
+     -0.075
+    ],
+    "d_closest_gap_m": [
+     0.714,
+     0.452,
+     0.994
+    ],
+    "d_min_cmd_3s_before": [
+     -0.041,
+     -0.059,
+     -0.023
+    ]
+   },
+   "brake_all": {
+    "n": 40,
+    "d_cmd_at_press": [
+     -0.028,
+     -0.041,
+     -0.014
+    ],
+    "d_gap_at_press_m": [
+     -0.139,
+     -0.263,
+     -0.023
+    ],
+    "d_closest_gap_m": [
+     0.609,
+     0.394,
+     0.839
+    ],
+    "d_min_cmd_3s_before": [
+     -0.023,
+     -0.037,
+     -0.006
+    ]
+   },
+   "gas_all": {
+    "n": 31,
+    "d_cmd_at_press": [
+     0.016,
+     0.004,
+     0.032
+    ],
+    "d_gap_at_press_m": [
+     -0.002,
+     -0.108,
+     0.122
+    ],
+    "d_closest_gap_m": [
+     0.034,
+     -0.064,
+     0.137
+    ],
+    "d_min_cmd_3s_before": [
+     -0.019,
+     -0.032,
+     -0.008
+    ]
+   }
+  },
+  "relaxed_jerk05": {
+   "label": "Relaxed + jerk factor 0.5",
+   "brake_closing": {
+    "n": 13,
+    "d_cmd_at_press": [
+     -0.054,
+     -0.094,
+     -0.021
+    ],
+    "d_gap_at_press_m": [
+     2.039,
+     1.408,
+     2.636
+    ],
+    "d_closest_gap_m": [
+     3.867,
+     2.887,
+     4.746
+    ],
+    "d_min_cmd_3s_before": [
+     -0.037,
+     -0.054,
+     -0.02
+    ]
+   },
+   "brake_all": {
+    "n": 40,
+    "d_cmd_at_press": [
+     -0.015,
+     -0.036,
+     0.004
+    ],
+    "d_gap_at_press_m": [
+     1.824,
+     1.429,
+     2.189
+    ],
+    "d_closest_gap_m": [
+     3.394,
+     2.761,
+     4.023
+    ],
+    "d_min_cmd_3s_before": [
+     -0.018,
+     -0.032,
+     -0.002
+    ]
+   },
+   "gas_all": {
+    "n": 31,
+    "d_cmd_at_press": [
+     0.032,
+     0.016,
+     0.054
+    ],
+    "d_gap_at_press_m": [
+     1.562,
+     0.968,
+     2.205
+    ],
+    "d_closest_gap_m": [
+     1.192,
+     0.713,
+     1.757
+    ],
+    "d_min_cmd_3s_before": [
+     -0.01,
+     -0.025,
+     0.004
+    ]
+   }
+  },
+  "aggressive": {
+   "label": "Aggressive (1.25 s, jerk 0.5)",
+   "brake_closing": {
+    "n": 13,
+    "d_cmd_at_press": [
+     -0.037,
+     -0.062,
+     -0.012
+    ],
+    "d_gap_at_press_m": [
+     -1.711,
+     -2.198,
+     -1.186
+    ],
+    "d_closest_gap_m": [
+     -1.432,
+     -1.866,
+     -0.977
+    ],
+    "d_min_cmd_3s_before": [
+     -0.042,
+     -0.068,
+     -0.013
+    ]
+   },
+   "brake_all": {
+    "n": 40,
+    "d_cmd_at_press": [
+     -0.032,
+     -0.047,
+     -0.016
+    ],
+    "d_gap_at_press_m": [
+     -1.459,
+     -1.715,
+     -1.197
+    ],
+    "d_closest_gap_m": [
+     -1.306,
+     -1.628,
+     -0.994
+    ],
+    "d_min_cmd_3s_before": [
+     -0.025,
+     -0.044,
+     -0.006
+    ]
+   },
+   "gas_all": {
+    "n": 31,
+    "d_cmd_at_press": [
+     0.006,
+     -0.005,
+     0.02
+    ],
+    "d_gap_at_press_m": [
+     -1.047,
+     -1.414,
+     -0.704
+    ],
+    "d_closest_gap_m": [
+     -0.857,
+     -1.252,
+     -0.529
+    ],
+    "d_min_cmd_3s_before": [
+     -0.024,
+     -0.041,
+     -0.012
+    ]
+   }
+  }
+ },
+ "sim_following": {
+  "gate": {
+   "label": "custom gas gate (allow_throttle off when closing inside 1.2 x follow)",
+   "trigger": {
+    "n": 93,
+    "d_peak": [
+     -0.014,
+     -0.023,
+     -0.006
+    ],
+    "d_mean_time_gap_s": [
+     0.003,
+     0.002,
+     0.004
+    ],
+    "d_closest_gap_m": [
+     0.105,
+     0.059,
+     0.155
+    ],
+    "d_min_ttc_s": [
+     0.706,
+     0.241,
+     1.295
+    ],
+    "s_le05_per_h": [
+     229.8,
+     231.1
+    ],
+    "s_le1_per_h": [
+     118.8,
+     118.7
+    ],
+    "s_le2_per_h": [
+     23.9,
+     23.7
+    ],
+    "closest_gap_lt5": [
+     8,
+     8
+    ],
+    "distance_given_up_m": 0.09
+   },
+   "random": {
+    "n": 52,
+    "d_peak": [
+     -0.012,
+     -0.025,
+     -0.001
+    ],
+    "d_mean_time_gap_s": [
+     0.004,
+     0.002,
+     0.006
+    ],
+    "d_closest_gap_m": [
+     0.147,
+     0.069,
+     0.235
+    ],
+    "d_min_ttc_s": [
+     1.68,
+     0.303,
+     3.309
+    ],
+    "s_le05_per_h": [
+     317.3,
+     310.5
+    ],
+    "s_le1_per_h": [
+     136.0,
+     135.3
+    ],
+    "s_le2_per_h": [
+     19.9,
+     19.8
+    ],
+    "closest_gap_lt5": [
+     5,
+     5
+    ],
+    "distance_given_up_m": 0.13
+   }
+  },
+  "lab": {
+   "label": "LeadApproachBuffer on",
+   "trigger": {
+    "n": 93,
+    "d_peak": [
+     -0.008,
+     -0.014,
+     -0.002
+    ],
+    "d_mean_time_gap_s": [
+     0.03,
+     0.027,
+     0.034
+    ],
+    "d_closest_gap_m": [
+     0.509,
+     0.428,
+     0.593
+    ],
+    "d_min_ttc_s": [
+     0.964,
+     0.68,
+     1.289
+    ],
+    "s_le05_per_h": [
+     229.8,
+     232.7
+    ],
+    "s_le1_per_h": [
+     118.8,
+     118.3
+    ],
+    "s_le2_per_h": [
+     23.9,
+     22.8
+    ],
+    "closest_gap_lt5": [
+     8,
+     8
+    ],
+    "distance_given_up_m": 0.55
+   },
+   "random": {
+    "n": 52,
+    "d_peak": [
+     -0.012,
+     -0.019,
+     -0.005
+    ],
+    "d_mean_time_gap_s": [
+     0.02,
+     0.014,
+     0.026
+    ],
+    "d_closest_gap_m": [
+     0.327,
+     0.216,
+     0.439
+    ],
+    "d_min_ttc_s": [
+     1.712,
+     0.662,
+     3.118
+    ],
+    "s_le05_per_h": [
+     317.3,
+     320.2
+    ],
+    "s_le1_per_h": [
+     136.0,
+     136.5
+    ],
+    "s_le2_per_h": [
+     19.9,
+     19.0
+    ],
+    "closest_gap_lt5": [
+     5,
+     5
+    ],
+    "distance_given_up_m": 0.41
+   }
+  },
+  "relaxed": {
+   "label": "Relaxed personality (1.75 s)",
+   "trigger": {
+    "n": 93,
+    "d_peak": [
+     0.023,
+     0.011,
+     0.035
+    ],
+    "d_mean_time_gap_s": [
+     0.202,
+     0.19,
+     0.213
+    ],
+    "d_closest_gap_m": [
+     3.455,
+     2.996,
+     3.934
+    ],
+    "d_min_ttc_s": [
+     6.759,
+     5.127,
+     8.435
+    ],
+    "s_le05_per_h": [
+     229.8,
+     229.0
+    ],
+    "s_le1_per_h": [
+     118.8,
+     114.1
+    ],
+    "s_le2_per_h": [
+     23.9,
+     21.4
+    ],
+    "closest_gap_lt5": [
+     8,
+     6
+    ],
+    "distance_given_up_m": 4.35
+   },
+   "random": {
+    "n": 52,
+    "d_peak": [
+     0.006,
+     -0.006,
+     0.018
+    ],
+    "d_mean_time_gap_s": [
+     0.158,
+     0.134,
+     0.182
+    ],
+    "d_closest_gap_m": [
+     2.628,
+     1.976,
+     3.262
+    ],
+    "d_min_ttc_s": [
+     7.092,
+     4.199,
+     10.321
+    ],
+    "s_le05_per_h": [
+     317.3,
+     321.5
+    ],
+    "s_le1_per_h": [
+     136.0,
+     128.7
+    ],
+    "s_le2_per_h": [
+     19.9,
+     17.0
+    ],
+    "closest_gap_lt5": [
+     5,
+     4
+    ],
+    "distance_given_up_m": 4.24
+   }
+  },
+  "relaxed_lab": {
+   "label": "Relaxed + LeadApproachBuffer",
+   "trigger": {
+    "n": 93,
+    "d_peak": [
+     0.012,
+     -0.004,
+     0.027
+    ],
+    "d_mean_time_gap_s": [
+     0.233,
+     0.219,
+     0.247
+    ],
+    "d_closest_gap_m": [
+     3.925,
+     3.427,
+     4.439
+    ],
+    "d_min_ttc_s": [
+     7.976,
+     6.139,
+     9.956
+    ],
+    "s_le05_per_h": [
+     229.8,
+     231.8
+    ],
+    "s_le1_per_h": [
+     118.8,
+     113.7
+    ],
+    "s_le2_per_h": [
+     23.9,
+     20.7
+    ],
+    "closest_gap_lt5": [
+     8,
+     4
+    ],
+    "distance_given_up_m": 4.89
+   },
+   "random": {
+    "n": 52,
+    "d_peak": [
+     -0.005,
+     -0.019,
+     0.009
+    ],
+    "d_mean_time_gap_s": [
+     0.182,
+     0.152,
+     0.213
+    ],
+    "d_closest_gap_m": [
+     2.989,
+     2.274,
+     3.699
+    ],
+    "d_min_ttc_s": [
+     8.676,
+     5.106,
+     12.908
+    ],
+    "s_le05_per_h": [
+     317.3,
+     322.8
+    ],
+    "s_le1_per_h": [
+     136.0,
+     128.7
+    ],
+    "s_le2_per_h": [
+     19.9,
+     16.0
+    ],
+    "closest_gap_lt5": [
+     5,
+     4
+    ],
+    "distance_given_up_m": 4.71
+   }
+  },
+  "jerk07": {
+   "label": "jerk factor 0.7 (Standard gap)",
+   "trigger": {
+    "n": 93,
+    "d_peak": [
+     -0.01,
+     -0.015,
+     -0.006
+    ],
+    "d_mean_time_gap_s": [
+     -0.002,
+     -0.008,
+     0.005
+    ],
+    "d_closest_gap_m": [
+     0.187,
+     0.14,
+     0.241
+    ],
+    "d_min_ttc_s": [
+     0.619,
+     0.399,
+     0.865
+    ],
+    "s_le05_per_h": [
+     229.8,
+     231.3
+    ],
+    "s_le1_per_h": [
+     118.8,
+     119.5
+    ],
+    "s_le2_per_h": [
+     23.9,
+     23.4
+    ],
+    "closest_gap_lt5": [
+     8,
+     9
+    ],
+    "distance_given_up_m": -0.04
+   },
+   "random": {
+    "n": 52,
+    "d_peak": [
+     -0.013,
+     -0.023,
+     -0.004
+    ],
+    "d_mean_time_gap_s": [
+     0.001,
+     -0.004,
+     0.006
+    ],
+    "d_closest_gap_m": [
+     0.176,
+     0.106,
+     0.255
+    ],
+    "d_min_ttc_s": [
+     1.327,
+     0.416,
+     2.71
+    ],
+    "s_le05_per_h": [
+     317.3,
+     319.2
+    ],
+    "s_le1_per_h": [
+     136.0,
+     138.2
+    ],
+    "s_le2_per_h": [
+     19.9,
+     18.3
+    ],
+    "closest_gap_lt5": [
+     5,
+     5
+    ],
+    "distance_given_up_m": 0.17
+   }
+  },
+  "jerk05": {
+   "label": "jerk factor 0.5 (Standard gap)",
+   "trigger": {
+    "n": 93,
+    "d_peak": [
+     -0.019,
+     -0.027,
+     -0.01
+    ],
+    "d_mean_time_gap_s": [
+     -0.002,
+     -0.015,
+     0.009
+    ],
+    "d_closest_gap_m": [
+     0.353,
+     0.264,
+     0.452
+    ],
+    "d_min_ttc_s": [
+     1.243,
+     0.816,
+     1.738
+    ],
+    "s_le05_per_h": [
+     229.8,
+     232.3
+    ],
+    "s_le1_per_h": [
+     118.8,
+     120.6
+    ],
+    "s_le2_per_h": [
+     23.9,
+     22.7
+    ],
+    "closest_gap_lt5": [
+     8,
+     8
+    ],
+    "distance_given_up_m": -0.07
+   },
+   "random": {
+    "n": 52,
+    "d_peak": [
+     -0.024,
+     -0.045,
+     -0.008
+    ],
+    "d_mean_time_gap_s": [
+     0.002,
+     -0.006,
+     0.011
+    ],
+    "d_closest_gap_m": [
+     0.325,
+     0.196,
+     0.46
+    ],
+    "d_min_ttc_s": [
+     1.934,
+     0.858,
+     3.355
+    ],
+    "s_le05_per_h": [
+     317.3,
+     321.0
+    ],
+    "s_le1_per_h": [
+     136.0,
+     144.0
+    ],
+    "s_le2_per_h": [
+     19.9,
+     18.8
+    ],
+    "closest_gap_lt5": [
+     5,
+     5
+    ],
+    "distance_given_up_m": 0.27
+   }
+  },
+  "relaxed_jerk05": {
+   "label": "Relaxed + jerk factor 0.5",
+   "trigger": {
+    "n": 93,
+    "d_peak": [
+     0.004,
+     -0.014,
+     0.022
+    ],
+    "d_mean_time_gap_s": [
+     0.202,
+     0.186,
+     0.218
+    ],
+    "d_closest_gap_m": [
+     3.829,
+     3.337,
+     4.303
+    ],
+    "d_min_ttc_s": [
+     8.593,
+     6.549,
+     10.836
+    ],
+    "s_le05_per_h": [
+     229.8,
+     232.9
+    ],
+    "s_le1_per_h": [
+     118.8,
+     115.2
+    ],
+    "s_le2_per_h": [
+     23.9,
+     19.8
+    ],
+    "closest_gap_lt5": [
+     8,
+     4
+    ],
+    "distance_given_up_m": 4.31
+   },
+   "random": {
+    "n": 52,
+    "d_peak": [
+     -0.018,
+     -0.045,
+     0.006
+    ],
+    "d_mean_time_gap_s": [
+     0.166,
+     0.141,
+     0.191
+    ],
+    "d_closest_gap_m": [
+     2.981,
+     2.284,
+     3.664
+    ],
+    "d_min_ttc_s": [
+     8.799,
+     5.31,
+     12.629
+    ],
+    "s_le05_per_h": [
+     317.3,
+     325.9
+    ],
+    "s_le1_per_h": [
+     136.0,
+     132.9
+    ],
+    "s_le2_per_h": [
+     19.9,
+     14.8
+    ],
+    "closest_gap_lt5": [
+     5,
+     3
+    ],
+    "distance_given_up_m": 4.57
+   }
+  },
+  "aggressive": {
+   "label": "Aggressive (1.25 s, jerk 0.5)",
+   "trigger": {
+    "n": 93,
+    "d_peak": [
+     -0.039,
+     -0.052,
+     -0.027
+    ],
+    "d_mean_time_gap_s": [
+     -0.132,
+     -0.147,
+     -0.117
+    ],
+    "d_closest_gap_m": [
+     -2.05,
+     -2.373,
+     -1.735
+    ],
+    "d_min_ttc_s": [
+     -4.684,
+     -6.13,
+     -3.34
+    ],
+    "s_le05_per_h": [
+     229.8,
+     232.9
+    ],
+    "s_le1_per_h": [
+     118.8,
+     123.6
+    ],
+    "s_le2_per_h": [
+     23.9,
+     26.0
+    ],
+    "closest_gap_lt5": [
+     8,
+     9
+    ],
+    "distance_given_up_m": -2.89
+   },
+   "random": {
+    "n": 52,
+    "d_peak": [
+     -0.031,
+     -0.048,
+     -0.015
+    ],
+    "d_mean_time_gap_s": [
+     -0.101,
+     -0.12,
+     -0.082
+    ],
+    "d_closest_gap_m": [
+     -1.626,
+     -2.127,
+     -1.129
+    ],
+    "d_min_ttc_s": [
+     -5.011,
+     -8.526,
+     -1.92
+    ],
+    "s_le05_per_h": [
+     317.3,
+     321.6
+    ],
+    "s_le1_per_h": [
+     136.0,
+     148.8
+    ],
+    "s_le2_per_h": [
+     19.9,
+     23.6
+    ],
+    "closest_gap_lt5": [
+     5,
+     5
+    ],
+    "distance_given_up_m": -2.5
+   }
+  }
+ },
+ "sim_following_note": "trigger = windows where LeadApproachBuffer would act (closing >= 0.75 m/s or lead braking, near the gap), s/h per long-control hour; random = seeded sample of ordinary following, s/h per sampled hour. [value, 90 % low, 90 % high], segment-block bootstrap. distance_given_up_m = how much less distance the variant covered per window (scoring spans 20-50 s)."
+}
