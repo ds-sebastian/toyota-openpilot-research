@@ -19,7 +19,9 @@ and `lkacar-lta` (the LKA car run on LTA).
 | 11 | `lta_rate_cap_sweep.py` | same as 10 | `rate_cap_sweep.json`: `MAX_ANGLE_RATE` sweep |
 | 12 | `lta_highway_steadiness.py` | same as 8 | `highway_steadiness.json` |
 | 17 | `radard_dropout_figures.py [--out img]` | matplotlib | `img/radard_dropout_*.png` from `radard_dropout.json` (14) |
-| 18 | `radard_lead_hold_test.py UNPATCHED PATCHED` | numpy | unit test of the radard lead hold on a radard.py pair (14) |
+| 18 | `radard_lead_hold_test.py UNPATCHED PATCHED` | numpy | unit test of the radard 3 s lead hold on a radard.py pair (14) |
+| 18a | `radard_lane_hold_test.py PATCHED` | numpy | unit test of the radard lane hold on a patched radard.py (14) |
+| 18b | `radard_lane_hold_figures.py [--out img]` | matplotlib | `img/radard_lane_hold_*.png` from `radard_lane_hold.json` (14) |
 | 19 | `lka_lowpass_figure.py [--out img]` | matplotlib | `img/lka_lowpass_options.png` from `lka_lowpass_and_settings.json` (15); the simulations themselves run on the private drives |
 | 20 | `lka_error_lowpass_test.py` | a StarPilot 3296da63 checkout with patch 50 applied (its Python environment) | unit test of the LKA error low-pass (15) |
 | 21 | `check_can_filter.py RLOG ... [--json OUT --label NAME]` | OPENPILOT (`LogReader`) | radar CAN filter check (16): board seen, radar left on, `0x343` blocked, firmware edit, heartbeat marker of patched boards, the radar-`0x343` mirror (`0x543`) of the mirror patch; `can_filter_check.json` |

@@ -1,0 +1,104 @@
+radard: keep the radar lead while the camera is unsure, only while that car stays in ego's lane ("lane hold", experimental)
+
+WHAT IT DOES
+  openpilot's radard only keeps a radar-tracked lead while the driving model's lead probability (filtered: jumps up,
+  decays with a 0.2 s time constant, commaai/openpilot#37879) is above 0.5. When the camera becomes unsure for longer,
+  radard drops the radar lead. Often that car is still in the lane; sometimes the camera is right and it is leaving.
+  This patch keeps the radar track radard followed on the previous frame while:
+    - the camera has no confident lead (filtered prob <= 0.5, radard's own gate; a confident camera lead always wins);
+    - the same radar track still exists;
+    - it lies within half a lane of the driving model's planned path at its range (half width from the model's lane
+      lines at that range), so a car that moves into the next lane is released, and a car in a curve is kept;
+    - radard did not pick it through its low-speed override (ego below 4 m/s, a point within 1 m sideways;
+      upstream's Track.potential_low_speed_lead), so a near point is not held once ego pulls away.
+  No time limit and no new constant. Lead one only. 23 changed lines in radard.py; no car, panda or safety code changes.
+  An alternative to the 3 s lead hold (radard_lead_hold_*.patch in this folder), to investigate side by side: apply
+  one or the other, not both (they edit the same lines).
+
+WHY / EVIDENCE (one RAV4 with a Continental ARS510 radar, openpilot longitudinal; details and figures:
+https://github.com/ds-sebastian/toyota-openpilot-research/blob/main/docs/14_radard_lead_dropouts.md)
+  - Open-loop replay through unchanged radard + planner. Lane label from the path ego actually drove (wheel speed + yaw).
+  - Against a 3 s hold with a fixed 2 m lateral limit: about twice the in-lane dropout time bridged on every drive set
+    (held-out test drives: 40 vs 20 s of 193 s), and less time held on cars outside the lane (8 vs 18 s of 214 s;
+    interval includes no difference).
+  - The fixed 2 m limit rejects 6-15 % of in-lane cars (curves); the planned-path test 0.2-0.3 %.
+  - Braking vs current radard: no change in hard or missed braking on 18 h of held-out drives;
+    +0.19 s/h [0, +0.55] more braking a hindsight reference calls unnecessary (about 3 s in 18 h); a small trade.
+    Against the 3 s fixed hold: +0.09 s/h [0, +0.24] of that braking.
+  - Fresh check on about 3 h of 7.0.3 drives not used before (the low-speed condition was added after seeing them):
+    no change in braking against current radard;
+    the 3 s hold brakes harder for cars outside the lane on the earlier 7.0 drives (5 times), this patch never.
+  - Unit test 9/9 (tools/radard_lane_hold_test.py in the repo above). Not yet road-tested. Supervise as always.
+
+HOW TO TEST (on the device, parked, from /data/openpilot)
+  patch -p1 --dry-run < radard_lane_hold.patch    # must apply cleanly
+  patch -p1 < radard_lane_hold.patch
+  radard runs only while driving, so the next drive uses it; no rebuild is needed.
+  Do not run git commands on a StarPilot device (it can make the launcher skip staged updates).
+  A software update overwrites the file, which removes the patch.
+
+REVERT
+  patch -R -p1 < radard_lane_hold.patch
+
+WHAT TO WATCH AND REPORT
+  - Fewer late or sudden brakes behind a car that stayed in your lane (the target).
+  - Possible cost: braking for a car that had already left your lane, or a lead released in a sharp curve. Please
+    bookmark it and share the route.
+  - Report the route, the time, and which build you applied it to.
+
+--- a/openpilot/selfdrive/controls/radard.py
++++ b/openpilot/selfdrive/controls/radard.py
+@@ -173,14 +173,28 @@
+   }
+ 
+ 
++def in_ego_lane(track: Track, model) -> bool:
++  # within half a lane of the model's planned path at the track's range (model frame: y to the right, radar yRel to the left)
++  lanes, path = model.laneLines, model.position
++  if len(lanes) < 3 or len(path.x) == 0:
++    return False
++  x = track.dRel + RADAR_TO_CAMERA
++  half_lane = (np.interp(x, lanes[2].x, lanes[2].y) - np.interp(x, lanes[1].x, lanes[1].y)) / 2
++  return bool(abs(-track.yRel - np.interp(x, path.x, path.y)) < half_lane)
++
++
+ def get_lead(v_ego: float, ready: bool, tracks: dict[int, Track], lead_msg: capnp._DynamicStructReader,
+-             model_v_ego: float, lead_prob: float, low_speed_override: bool = True) -> dict[str, Any]:
++             model_v_ego: float, lead_prob: float, low_speed_override: bool = True, hold: Track | None = None) -> dict[str, Any]:
+   # Determine leads, this is where the essential logic happens
+   if len(tracks) > 0 and ready and lead_prob > .5:
+     track = match_vision_to_track(v_ego, lead_msg, tracks)
+   else:
+     track = None
+ 
++  # Without a confident camera lead, keep following the radar lead of the previous frame while it stays in the ego lane
++  if track is None and hold is not None and ready and lead_prob <= .5:
++    track = hold
++
+   lead_dict = {'present': False}
+   if track is not None:
+     lead_dict = track.get_RadarState(lead_prob)
+@@ -220,6 +234,7 @@
+     self.radar_state_valid = False
+ 
+     self.ready = False
++    self.lead_one_id: int | None = None
+     self.adjacent_enabled = adjacent_enabled
+     self.adjacent_radar_available = radar_available
+     self.adjacent_clock_pair_fn = clock_pair_fn or _clock_pair
+@@ -356,7 +371,14 @@
+       elif self.honda_bosch_a is not None:
+         self.radar_state.leadOne, self.radar_state.leadTwo = self.honda_bosch_a.leads(sm, self, model_v_ego)
+       else:
+-        self.radar_state.leadOne = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[0], model_v_ego, self.lead_prob_filters[0].x, low_speed_override=True)
++        hold = self.tracks.get(self.lead_one_id)
++        if hold is not None and not in_ego_lane(hold, sm['modelV2']):
++          hold = None
++        self.radar_state.leadOne = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[0], model_v_ego, self.lead_prob_filters[0].x,
++                                            low_speed_override=True, hold=hold)
++        lead = self.tracks.get(self.radar_state.leadOne.radarTrackId) if self.radar_state.leadOne.radar else None
++        # a lead the low-speed override may have picked is not held once ego speeds up
++        self.lead_one_id = lead.identifier if lead is not None and not lead.potential_low_speed_lead(self.v_ego) else None
+         self.radar_state.leadTwo = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[1], model_v_ego,
+                                           self.lead_prob_filters[1].x, low_speed_override=False)
+     if self.adjacent_enabled:

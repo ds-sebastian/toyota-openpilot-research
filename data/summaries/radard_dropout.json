@@ -5709,6 +5709,7 @@
    "event_B": "held 1.7 s; base accelerated up to +0.93 m/s^2 (mean +0.66) toward a car closing at ~6 m/s; fix braked from about -1.0 to -1.6 m/s^2, ~1.1 s before the driver braked",
    "unchanged": "13 other lead-one drops happened with the camera at 0.85-1.00 (cars the camera saw leave), left to the camera by design, including the hardest request in the set (-3.45 m/s^2)",
    "note": "replay counts every lead-one drop (broader than the census definition); open loop, no hindsight reference"
-  }
+  },
+  "note": "the replays here are option 1, the 3 s lead hold (no lane test). Option 2, the lane hold, is in radard_lane_hold.json."
  }
 }
