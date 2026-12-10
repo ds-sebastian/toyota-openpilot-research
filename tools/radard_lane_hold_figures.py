@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures for docs/14 (the radard lane hold) from data/summaries/radard_lane_hold.json.
+"""Figures for docs/longitudinal/radard_lead_dropouts.md (the radard lane hold) from data/summaries/radard_lane_hold.json.
 
   python tools/radard_lane_hold_figures.py [--out img]
 

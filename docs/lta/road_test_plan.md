@@ -1,17 +1,17 @@
-# 06 Road test plan
+# Road test plan
 
-What would close the open points in 01-05, in order. Each item lists the build, what to drive, and what to compute. The
-tools in [`tools/`](../tools) work on any rlog list (`lta_extract_ticks.py LOGS.txt`, with a group name per line).
+What would close the open points in the LTA studies, in order. Each item lists the build, what to drive, and what to compute. The
+tools in [`tools/`](../../tools) work on any rlog list (`lta_extract_ticks.py LOGS.txt`, with a group name per line).
 
 ## 0. Precondition: engage past the lateral-accel cap (done)
 
 Patch 1 now includes an engage gate and a controller test with the safety in the loop (`TestToyotaLtaController`): no
-frame is blocked when engaging with the wheel past the cap, and steering starts once the wheel is inside it (03). On the road,
+frame is blocked when engaging with the wheel past the cap, and steering starts once the wheel is inside it ([patches](patches.md)). On the road,
 check that engaging in a tight curve at speed starts steering once the wheel comes inside the limit, with no fault.
 
 ## 1. Patches 0 + 1 (and later 2) on an LTA car (closes most of PR 2 and PR 3)
 
-- **Build:** the fork the car runs, with `patches/00` and `01` applied to its opendbc (sunnypilot master: `30` and `31`, see 11).
+- **Build:** the fork the car runs, with `patches/lta/opendbc/00` and `01` applied to its opendbc (sunnypilot master: `patches/lta/sunnypilot-master/30` and `31`, see [tester guide](tester_guide.md)).
 - **Drive:**
   - normal mixed driving, at least 2 h with plenty of 5-15 m/s (turns, roundabouts, curvy roads);
   - engagements in curves;
@@ -25,7 +25,7 @@ check that engaging in a tight curve at speed starts steering once the wheel com
   - panda blocked messages (`pandaStates.safetyTxBlocked`);
   - low-speed oscillation (wheel angle above 1 Hz at < 15 m/s).
 - **Pass:** no new EPS faults; 0 safety TX blocks outside engagement edge cases; catch-up losses and return steps down as in
-  03; no oscillation increase.
+  [patches](patches.md); no oscillation increase.
 
 ## 2. EPS rate injection (rebuts #28847 directly)
 

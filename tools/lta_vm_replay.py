@@ -7,7 +7,7 @@ today's limiter (apply_std_steer_angle_limits with the old table), then send the
 with the logged wheel speed and torque-sensor angle as rx messages. Reports safety rejections (must be 0) and the
 lateral accel each limiter loses against the desired angle, by speed bin.
 
-Run inside an opendbc checkout with patches/01 and 02 applied (its venv, PYTHONPATH at the checkout):
+Run inside an opendbc checkout with patches/lta/opendbc/01 and 02 applied (its venv, PYTHONPATH at the checkout):
   cd opendbc && source .venv/bin/activate && PYTHONPATH=$PWD LTA_DATA=/path/to/work python /path/to/tools/lta_vm_replay.py
 """
 from __future__ import annotations

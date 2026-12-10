@@ -1,4 +1,4 @@
-# 02 LTA vs LKA
+# LTA vs LKA
 
 The RAV4 can be steered two ways:
 - **LTA, angle control.** openpilot sends an angle, and the EPS holds it.
@@ -7,7 +7,7 @@ The RAV4 can be steered two ways:
 Upstream uses LTA on the RAV4 2023+ and LKA on the 2019-2022 platforms. Some 2023+ cars (Japanese-built hybrids, EPS
 `8965B42371`) also accept LKA when set by hand to the 2022 platform. comma whitelisted that firmware for LKA in openpilot #29896,
 then reverted it in #29978 because the stock camera steers with LTA. Numbers:
-[`lta_extra_stats.json`](../data/summaries/lta_extra_stats.json), [`lta_vs_lka_metrics.json`](../data/summaries/lta_vs_lka_metrics.json).
+[`lta_extra_stats.json`](../../data/summaries/lta_extra_stats.json), [`lta_vs_lka_metrics.json`](../../data/summaries/lta_vs_lka_metrics.json).
 
 The groups:
 
@@ -68,7 +68,7 @@ On LTA the car is on the plan when the driver starts pressing. So the pressing i
 3. The wheel then goes where the hand puts it (64 % past the command), and the driver carries the curve.
 4. When the driver eases off, torque returns, often with a yank toward a stale angle, and the driver presses again (75-87 % within 1 s).
 
-Toyota's own camera handles the same situation by fading authority from about 40 units of driver torque (05). That is also
+Toyota's own camera handles the same situation by fading authority from about 40 units of driver torque ([stock LTA messages](stock_lta_messages.md)). That is also
 "limp", only gradual.
 
 ## What would make LTA beat LKA
@@ -76,6 +76,6 @@ Toyota's own camera handles the same situation by fading authority from about 40
 - **Tracking:** already at LKA's level or better in the curves that make up nearly all driving. The sharp-curve gap
   (≥ 1.5 m/s²) is about 1 min of data. It mixes the EPS shortfall under load with vehicle-model error, and neither has a
   clean opendbc-side fix.
-- **Workload:** needs the stiff-then-limp loop changed. Patch 3 (03) makes the angle command yield gradually to driver torque,
+- **Workload:** needs the stiff-then-limp loop changed. Patch 3 ([patches](patches.md)) makes the angle command yield gradually to driver torque,
   so a resting hand moves the wheel a little instead of fighting it, and full torque stays on until the cut. Only a road test
   can show whether that lowers pressing time toward LKA's 38 %.

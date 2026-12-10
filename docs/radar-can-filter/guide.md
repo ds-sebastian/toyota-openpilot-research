@@ -1,9 +1,9 @@
-# 16 Radar CAN filter: openpilot longitudinal with the radar left on
+# Radar CAN filter: openpilot longitudinal with the radar left on
 
 A step-by-step guide to building, flashing, wiring and checking a radar CAN filter (an ocelot Pro running RetroPilot's
 `smart_dsu` firmware) on a radar-ACC Toyota. It replaces a forum guide written years ago. Its claims are rechecked against the
 current firmware and fork source, and against logs from two cars. Check results:
-[`can_filter_check.json`](../data/summaries/can_filter_check.json); check tool: [`tools/check_can_filter.py`](../tools/check_can_filter.py).
+[`can_filter_check.json`](../../data/summaries/can_filter_check.json); check tool: [`tools/check_can_filter.py`](../../tools/check_can_filter.py).
 
 Confidence marks: ● confirmed (logs or source), ◐ likely, ○ untested. Where a step was only read from a project's docs and
 not repeated here, it says so.
@@ -60,7 +60,7 @@ cd ocelot
 git apply /path/to/toyota-openpilot-research/patches/can_filter/smart_dsu_heartbeat_marker_ocelot_94efc67.patch
 ```
 
-The patch ([`smart_dsu_heartbeat_marker_ocelot_94efc67.patch`](../patches/can_filter/smart_dsu_heartbeat_marker_ocelot_94efc67.patch),
+The patch ([`smart_dsu_heartbeat_marker_ocelot_94efc67.patch`](../../patches/can_filter/smart_dsu_heartbeat_marker_ocelot_94efc67.patch),
 made on ocelot `94efc67`, 2025-11-13) does two things:
 - **The 2022 RAV4 edit becomes a switch.** `PASS_RADAR_ACC_BITS 1` (the default) relays the radar's ACC frame with its own
   `ACC_TYPE` and `PERMIT_BRAKING` bits, instead of commenting out lines by hand. `0` keeps the original behaviour.
@@ -81,7 +81,7 @@ not been driven yet ○.
 
 **Optional second patch: log the radar's own ACC frame while openpilot drives.** Once openpilot takes over, the board
 drops the radar's `0x343`, so its ACC command, lead bit and fault bits (`ACC_MALFUNCTION`, `RADAR_DIRTY`) never reach a log.
-[`smart_dsu_radar_acc_mirror_ocelot_94efc67.patch`](../patches/can_filter/smart_dsu_radar_acc_mirror_ocelot_94efc67.patch)
+[`smart_dsu_radar_acc_mirror_ocelot_94efc67.patch`](../../patches/can_filter/smart_dsu_radar_acc_mirror_ocelot_94efc67.patch)
 copies every valid radar `0x343` to the car side as `0x543`, unmodified, whether or not openpilot has taken over.
 Apply it after the first patch:
 
@@ -144,7 +144,7 @@ Notes on the old instructions:
 ### Later updates over CAN, without removing the board
 
 Once the board is in the car, it can be reflashed over the car bus from the comma with
-[`tools/can_filter_flash.py`](../tools/can_filter_flash.py) ●. It worked on case A's car (ocelot Pro flashed in 2022 with the
+[`tools/can_filter_flash.py`](../../tools/can_filter_flash.py) ●. It worked on case A's car (ocelot Pro flashed in 2022 with the
 forum guide, comma 3X on StarPilot) on 2026-12-07: the dry run passed, then the board took the image and came back with marker
 `0x14` (step 1 + mirror patch) in under a minute, no USB. The protocol is also tested against a simulated board
 (`tools/test_can_filter_flash.py`, in CI). How it works:
@@ -272,7 +272,7 @@ OPENPILOT=/path/to/openpilot python tools/check_can_filter.py rlog.zst
 | `firmware_marker` | PASS with `marker_version` and `pass_radar_acc_bits`: a board flashed with the patch, and its setting | INFO: a build without the marker (every board flashed before it, cases A and B) |
 | `radar_acc_mirror` | `0x543` present with valid checksums, matching the frames relayed before the takeover and still coming while openpilot sends; summarises the radar's `ACCEL_CMD`, lead and fault bits from it | SKIP: no mirror patch. FAIL: a version-2 board with no copy, or a copy that stops or does not match |
 
-Four logs, checked with the tool ([`can_filter_check.json`](../data/summaries/can_filter_check.json)):
+Four logs, checked with the tool ([`can_filter_check.json`](../../data/summaries/can_filter_check.json)):
 
 | case | board | blocked | radar left on | edit |
 |---|---|---|---|---|

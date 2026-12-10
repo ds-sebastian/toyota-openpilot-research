@@ -1,9 +1,9 @@
-# 13 PR evidence pack (patch 1)
+# PR evidence pack (patch 1)
 
 Everything a reviewer of "Toyota: vehicle model lateral limits for LTA" is likely to ask for, in one place.
-The idea and initial plan come from [smasher816](https://github.com/smasher816) (README, Credits).
-Plan and framing: [04](04_upstreaming.md). Details: [01](01_lta_what_limits_it.md), [03](03_patches.md),
-[12](12_eps_model_and_simulation.md).
+The idea and initial plan come from [smasher816](https://github.com/smasher816) ([LTA overview, Credits](README.md#credits)).
+Plan and framing: [upstreaming](upstreaming.md). Details: [what limits LTA](what_limits_it.md), [patches](patches.md),
+[EPS model and simulation](eps_model_and_simulation.md).
 
 ## The change
 
@@ -16,7 +16,7 @@ Plan and framing: [04](04_upstreaming.md). Details: [01](01_lta_what_limits_it.m
   lateral-accel limit.
 - **Prerequisite, PR 1 (patch 0):** the limiter uses the request bits' `lat_active`, a separate upstream bug fix.
 
-![limits](../img/lta_limits.png)
+![limits](../../img/lta_limits.png)
 
 | speed | 5 m/s | 10 | 15 | 20 | 25 | 30 | 35 |
 |---|---|---|---|---|---|---|---|
@@ -52,7 +52,7 @@ When torque returns, the command is further from centre than the wheel, the EPS 
 driver isn't pushing that way. In the fastest tenth of those events the EPS moved the wheel at 19-26 °/s at every speed,
 1.5-2.5× the current wind-up limit.
 
-![EPS step rates](../img/lta_eps_step_rates.png)
+![EPS step rates](../../img/lta_eps_step_rates.png)
 
 ## Safety and regressions
 
@@ -69,7 +69,7 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 | controller + safety in the loop, engaging beyond the cap (15 / 25 / 35 m/s, wheel returning at 5 / 50 / 100 °/s, offsets 0 / ±3°, both signs) | 0 blocked frames; fails 54 cases without the gate, 20 with a wheel-angle gate |
 | patch 1 controller limits replayed through the safety, 15.3 engaged LTA h | 0 / 2,753,634 rejected |
 | random trials 0-40 m/s with ±4.5° sensor offset (independent review) | 0 / 30,000 rejected |
-| randomized fuzz, controller + compiled safety, 300 seeds × 3000 frames ([`lta_safety_fuzz.json`](../data/summaries/lta_safety_fuzz.json), `tools/lta_safety_fuzz.py`: speed 0-45 m/s with noise up to 0.1 m/s per frame, angle ±500°, offset ±5°, driver torque incl. the 500 boundary, lat and controls toggling) | base fails 300 / 300 (the request-cut bug); PR 1: 0 / 300 in every configuration; PR 2: 2-3 / 300, all at the lateral-accel limit while speed rose ~9 m/s² for a few frames (shared helper clips after the rate limit); PR 2 + patch 05: 0 / 300. The limit never bound in the logs |
+| randomized fuzz, controller + compiled safety, 300 seeds × 3000 frames ([`lta_safety_fuzz.json`](../../data/summaries/lta_safety_fuzz.json), `tools/lta_safety_fuzz.py`: speed 0-45 m/s with noise up to 0.1 m/s per frame, angle ±500°, offset ±5°, driver torque incl. the 500 boundary, lat and controls toggling) | base fails 300 / 300 (the request-cut bug); PR 1: 0 / 300 in every configuration; PR 2: 2-3 / 300, all at the lateral-accel limit while speed rose ~9 m/s² for a few frames (shared helper clips after the rate limit); PR 2 + patch 05: 0 / 300. The limit never bound in the logs |
 | real-time rate on logged timing | peak 14 frames per 250 ms against 16 |
 | lateral-accel cap with logged offsets (1.6-4.1°) | never binds; peak demand 85 % |
 | cap with +4° extra offset error | binds on 0.0003 % of frames |
@@ -90,7 +90,7 @@ driver isn't pushing that way. In the fastest tenth of those events the EPS move
 - **Steer ratio.** The stock 14.3 against a learned ~16.8 makes the limits about 15 % tighter in true lateral accel.
 - **One car's EPS evidence (◐), no injection test, no road drive with the patch yet.** PR 2 stays a draft until these are
   attached:
-  - a route recorded on the branch (the tester, docs/11);
+  - a route recorded on the branch ([tester guide](tester_guide.md));
   - lateral maneuver reports, master vs branch;
   - no new LTA faults at the new rates;
   - ideally a North American-built RAV4 2023+.

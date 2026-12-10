@@ -1,8 +1,8 @@
-# 07 Dash: LTA icon, lane-line highlight and follow-up dots
+# Dash: LTA icon, lane-line highlight and follow-up dots
 
 The front camera's 0x412 `LKAS_HUD` draws part of the meter's driving display. openpilot replaces it with its own whenever
 it controls steering. That is why openpilot drives show a white LTA icon and never the "follow-up" dots, even while
-openpilot steers behind a car. Numbers: [`lta_follow_up_display.json`](../data/summaries/lta_follow_up_display.json).
+openpilot steers behind a car. Numbers: [`lta_follow_up_display.json`](../../data/summaries/lta_follow_up_display.json).
 
 ## The three fields
 
@@ -33,7 +33,7 @@ openpilot steers behind a car. Numbers: [`lta_follow_up_display.json`](../data/s
 
 | bit 38 set | bit 38 clear |
 |---|---|
-| ![Bit 38 set: lead car, distance bars with three dots, green LTA icon](../img/dash_follow_up_dots.jpg) | ![Bit 38 clear: lead car, distance bars without dots, plain lane lines, green LTA icon](../img/dash_follow_up_no_dots.jpg) |
+| ![Bit 38 set: lead car, distance bars with three dots, green LTA icon](../../img/dash_follow_up_dots.jpg) | ![Bit 38 clear: lead car, distance bars without dots, plain lane lines, green LTA icon](../../img/dash_follow_up_no_dots.jpg) |
 
 ## Proposed openpilot mapping
 
@@ -48,15 +48,15 @@ follow-the-lead mode. So each dash element should show something openpilot actua
 | three dots (`LTA_FOLLOW_UP`) | steering along the vehicle ahead | steering with a lead while the model sees at most one lane line (held 1 s) |
 
 Patches:
-- [`patches/10_opendbc_lta_dash_icons.patch`](../patches/10_opendbc_lta_dash_icons.patch): the DBC names start bit 38
+- [`patches/dash/10_opendbc_lta_dash_icons.patch`](../../patches/dash/10_opendbc_lta_dash_icons.patch): the DBC names start bit 38
   `LTA_FOLLOW_UP` and comments `LKAS_STATUS` / `BARRIERS`. `create_ui_command` sends the icon, highlight and dots as in the
   table, and `carcontroller.py` computes `follow_up` from `latActive`, `hud_control.leadVisible` and the lane-visibility flags.
   Packer frames: steering with both lines `95 04 0c 00 00 2c 38 02`; follow-up `a4 04 0c 00 40 2c 38 02`. These match the
   camera's own frames.
-- [`patches/10b_opendbc_lta_dash_icons_on_top_of_00_02.patch`](../patches/10b_opendbc_lta_dash_icons_on_top_of_00_02.patch):
+- [`patches/dash/10b_opendbc_lta_dash_icons_on_top_of_00_02.patch`](../../patches/dash/10b_opendbc_lta_dash_icons_on_top_of_00_02.patch):
   the same change rebased onto the LTA patches 00-02, which touch the same constructor. Toyota tests pass on the
   stacked tree.
-- [`patches/11_starpilot_toyota_lane_visibility.patch`](../patches/11_starpilot_toyota_lane_visibility.patch): upstream
+- [`patches/dash/11_starpilot_toyota_lane_visibility.patch`](../../patches/dash/11_starpilot_toyota_lane_visibility.patch): upstream
   openpilot hard-codes `hudControl.leftLaneVisible` / `rightLaneVisible` to True in `controlsd.py`.
   - With the opendbc patch alone the icon turns green, but the dots never show. On a 20 min drive both flags were True
     throughout, while the model rated a line below 0.5 on 44 % of samples.

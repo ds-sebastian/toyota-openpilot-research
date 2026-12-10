@@ -1,13 +1,13 @@
-# 15 LKA on StarPilot 7.0.3: a low-pass steering patch that failed on the road, and which settings help this car
+# LKA on StarPilot 7.0.3: a low-pass steering patch that failed on the road, and which settings help this car
 
 StarPilot 7.0 / 7.0.3 steer this RAV4 on LKA (torque control) with a busier wheel than the older StarPilot builds did. This
 page tests one small controller patch (in simulation, then on the road, where it failed) and four StarPilot settings (in
-simulation) that might calm the wheel or improve following and curves. Numbers: [`lka_lowpass_and_settings.json`](../data/summaries/lka_lowpass_and_settings.json);
+simulation) that might calm the wheel or improve following and curves. Numbers: [`lka_lowpass_and_settings.json`](../../data/summaries/lka_lowpass_and_settings.json);
 figure: `tools/lka_lowpass_figure.py`; unit test: `tools/lka_error_lowpass_test.py`; diff:
-[`patches/starpilot/50_starpilot_3296da63_lka_error_lowpass.patch`](../patches/starpilot/50_starpilot_3296da63_lka_error_lowpass.patch).
+[`patches/lka/50_starpilot_3296da63_lka_error_lowpass.patch`](../../patches/lka/50_starpilot_3296da63_lka_error_lowpass.patch).
 
 **Scope.** One RAV4 Hybrid run as the 2022 platform (`TOYOTA_RAV4_TSS2_2022`), StarPilot `testing` 3296da63 (7.0.3), LKA,
-openpilot longitudinal with the radard lead hold from [14](14_radard_lead_dropouts.md). The settings results are simulation
+openpilot longitudinal with the radard lead hold from [radard lead dropouts](../longitudinal/radard_lead_dropouts.md). The settings results are simulation
 (◐ at best) until driven; the patch has been driven.
 
 ## Summary
@@ -35,7 +35,7 @@ integrator. Patch 50 passes it through a 1.0 Hz first-order low-pass before P an
 error, feedforward is unchanged, and it is enabled only for `TOYOTA_RAV4_TSS2_2022`. The diff stays in the repo as a record
 of what was tested; the simulated options are in the figure below.
 
-![options](../img/lka_lowpass_options.png)
+![options](../../img/lka_lowpass_options.png)
 
 **On the road it makes the steering weave (● logs).** Five drives with the patch against the 7.0.3 drives without it
 (hands-off 10 s windows ≥ 20 m/s, about 60 and 93). The roads differ, so the comparison uses the requested lateral acceleration
@@ -89,7 +89,7 @@ replayed through the 7.0.3 planner; open-loop fidelity 0.004 m/s², closed loop 
 - **Peaks and jerk:** unchanged (±0.01 m/s²); no window braked more than 0.3 m/s² harder.
 - **Cost:** +5.0 s/h [+2.9, +7.3] of gentle braking (≤ −0.5 m/s²).
 
-It acts on radard's lead, so it does nothing while radard has dropped one ([14](14_radard_lead_dropouts.md)).
+It acts on radard's lead, so it does nothing while radard has dropped one ([radard lead dropouts](../longitudinal/radard_lead_dropouts.md)).
 
 ### Curve Speed Controller (◐ sim)
 

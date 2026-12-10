@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figure for docs/17 (closing on a slower lead) from data/summaries/closing_lead.json.
+"""Figure for docs/longitudinal/closing_on_a_slower_lead.md from data/summaries/closing_lead.json.
 
   python tools/closing_lead_figure.py [--out img]
 
