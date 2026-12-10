@@ -1,13 +1,13 @@
-# 17 Closing on a slower lead: what helps, and what upstream openpilot already decided
+# Closing on a slower lead: what helps, and what upstream openpilot already decided
 
 Drivers on openpilot longitudinal sometimes brake themselves while the car closes on a slower lead at a normal following
 distance. This page looks at those takeovers on one RAV4 and tests the obvious fixes in closed-loop simulation. The fixes are a
 "gas gate" (no throttle while closing near the follow distance), StarPilot's Lead Approach Buffer, a stiffer MPC response, and the
-personalities. Numbers: [`closing_lead.json`](../data/summaries/closing_lead.json); figure: `tools/closing_lead_figure.py`.
+personalities. Numbers: [`closing_lead.json`](../../data/summaries/closing_lead.json); figure: `tools/closing_lead_figure.py`.
 
 **Scope.** One RAV4 Hybrid (2022 platform), one driver, openpilot longitudinal with the ARS510 ACC-target radar profile:
 - **Drives:** StarPilot 7.x, 2.55 h engaged, 1.75 h following a lead outside experimental mode.
-- **Simulation:** the device build (StarPilot `testing` 18c647e1) with the radard lead hold from [14](14_radard_lead_dropouts.md),
+- **Simulation:** the device build (StarPilot `testing` 18c647e1) with the radard lead hold from [radard lead dropouts](radard_lead_dropouts.md),
   run closed loop against a first-order car model, without the driver's pedals.
 - **Confidence:** everything below is ◐ (logs and simulation) or ○ (candidate). No change has been driven.
 
@@ -22,7 +22,7 @@ personalities. Numbers: [`closing_lead.json`](../data/summaries/closing_lead.jso
 | Relaxed + Lead Approach Buffer, or Relaxed + jerk 0.5 | a further +0.4-0.8 m; Relaxed + jerk 0.5 has the least hard braking (−17 to −26 %) | ○ candidates; the jerk sliders need StarPilot's custom personalities |
 | Aggressive (1.25 s, jerk 0.5) | −1.7 m when the driver braked, +9-19 % hard braking | ◐ the wrong direction |
 
-![options](../img/closing_lead_options.png)
+![options](../../img/closing_lead_options.png)
 
 ## The takeovers (◐ logs)
 
@@ -70,7 +70,7 @@ takeover data showing the 1.45 s gap causes them.
 
 1. **Personality → Relaxed.** On StarPilot with custom personalities off (the default), that is the built-in 1.75 s. With
    custom personalities on, check `RelaxedFollow`, which may be set lower.
-2. Optionally turn on **Lead Approach Buffer** ([15](15_lka_lowpass_and_starpilot_settings.md#lead-approach-buffer--sim)).
+2. Optionally turn on **Lead Approach Buffer** ([LKA & StarPilot settings](../lka/starpilot_lowpass_and_settings.md#lead-approach-buffer--sim)).
 3. Leave throttle gating alone. Experimental mode was not judged here: its model plan cannot be replayed closed loop.
 
 ## Method notes

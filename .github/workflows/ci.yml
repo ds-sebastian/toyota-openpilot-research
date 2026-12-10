@@ -20,7 +20,12 @@ jobs:
       - run: pip install ruff==0.15.10 numpy matplotlib
       - run: ruff check --select E,F,W --line-length 160 tools/
       - name: figures regenerate from the summaries
-        run: LTA_DATA=data/summaries python tools/lta_limits_figure.py --out /tmp/figs
+        run: |
+          LTA_DATA=data/summaries python tools/lta_limits_figure.py --out /tmp/figs
+          python tools/radard_dropout_figures.py --out /tmp/figs
+          python tools/radard_lane_hold_figures.py --out /tmp/figs
+          python tools/lka_lowpass_figure.py --out /tmp/figs
+          python tools/closing_lead_figure.py --out /tmp/figs
       - name: CAN filter flasher against a simulated board
         run: python tools/test_can_filter_flash.py
       - name: doc links resolve

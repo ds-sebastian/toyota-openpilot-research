@@ -1,4 +1,4 @@
-# 10 How comma and the forks drive Toyota LTA
+# How comma and the forks drive Toyota LTA
 
 A desk survey of the code, read 2026-11-28:
 - comma opendbc master `66b40028` and openpilot master;
@@ -44,7 +44,7 @@ DBC comments (`toyota_nodsu_pt.dbc`):
 - `SETME_X3`: "almost completely correlates with Toyota Safety Sense version, but may instead describe max torque when using LTA".
 - `STEER_ANGLE_CMD`: "OEM steers up to 95 degrees, no angle limit but torque will bottom out".
 
-What the stock camera actually does with these fields is in [05](05_stock_lta_messages.md). It varies `PERCENTAGE` and
+What the stock camera actually does with these fields is in [stock LTA messages](stock_lta_messages.md). It varies `PERCENTAGE` and
 keeps the rest constant.
 
 ## Forks
@@ -75,7 +75,7 @@ keeps the rest constant.
   - North American-built 2023 RAV4s blend driver torque in the EPS, while Japanese-built ones do not, hence openpilot's
     own 150 cut;
   - `SETME_X64` at 0 winds down in about 1.45 s, against about 0.1 s with the request bit off.
-- **#28847:** the EPS "limits jerk to 2.0 m/s^2 [sic] up", from an injection test. Our on-road evidence is in [01](01_lta_what_limits_it.md).
+- **#28847:** the EPS "limits jerk to 2.0 m/s^2 [sic] up", from an injection test. Our on-road evidence is in [what limits LTA](what_limits_it.md).
 - **Unmerged safety fix.** After the EPS torque oscillates (a pothole), the panda's min/max window keeps blocking
   `TORQUE_WIND_DOWN` 100 for a few frames. The fixes are panda #1948 and opendbc #1886 / #3686, all closed. The mechanism is
   still upstream (`toyota_torque_over_limit`), and its frequency is not measured here.
@@ -83,7 +83,7 @@ keeps the rest constant.
 ## Open ideas from the survey
 
 1. **An outer loop on angle or curvature error** for Toyota LTA (StarPilot Ascent style, or comma's curvature PID).
-   - Our data shows hands-off tracking already at LKA's level in ordinary curves (02), so the gain would be in sharp curves only.
+   - Our data shows hands-off tracking already at LKA's level in ordinary curves ([LTA vs LKA](lta_vs_lka.md)), so the gain would be in sharp curves only.
    - It belongs in openpilot, not opendbc.
-2. **A `PERCENTAGE` / `SETME_X3` injection test** (06): the only way to learn whether either field scales EPS torque.
-3. **Driver-torque blending** like the stock camera, Nissan and VW: patch 3 does it in angle space ([03](03_patches.md)).
+2. **A `PERCENTAGE` / `SETME_X3` injection test** ([road test plan](road_test_plan.md)): the only way to learn whether either field scales EPS torque.
+3. **Driver-torque blending** like the stock camera, Nissan and VW: patch 3 does it in angle space ([patches](patches.md)).

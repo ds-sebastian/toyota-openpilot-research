@@ -1,10 +1,10 @@
-# 12 EPS model and closed-loop simulation
+# EPS model and closed-loop simulation
 
 An open-loop replay shows only what each controller **sends**. To estimate where the **wheel** goes, we fitted a model of how
 the LTA EPS follows the angle command and fed it each controller's commands after real catch-up events (◐: a fitted model
 on one car, extrapolated to faster commands).
-- **Numbers:** [`eps_model.json`](../data/summaries/eps_model.json), [`catchup_sim.json`](../data/summaries/catchup_sim.json),
-  [`rate_cap_sweep.json`](../data/summaries/rate_cap_sweep.json).
+- **Numbers:** [`eps_model.json`](../../data/summaries/eps_model.json), [`catchup_sim.json`](../../data/summaries/catchup_sim.json),
+  [`rate_cap_sweep.json`](../../data/summaries/rate_cap_sweep.json).
 - **Scripts:** `tools/lta_eps_model.py`, `tools/lta_catchup_sim.py`, `tools/lta_rate_cap_sweep.py`.
 
 ## The EPS model
@@ -24,7 +24,7 @@ on one car, extrapolated to faster commands).
   - It is linear and was fitted on the rates the EPS saw under today's table.
   - Faster commands are bracketed by an EPS rate cap of 30 °/s, 50 °/s or none.
   - The cap barely matters: the results below differ by at most 0.015 m/s² across the three caps. The predicted gain does not
-    depend on EPS rates beyond 30 °/s, the low end of what the EPS demonstrably does (01).
+    depend on EPS rates beyond 30 °/s, the low end of what the EPS demonstrably does ([what limits LTA](what_limits_it.md)).
 
 ## Catch-ups after torque returns and after engaging
 
@@ -52,7 +52,7 @@ Wheel error to the plan (lateral accel, m/s²), EPS cap 50 °/s:
 - **Patch 1 raises the snap-back slightly** (p99 1.60 → 1.85 m/s³ at 3-15 m/s), because the wheel is allowed to catch up
   faster. All values stay below the 3.6 m/s³ jerk limit at p99.
 
-![catch-up simulation](../img/lta_catchup_sim.png)
+![catch-up simulation](../../img/lta_catchup_sim.png)
 
 ## Choosing `MAX_ANGLE_RATE`
 

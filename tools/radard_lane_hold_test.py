@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit test for the radard lane hold (docs/14), on any radard.py patched with it.
+"""Unit test for the radard lane hold (docs/longitudinal/radard_lead_dropouts.md), on any radard.py patched with it.
 
 Extracts the lead-selection code (Track, match_vision_to_track, get_RadarState_from_vision, in_ego_lane, get_lead) from
 the patched radard by AST and runs it frame by frame at DT_MDL = 0.05 s with synthetic tracks and a fake modelV2

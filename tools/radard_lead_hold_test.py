@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit test for the radard lead hold (docs/14), on any radard.py with the same get_lead as openpilot master / StarPilot 7.0.
+"""Unit test for the radard lead hold (docs/longitudinal/radard_lead_dropouts.md), on any radard.py with the same get_lead as openpilot master / StarPilot 7.0.
 
 Extracts the radard lead-selection code (Track, match_vision_to_track, get_RadarState_from_vision, the K3h constants
 and get_lead) from the patched and the unpatched 3296da63 radard by AST, executes it with small stand-ins for

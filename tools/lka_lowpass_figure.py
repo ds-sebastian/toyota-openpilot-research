@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figure for docs/15: simulated steering command and wheel motion per option, relative to the current setup.
+"""Figure for docs/lka/starpilot_lowpass_and_settings.md: simulated steering command and wheel motion per option, relative to the current setup.
 
 Run: python tools/lka_lowpass_figure.py [--out img]   (reads data/summaries/lka_lowpass_and_settings.json)
 """

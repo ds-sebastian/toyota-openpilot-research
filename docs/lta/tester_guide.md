@@ -1,4 +1,4 @@
-# 11 Tester guide: LTA patch on a RAV4 2023+ (sunnypilot)
+# Tester guide: LTA patch on a RAV4 2023+ (sunnypilot)
 
 For an LTA car, a RAV4 2023+ that openpilot steers with Lane Tracing Assist. Supervised testing only: hands on or near
 the wheel and ready to take over at all times. A fault or odd behaviour is a reason to disengage, note the time and
@@ -20,7 +20,7 @@ published no description of how it detects or enforces this. The ban reports we 
 **How this test compares.**
 - Patch 1 changes the panda safety code (`toyota.h`). That is why the panda must be rebuilt.
 - The full safety test suite is kept and passes, with new lateral-accel and lateral-jerk tests, 100 % line and branch
-  coverage, every mutant killed, and clean MISRA (13).
+  coverage, every mutant killed, and clean MISRA ([PR evidence](pr_evidence.md)).
 - Driver monitoring and openpilot's excessive-actuation checks are not touched.
 - The test runs on sunnypilot, which does not use the openpilot name and already carries its own safety changes.
 - Patch 0 and the optional patches 2 and 3 change only the Python controller, not the safety code.
@@ -31,7 +31,7 @@ panda's limits looser than today's Toyota table:
 - 1.7-2.8× larger wind-up steps at 20-35 m/s.
 
 These are comma's own vehicle-model limits, the ones Tesla and BYD use, and comma's 0.9.9 notes said the RAV4 2023+ would
-move to them (09). Until comma merges them for Toyota, a reviewer could still call this loosening. Our reading is that a
+move to them ([comma precedents](comma_precedents_and_history.md)). Until comma merges them for Toyota, a reviewer could still call this loosening. Our reading is that a
 ban is unlikely under the written rules, but not ruled out.
 
 **Ways to lower the account risk.**
@@ -42,7 +42,7 @@ ban is unlikely under the written rules, but not ruled out.
 
 **The bigger risk is on the road.** Patch 1 lets openpilot turn the wheel at up to 50 °/s at low speed. How the EPS
 reacts to that has not been seen on a car yet: there has been no road drive and no injection test.
-- Recorded LTA faults all followed wheel rates of 100 °/s or more (01).
+- Recorded LTA faults all followed wheel rates of 100 °/s or more ([what limits LTA](what_limits_it.md)).
 - The panda still enforces the lateral-accel and lateral-jerk limits.
 - The driver must stay ready to take over: brake, cancel or steering override.
 
@@ -50,9 +50,9 @@ Test only if you accept both risks. Revert as described under Install.
 
 ## What changes
 
-Phase 1 is patches 0 + 1 (`patches/30` + `patches/31` on sunnypilot master; already included in the prepared test
+Phase 1 is patches 0 + 1 (`patches/lta/sunnypilot-master/30` + `31` on sunnypilot master; already included in the prepared test
 branch). It replaces the
-angle-rate table with comma's vehicle-model limits (03):
+angle-rate table with comma's vehicle-model limits ([patches](patches.md)):
 - **Below about 15 m/s (35 mph)** openpilot may turn the wheel up to 50 °/s instead of 12-15 °/s.
 - **Above 20 m/s** almost nothing changes.
 
@@ -62,9 +62,9 @@ You should notice:
 - no change in highway lane keeping.
 
 Phase 2 is optional, after phase 1 looks good, in order:
-- **2a, `patches/32` (follow the wheel while you override), against phase 1:** the wheel should not pull back when you
+- **2a, `patches/lta/sunnypilot-master/32` (follow the wheel while you override), against phase 1:** the wheel should not pull back when you
   let go.
-- **2b, `patches/33` (gradual yield), on top of 32, against 2a:** LTA should give way gently when you rest a hand on the
+- **2b, `patches/lta/sunnypilot-master/33` (gradual yield), on top of 32, against 2a:** LTA should give way gently when you rest a hand on the
   wheel instead of fighting, then going limp at the cut. 33 does not apply without 32.
 
 ## Install
@@ -102,7 +102,7 @@ git apply --check /data/30_sunnypilot_master_lta_request_cut_follows_wheel.patch
 sudo reboot
 ```
 
-- Copy the two patches to `/data/` first (for example with `scp`).
+- Copy the two patches from `patches/lta/sunnypilot-master/` to `/data/` first (for example with `scp`).
 - If `--check` fails, stop. sunnypilot `master` has moved; send the output of `git log -1` in
   `/data/openpilot/opendbc_repo`.
 - The baseline is the same `master` before applying.
@@ -147,7 +147,7 @@ sudo reboot
 | dash LTA / steering fault, "steering temporarily unavailable", PCS or LTA warning light | the EPS dropped LTA. Today this already happens about 16 times per engaged hour, always when the wheel turns faster than ~100 °/s at low speed, usually because you turned it quickly yourself. New would be faults **without** a fast hand turn | take over, note the time and whether you were turning the wheel; report; revert if faults appear without a fast hand turn |
 | openpilot "TAKE CONTROL" / steer-saturated alert more often than usual | the wheel is not reaching the plan | note time; report |
 | wheel shakes or oscillates at low speed (parking lots, slow turns) | rate limit too high for this EPS at low speed | report with time; this is the main risk from comma's 2023 tuning notes |
-| wheel snaps or yanks when you let go after steering | the handback step; phase 2a (`patches/32`) targets this | note it; compare with the baseline |
+| wheel snaps or yanks when you let go after steering | the handback step; phase 2a (`patches/lta/sunnypilot-master/32`) targets this | note it; compare with the baseline |
 | turns at 15-35 mph feel more confident, less lag after engaging or letting go | expected improvement | note the places |
 | highway feels the same | expected | |
 | highway feels twitchier | not expected (replay shows the same command) | report with time |
@@ -167,14 +167,14 @@ We run the repo's tools on the routes:
 - EPS fault and `steerFaultTemporary` counts;
 - panda TX blocks (`pandaStates.safetyTxBlocked`).
 
-These numbers are what an upstream PR needs (04).
+These numbers are what an upstream PR needs ([upstreaming](upstreaming.md)).
 
 ## Pass criteria (phase 1)
 
 - no new EPS / LTA faults and no panda TX blocks in normal driving;
 - no low-speed oscillation;
 - catch-up after engaging and after overrides measurably shorter than baseline (expected: the wheel's error to the plan
-  1 s after the event roughly halves at 3-15 m/s, from the EPS-model simulation in 12);
+  1 s after the event roughly halves at 3-15 m/s, from the [EPS-model simulation](eps_model_and_simulation.md));
 - highway unchanged.
 
 ## For the maintainer: building the test branch

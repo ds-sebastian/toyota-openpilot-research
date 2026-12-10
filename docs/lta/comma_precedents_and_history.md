@@ -1,6 +1,6 @@
-# 09 comma precedents and Toyota LTA history
+# comma precedents and Toyota LTA history
 
-The full tables behind [04](04_upstreaming.md). Checked with `gh` on 2026-11-28 (read-only); Discord was not searched.
+The full tables behind [upstreaming](upstreaming.md). Checked with `gh` on 2026-11-28 (read-only); Discord was not searched.
 Route IDs below are comma's own, quoted from public PRs. Dates are merge or close dates.
 
 ## Precedent PRs: angle and curvature limits and VM safety

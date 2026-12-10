@@ -1,24 +1,24 @@
-# 03 Patches
+# Patches
 
-Four opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/`](../patches) (map in the README).
+Four opendbc patches, on opendbc master `66b40028` (2026-11-25), in [`patches/lta/`](../../patches/lta) (full map in the [LTA overview](README.md#patch-map) and [patches/README.md](../../patches/README.md)).
 - **Patches 0 and 1 are the upstream stack** (PR 1 and PR 2).
-- **Patch 2 is optional.** After the EPS-model simulation (12) it is a feel experiment, not a tracking improvement.
+- **Patch 2 is optional.** After the EPS-model simulation ([EPS model and simulation](eps_model_and_simulation.md)) it is a feel experiment, not a tracking improvement.
 - **Patch 3 is a road-test experiment.**
 
-**Sunnypilot ports** for testers (11):
-- `patches/30`-`33` on sunnypilot `master`'s opendbc (`6ae14e59`, synced to the same upstream commit). Toyota tests pass at
+**Sunnypilot ports** for testers ([tester guide](tester_guide.md)):
+- `patches/lta/sunnypilot-master/30`-`33` on sunnypilot `master`'s opendbc (`6ae14e59`, synced to the same upstream commit). Toyota tests pass at
   every step, and sunnypilot's full suite passes on the tip.
-- `patches/19`-`22` on our sunnypilot opendbc branch that carries the ARS510 `acc` profile. Same checks; `19` + `20` also
+- `patches/lta/sunnypilot-ars510/19`-`22` on our sunnypilot opendbc branch that carries the ARS510 `acc` profile. Same checks; `19` + `20` also
   apply to the source of sunnypilot's August 2026 opendbc.
 
 | patch | changes | safety (panda) | evidence | |
 |---|---|---|---|---|
-| [00](../patches/00_opendbc_lta_request_cut_follows_wheel.patch) request-cut fix | while the request is cut by ≥ 500 driver torque, send the measured angle (limiter gets the request's `lat_active`) | unchanged | 6 episodes / 17 blocked frames in 15.3 h fixed; controller-with-safety test | ● |
-| [01](../patches/01_opendbc_lta_vehicle_model_limits.patch) vehicle-model limits | rate table → `apply_steer_angle_limits_vm` / `steer_angle_cmd_checks_vm` | changed | replay, EPS step rates, EPS-model simulation | ◐ |
-| [02](../patches/02_opendbc_lta_follow_wheel_on_override.patch) follow the wheel on override | command = measured angle while driver torque ≥ 150 | unchanged | replay; simulation shows a small snap-back gain and a small tracking cost | ○ |
-| [03](../patches/03_opendbc_lta_driver_blend_EXPERIMENT.patch) gradual yield | command blends toward the wheel from 40 to 150 driver torque | unchanged | none offline | ○ |
+| [00](../../patches/lta/opendbc/00_opendbc_lta_request_cut_follows_wheel.patch) request-cut fix | while the request is cut by ≥ 500 driver torque, send the measured angle (limiter gets the request's `lat_active`) | unchanged | 6 episodes / 17 blocked frames in 15.3 h fixed; controller-with-safety test | ● |
+| [01](../../patches/lta/opendbc/01_opendbc_lta_vehicle_model_limits.patch) vehicle-model limits | rate table → `apply_steer_angle_limits_vm` / `steer_angle_cmd_checks_vm` | changed | replay, EPS step rates, EPS-model simulation | ◐ |
+| [02](../../patches/lta/opendbc/02_opendbc_lta_follow_wheel_on_override.patch) follow the wheel on override | command = measured angle while driver torque ≥ 150 | unchanged | replay; simulation shows a small snap-back gain and a small tracking cost | ○ |
+| [03](../../patches/lta/opendbc/03_opendbc_lta_driver_blend_EXPERIMENT.patch) gradual yield | command blends toward the wheel from 40 to 150 driver torque | unchanged | none offline | ○ |
 
-Apply in an opendbc checkout: `git am patches/00_*.patch patches/01_*.patch` (then `02`, and `03` on top of 02, for the
+Apply in an opendbc checkout: `git am patches/lta/opendbc/00_*.patch patches/lta/opendbc/01_*.patch` (then `02`, and `03` on top of 02, for the
 experiments).
 
 ## Patch 0: the angle follows the wheel while the request is cut
@@ -34,7 +34,7 @@ experiments).
 
 The idea and the initial plan come from [smasher816](https://github.com/smasher816) (Rowan): swap `toyota.h` from `steer_angle_cmd_checks` to
 `steer_angle_cmd_checks_vm`, with an `AngleSteeringParams` built from the RAV4's wheelbase, steer ratio and
-`calc_slip_factor` (README, Credits).
+`calc_slip_factor` ([LTA overview, Credits](README.md#credits)).
 
 comma's 0.9.9 release post said other angle cars, "such as Toyota RAV4 2023+", would move to the vehicle-model angle limiting.
 Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint table from 2023.
@@ -57,9 +57,9 @@ Tesla (opendbc #2298) and BYD use it. Toyota still uses the speed-breakpoint tab
     - Once steering, it stays active.
   - **50 Hz:** the angle block runs on `self.params.STEER_STEP` (2 for angle control).
   - **Kept from the original:** the comment on the EPS's internal ~1500 units/s torque-rate limit.
-  - The 1 °/frame (50 °/s) cap covers the 95th percentile of desired angle rate at every speed (01).
+  - The 1 °/frame (50 °/s) cap covers the 95th percentile of desired angle rate at every speed ([what limits LTA](what_limits_it.md)).
   - It is the knee of the simulated sweep: about 80 % of the uncapped catch-up gain, at wheel rates the EPS was seen to reach
-    (12).
+    ([EPS model and simulation](eps_model_and_simulation.md)).
   - The panda allows the full vehicle-model step, as for Tesla and BYD.
 - **Tests:**
   - **Safety:** the Toyota angle tests get BYD's lateral-accel and jerk limit tests, with 50 Hz timers. They fail with a wrong
@@ -99,7 +99,7 @@ Patch 2 adds "cuts" by design: while the driver overrides, the command follows t
 
 **Safety checks**
 - **Replay through the safety.** Patch 1 alone: 0 of 2,753,634 engaged LTA frames rejected
-  ([`lta_vm_replay_patch1_only.json`](../data/summaries/lta_vm_replay_patch1_only.json)); the replay does not model the
+  ([`lta_vm_replay_patch1_only.json`](../../data/summaries/lta_vm_replay_patch1_only.json)); the replay does not model the
   request cut, so patch 0 is covered by its unit test instead. 2,753,634 engaged LTA frames from patch 1 + 2, run through the patched compiled safety (libsafety)
   with wheel speeds rebuilt from the logged `vEgo` (the speed the controller used) and the logged torque-sensor angles,
   on a synthetic 20 ms clock: 0 rejected. The real-time check is covered separately from the logged frame timing.
@@ -112,7 +112,7 @@ Patch 2 adds "cuts" by design: while the driver overrides, the command follows t
   - The full opendbc suite passes, including the new controller test.
   - comma's route test (`test_models` on the RAV4 2023 CI route) passes 7 of 7.
   - ruff, ty and MISRA are clean.
-  - The sunnypilot ports (`patches/19`-`22`) pass sunnypilot's Toyota tests at every step and its full suite on the tip.
+  - The sunnypilot ports (`patches/lta/sunnypilot-ars510/19`-`22`) pass sunnypilot's Toyota tests at every step and its full suite on the tip.
   - **Torque-control Toyotas are untouched.** Driven with the same random control sequence, their sent CAN is byte-identical
     with and without the patches (RAV4 2022, Corolla TSS2, Camry TSS2); only the RAV4 2023 changes. No RAV4 2023 route is
     in openpilot's process replay, so no expected diff there.
@@ -148,7 +148,7 @@ if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
 ```
 
 - **Why:** while torque is wound down (driver ≥ 150), the command kept tracking the plan, so torque came back with the EPS
-  pulling the wheel toward a stale angle (01).
+  pulling the wheel toward a stale angle ([what limits LTA](what_limits_it.md)).
 - **Effect on the command, replayed:** the step at torque return, p50 / p90 / p99:
 
   | speed | current | patch 1 | patch 1 + 2 |
@@ -162,8 +162,8 @@ if abs(CS.out.steeringTorque) >= self.params.MAX_LTA_DRIVER_TORQUE_ALLOWANCE:
   - The logs show re-overrides rising from 75 % to 87 % as the step grows past 0.8 m/s², which supports the direction.
 - **Return to the plan is faster, not slower:** the command-to-plan gap 0.2 s after torque returns is p99 0.70 m/s² (current
   1.73); after 0.5 s it is 0.38 m/s² (current 1.72). Patch 1's faster limits carry the command back to the plan
-  ([`lta_handback_return.json`](../data/summaries/lta_handback_return.json)).
-- **Effect on the wheel, EPS-model simulation (12).**
+  ([`lta_handback_return.json`](../../data/summaries/lta_handback_return.json)).
+- **Effect on the wheel, [EPS-model simulation](eps_model_and_simulation.md).**
   - The command step mostly disappears in the EPS's own 0.38 s response.
   - Peak lateral jerk after the return falls only modestly (p99 1.85 → 1.75 m/s³ at 3-15 m/s, 2.67 → 2.31 above 15 m/s).
   - Wheel error to the plan over the next second rises slightly (p90 0.191 → 0.210 and 0.244 → 0.269 m/s²).
@@ -186,10 +186,10 @@ apply_angle += driver_blend * (steering_angle - apply_angle)
 - **Where it comes from:** the stock camera's `PERCENTAGE` ramp (40-100, 05), applied to the angle instead of to torque.
 - **Precedents for scaling with driver torque:** Nissan scales LKAS max torque, and VW MEB interpolates steering power between
   a driver-torque allowance and a maximum. Both are torque-side.
-- **Aim:** break the stiff-then-limp loop that makes LTA drivers press 70-90 % of curve time (02).
+- **Aim:** break the stiff-then-limp loop that makes LTA drivers press 70-90 % of curve time ([LTA vs LKA](lta_vs_lka.md)).
 - **Status:** untested. It needs a road test with pressing time, torque-cut share and lane position compared with patch 1 + 2.
 - **No offline estimate is possible**
-  ([`lta_patch3_estimate.json`](../data/summaries/lta_patch3_estimate.json), `tools/lta_patch3_estimate.py`).
+  ([`lta_patch3_estimate.json`](../../data/summaries/lta_patch3_estimate.json), `tools/lta_patch3_estimate.py`).
   - A linear fit of EPS torque on LTA frames gives only 1.7 torque units per degree of command-to-wheel gap (R² 0.48),
     dominated by lateral-accel load and the driver's own torque.
   - So the "stiff hold" the driver feels is not a simple angle-error torque in this data, and its change under patch 3
@@ -213,7 +213,7 @@ turned the wheel fast, usually through an intersection, far past the 94.9° LTA 
   itself in tight low-speed turns.
 - The panda safety is unchanged: with the request off it already accepts the measured angle clamped to ±94.9°.
 
-**Evidence** ([`lta_release_rule.json`](../data/summaries/lta_release_rule.json), `tools/lta_release_rule.py`):
+**Evidence** ([`lta_release_rule.json`](../../data/summaries/lta_release_rule.json), `tools/lta_release_rule.py`):
 - **Coverage:** releases ahead of 99.4 % of the LTA car's 535 fault onsets and all 11 on the LKA car.
 - **Cost:** released 6 % of engaged time on the LTA car (about 100 times per hour, all at turning speeds) and 16 % on the
   LKA car's one drive. LTA comes back within 0-0.06 s.
@@ -238,7 +238,7 @@ openpilot-side setting is known to raise it.
 ## StarPilot ports
 
 StarPilot's Toyota code differs from upstream and sunnypilot, so the patches were ported by hand to StarPilot `testing`
-29b703d2, in `patches/starpilot/`:
+29b703d2, in [`patches/lta/starpilot/`](../../patches/lta/starpilot):
 - `40`: patches 0 + 1 (with the panda firmware rebuilt from the patched `toyota.h`);
 - `41`: patches 2 + 3;
 - `42`: patch 4;
@@ -258,7 +258,7 @@ desired against measured angle and is suspended while the driver presses.
 |---|---|
 | Keep full torque while the driver pushes the same way as the EPS | the EPS motor torque includes power assist, so the sign does not separate fighting from helping. By wheel position, only 22 % of curve overrides are true agreement, and briefly. Needs a safety change for little gain. |
 | Raise the 150 driver allowance | the stock camera yields from ~40. A higher allowance makes the stiff hold fight harder. Safety change, no evidence it helps. |
-| Use `PERCENTAGE` < 100 | the stock camera does, but what the EPS does with it is unobserved; panda does not check it. Needs an injection test (06). |
+| Use `PERCENTAGE` < 100 | the stock camera does, but what the EPS does with it is unobserved; panda does not check it. Needs an injection test ([road test plan](road_test_plan.md)). |
 | `SETME_X3` other values | 1 is the TSS 2.5 value (≈ 3000 torque per comma), 3 would lower it; 0 / 2 untried. |
 | Raise the 1500 EPS torque cut | binds ≤ 0.21 % of frames. |
 | Debounce the driver-torque cut to the panda's sample window | the cut chatters: 26,384 cut episodes, median 80 ms, 39 % ≤ 40 ms, median gap 180 ms. But the ≤ 40 ms blips are only 4 % of cut time and remove at most ~60 torque units each (EPS ramp 1500 units/s), while a debounce adds up to 100 ms of resistance at real override starts. Not adopted. |

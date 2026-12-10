@@ -1,4 +1,4 @@
-# 14 radard lead dropouts, and two holds to test
+# radard lead dropouts, and two holds to test
 
 openpilot's `radard` drops a radar-tracked lead whenever the driving camera becomes unsure for more than a moment. Often the
 car is still in the lane, and the planner then stops braking for it. Sometimes the camera is right and the car is leaving
@@ -6,10 +6,10 @@ the lane. A fix has to tell those two apart. This page shows how often dropouts 
 testers can try: the **3 s lead hold** (option 1: fixed 0.7 / 2 m / 3 s limits; the one that has been driven) and the
 **lane hold** (option 2, an alternative to investigate: it keeps the radar lead only while that car stays in ego's lane as
 the driving model sees it, with no constants of its own). Use one or the other, not both. Numbers:
-[`radard_dropout.json`](../data/summaries/radard_dropout.json), [`radard_lane_hold.json`](../data/summaries/radard_lane_hold.json);
+[`radard_dropout.json`](../../data/summaries/radard_dropout.json), [`radard_lane_hold.json`](../../data/summaries/radard_lane_hold.json);
 figures: `tools/radard_dropout_figures.py`, `tools/radard_lane_hold_figures.py`; unit tests: `tools/radard_lead_hold_test.py`,
 `tools/radard_lane_hold_test.py`;
-diffs: [`patches/radard/`](../patches/radard/).
+diffs: [`patches/radard/`](../../patches/radard/).
 
 ## Who this affects
 
@@ -17,9 +17,9 @@ Not only StarPilot. The lead logic involved is upstream openpilot's, and these f
 
 | software (checked 2026-11-29) | lead check in `radard.get_lead` | option 1: 3 s lead hold | option 2: lane hold |
 |---|---|---|---|
-| openpilot master (d95aef46) | filtered camera prob > 0.5 | [`radard_lead_hold_openpilot_master_d95aef46.patch`](../patches/radard/radard_lead_hold_openpilot_master_d95aef46.patch) (unit test 11/11) | [`radard_lane_hold_openpilot_master_d95aef46.patch`](../patches/radard/radard_lane_hold_openpilot_master_d95aef46.patch) (unit test 9/9) |
-| sunnypilot master (1d8788e9) | same (plus a Hyundai-only yRel tweak; `get_lead` also takes `CP`, `CP_SP`) | [`radard_lead_hold_sunnypilot_master_1d8788e9.patch`](../patches/radard/radard_lead_hold_sunnypilot_master_1d8788e9.patch) (same hold block; applies cleanly; the unit test was not run on this signature) | not ported yet: the same three edits apply, by hand |
-| StarPilot 7.0 / 7.0.3 (3296da63) | same | [`radard_lead_hold_starpilot_3296da63.patch`](../patches/radard/radard_lead_hold_starpilot_3296da63.patch) (unit test 11/11; replayed on this car's drives) | [`radard_lane_hold_starpilot_3296da63.patch`](../patches/radard/radard_lane_hold_starpilot_3296da63.patch) (unit test 9/9; the replayed rule) |
+| openpilot master (d95aef46) | filtered camera prob > 0.5 | [`radard_lead_hold_openpilot_master_d95aef46.patch`](../../patches/radard/radard_lead_hold_openpilot_master_d95aef46.patch) (unit test 11/11) | [`radard_lane_hold_openpilot_master_d95aef46.patch`](../../patches/radard/radard_lane_hold_openpilot_master_d95aef46.patch) (unit test 9/9) |
+| sunnypilot master (1d8788e9) | same (plus a Hyundai-only yRel tweak; `get_lead` also takes `CP`, `CP_SP`) | [`radard_lead_hold_sunnypilot_master_1d8788e9.patch`](../../patches/radard/radard_lead_hold_sunnypilot_master_1d8788e9.patch) (same hold block; applies cleanly; the unit test was not run on this signature) | not ported yet: the same three edits apply, by hand |
+| StarPilot 7.0 / 7.0.3 (3296da63) | same | [`radard_lead_hold_starpilot_3296da63.patch`](../../patches/radard/radard_lead_hold_starpilot_3296da63.patch) (unit test 11/11; replayed on this car's drives) | [`radard_lane_hold_starpilot_3296da63.patch`](../../patches/radard/radard_lane_hold_starpilot_3296da63.patch) (unit test 9/9; the replayed rule) |
 | FrogPilot (c26a2600) | **raw** camera prob > `lead_detection_probability`, a user setting | none | none. Its existing setting is the lever: lowering the threshold is what the older StarPilot builds did (0.35), with far fewer dropouts (below) |
 
 It matters when openpilot controls speed (openpilot longitudinal) and the car's radar interface gives `radard` radar tracks.
@@ -48,7 +48,7 @@ radar lead, even though the same radar track is right there.
 
 ## How often (●, observed in logs; rates derived)
 
-![rates](../img/radard_dropout_rates.png)
+![rates](../../img/radard_dropout_rates.png)
 
 | software | long-control hours | dropouts ≥ 0.5 s per h | ≥ 1 s per h |
 |---|---|---|---|
@@ -70,7 +70,7 @@ radar lead, even though the same radar track is right there.
 
 ## What it looks like
 
-![event A](../img/radard_lane_hold_event_A.png)
+![event A](../../img/radard_lane_hold_event_A.png)
 
 **Event A (StarPilot 7.0), the worst case:**
 1. The lead is in ego's lane until about 2 s before the dropout. It then moves 3.3 m to the left, into the next lane (top
@@ -84,9 +84,9 @@ A hold without a lane test (orange) keeps following the car that left and brakes
 here only because the new lead happened to be slower. The lane hold (blue, dotted) releases the departing car, like current
 `radard`. No radar hold can fix this event on this radar, because it had no track on the new lead until 4.4 s in.
 
-![event A, full](../img/radard_dropout_event_A.png)
+![event A, full](../../img/radard_dropout_event_A.png)
 
-![event B](../img/radard_dropout_event_B.png)
+![event B](../../img/radard_dropout_event_B.png)
 
 **Event B (StarPilot 7.0.3):**
 1. The lead slows and closes at up to 6 m/s at 50 → 44 m.
@@ -180,7 +180,7 @@ in ego's lane in a curve sits several metres to the side. Each test was scored a
 without the camera: where the car was relative to the path ego drove afterwards, dead-reckoned from wheel speed and yaw
 rate (in lane ≤ 1.2 m, out of lane ≥ 2.4 m).
 
-![gates](../img/radard_lane_hold_gates.png)
+![gates](../../img/radard_lane_hold_gates.png)
 
 | drives | labelled observations | accepts a car outside ego's lane: fixed 2 m / lane lines / **path** | rejects a car in ego's lane: fixed 2 m / lane lines / **path** |
 |---|---|---|---|
@@ -191,7 +191,7 @@ rate (in lane ≤ 1.2 m, out of lane ≥ 2.4 m).
 **What it does to dropouts** (dropouts ≥ 0.5 s split by the same lane label; replayed lead choice; route-block bootstrap
 95 %). It is compared with option 1 (the "fixed hold": 3 s, 2 m, probability below 0.7).
 
-![dropouts](../img/radard_lane_hold_dropouts.png)
+![dropouts](../../img/radard_lane_hold_dropouts.png)
 
 | drives | car in ego's lane: dropout s bridged, fixed hold / lane hold | difference | car outside ego's lane: s held, fixed hold / lane hold | difference |
 |---|---|---|---|---|
@@ -253,7 +253,7 @@ the driver touched no pedal; the real car's acceleration averaged +0.05 m/s² ov
 closest to what the car did and the driver accepted. In the 0.85 s case the driver pressed the gas right after, so that
 braking was not wanted.
 
-![unnecessary event](../img/radard_lane_hold_unnecessary_event.png)
+![unnecessary event](../../img/radard_lane_hold_unnecessary_event.png)
 
 **Unit test, 9/9** (`tools/radard_lane_hold_test.py`, on both diffs):
 - holds through a 5 s camera dip with the car in the lane;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit test for the LKA error low-pass patch (docs/15) in a StarPilot 7.0.3 (3296da63) checkout with the patch applied.
+"""Unit test for the LKA error low-pass patch (docs/lka/starpilot_lowpass_and_settings.md) in a StarPilot 7.0.3 (3296da63) checkout with the patch applied.
 
 Checks:
   1. the filter is on for TOYOTA_RAV4_TSS2_2022 and off for other Toyotas (RAV4 2019-21, Camry, Corolla);

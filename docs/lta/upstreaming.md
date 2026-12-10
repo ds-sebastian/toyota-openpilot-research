@@ -1,4 +1,4 @@
-# 04 Getting LTA changes merged upstream
+# Getting LTA changes merged upstream
 
 What comma asks for, what precedents show, where the Toyota change stands, and the plan. Sources were checked with
 `gh` on 2026-11-28; Discord was not searched.
@@ -51,12 +51,12 @@ evidence.
 | requirement | patch 1 (vehicle-model limits) | patch 2 (follow the wheel) |
 |---|---|---|
 | goal in accel/jerk space | ● 3.6 m/s³ / 3.6 m/s², comma's constants | n/a (a handback fix) |
-| plots | ● [limits](../img/lta_limits.png), [EPS rates](../img/lta_eps_step_rates.png) | ● [return steps](../img/lta_torque_return.png) |
+| plots | ● [limits](../../img/lta_limits.png), [EPS rates](../../img/lta_eps_step_rates.png) | ● [return steps](../../img/lta_torque_return.png) |
 | safety tests, coverage, mutation, MISRA | ● 324 Toyota tests, 100 % line + branch, 1904/1904 mutants killed, MISRA clean | ● no safety change |
 | real-time check | ● 50 Hz, logged timing peaks at 14 per 250 ms window against the limit of 16 | n/a |
 | replay against the safety | ● 0 of 2.75 M frames rejected | ● same run |
 | comma's route test (`test_models`, RAV4 2023 CI route) | ● 7 / 7 pass | ● |
-| where the wheel goes, not just the command | ◐ EPS-model simulation: low-speed catch-up error 1 s after the event roughly halved (12) | ◐ slightly worse tracking, slightly less snap-back (12) |
+| where the wheel goes, not just the command | ◐ EPS-model simulation: low-speed catch-up error 1 s after the event roughly halved ([EPS sim](eps_model_and_simulation.md)) | ◐ slightly worse tracking, slightly less snap-back ([EPS sim](eps_model_and_simulation.md)) |
 | highway unchanged | ● command differs > 1 CAN unit on 0.8 % of frames above 20 m/s; jitter 0.148° → 0.150° | n/a |
 | other Toyotas unchanged | ● torque-control platforms send byte-identical CAN; no RAV4 2023 route in openpilot process replay | ● |
 | rebut #28847 ("EPS limits jerk") | ◐ EPS-driven wheel rates 19-26 °/s p90 on one car, not an injection test | n/a |
@@ -81,7 +81,7 @@ evidence.
   comma's own moves to these limits were single PRs: Tesla #2115, Ford #3405, and the BYD port with vehicle-model safety
   from the start. The diff is small (about 160 lines, two thirds of it tests).
 
-**Patch 2 is not stacked on it.** The simulation does not show a tracking benefit (12), so it goes upstream only if road
+**Patch 2 is not stacked on it.** The simulation does not show a tracking benefit ([EPS model and simulation](eps_model_and_simulation.md)), so it goes upstream only if road
 data shows drivers feel the difference, as its own PR. **Patch 3 stays in forks.**
 
 ## Adversarial review: what a maintainer would push back on, and what changed
@@ -99,7 +99,7 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
 | (second review) the gate checked the wheel angle, but safety checks the step from the last command it accepted: a fast-returning wheel (50 °/s at 35 m/s) still got frames blocked | blocker | gate on the last angle sent; test now covers 5 / 50 / 100 °/s returns and ±3° offsets (fails 20 cases with the old gate) |
 | (second review) the `lat_active` fix is a separate bug fix | should-fix | split into its own PR (patch 0) with its own test |
 | (second review) dead `continue` in the jerk test; angle block on `frame % 2` while `STEER_STEP` is 2; "a few degrees" unquantified | should-fix / nit | removed; `STEER_STEP`; "up to ~4 degrees" |
-| (second review) `MAX_ANGLE_RATE` reason needs a number | should-fix | every recorded LTA fault followed a wheel rate ≥ 100 °/s (01); the comment says so |
+| (second review) `MAX_ANGLE_RATE` reason needs a number | should-fix | every recorded LTA fault followed a wheel rate ≥ 100 °/s ([what limits LTA](what_limits_it.md)); the comment says so |
 | (third review, then our own fuzz) fuzz with the safety in the loop, 300 seeds × 3000 frames | — | base fails 300 / 300 during the request cut (PR 1 fixes it); PR 2: 2-3 / 300 at the lateral-accel limit with ~9 m/s² speed rises, from the shared helper's clip-after-rate-limit; patch 05 (shared, separate PR) reorders it: 0 / 300 |
 | (third review) clip-after-rate-limit in the shared helper exceeds the cap while accelerating at the limit (≥ 7 m/s² to hit the safety) | should-fix | documented in the PR 2 message; shared code, a separate change |
 | (third review) commit-message numbers mixed controller and safety values (0.36 vs 0.30 wind-up) | should-fix | corrected |
@@ -111,7 +111,7 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
 
 ## Plan
 
-1. **Road test first** ([06](06_road_test_plan.md)). It covers the missing items: an LTA car runs patches 0 + 1 with lateral
+1. **Road test first** ([road test plan](road_test_plan.md)). It covers the missing items: an LTA car runs patches 0 + 1 with lateral
    maneuver mode at 20 and 30 mph, plus normal driving with engagements and overrides at 5-15 m/s. An injection-style test
    then confirms what the EPS does with faster commands and that it does not fault.
 2. **PR 1: "Toyota: LTA angle follows the wheel while the request is cut"** (patch 0). Can go first, with no road test:
@@ -130,9 +130,9 @@ An independent review of patch 1 (strict-maintainer framing, code only, nothing 
    - Framing: a stale command that the EPS snaps to when torque returns.
    - Evidence: before / after routes with the handback step and driver re-override rates.
 6. **Patch 3 stays a fork experiment** until a road test shows lower pressing time. If it does, propose it with the stock
-   camera's `PERCENTAGE` curve as the precedent ([05](05_stock_lta_messages.md)).
+   camera's `PERCENTAGE` curve as the precedent ([stock LTA messages](stock_lta_messages.md)).
 7. **Forks.** sunnypilot and StarPilot carry Toyota LTA code like upstream's, but their opendbc trees differ, so forks need
-   ports (sunnypilot: `patches/19`-`22`).
+   ports (sunnypilot master: `patches/lta/sunnypilot-master/30`-`33`; ARS510 branch: `patches/lta/sunnypilot-ars510/19`-`22`).
 8. **Process.** Open as drafts. Mark them ready only when routes and reports are attached; maintainers ask for "100% ready"
    before a review ping (opendbc #2503). The opendbc PR template asks for the dongle ID and route of the test drive.
 

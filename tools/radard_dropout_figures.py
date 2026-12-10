@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures for docs/14 (radard lead dropouts) from data/summaries/radard_dropout.json.
+"""Figures for docs/longitudinal/radard_lead_dropouts.md from data/summaries/radard_dropout.json.
 
   python tools/radard_dropout_figures.py [--out img]
 
