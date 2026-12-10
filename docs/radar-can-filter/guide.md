@@ -68,8 +68,9 @@ made on ocelot `94efc67`, 2025-11-13) does two things:
   any drive log: bit 2 is the switch, bits 3-7 the marker version (1). openpilot and its forks do not read byte 1 (opendbc defines
   only the button and `STATE` in that message), and bits 0-1 keep their old meaning.
 
-Both settings of the switch build with the project's `-Werror` flags (Ubuntu 20.04 toolchain, 2026-12-06). The patched board has
-not been driven yet ○.
+Both settings of the switch build with the project's `-Werror` flags (Ubuntu 20.04 toolchain, 2026-12-06). The patched board
+(switch on) has been driven once on case A's car ●: the check tool read marker version 2 with the switch on, and
+`PERMIT_BRAKING` passed through untouched.
 
 **Why the switch matters (●):**
 - The original firmware forces `ACC_TYPE` and `PERMIT_BRAKING` to 1 on every radar ACC frame it passes. That is meant for older
@@ -103,7 +104,13 @@ git apply /path/to/toyota-openpilot-research/patches/can_filter/smart_dsu_radar_
   the first drive with it, check that `board_seen` still reads about 51 Hz and the radar's `0x344` about 20 Hz (case A:
   50.9 Hz and 1,737 frames in 87 s).
 
-Built with both settings (`-Werror`, 2026-12-07). Flashed over CAN on case A's car (2026-12-07, below); not yet driven ○.
+Built with both settings (`-Werror`, 2026-12-07). Flashed over CAN on case A's car (2026-12-07, below) and driven once ●
+(2026-12-09, 10 min, every step 5 check PASS):
+- The mirror ran at 33.3 Hz with every checksum valid. The radar frames relayed before openpilot took over (306) each had a
+  matching copy, and the copy kept coming while openpilot sent `0x343`, with no radar `0x343` reaching the car.
+- During that time it carried the radar's own commands: `ACCEL_CMD` from −0.60 to +0.98 m/s², the lead flag in 1,814 frames,
+  `PERMIT_BRAKING` set by the radar in 2,791 frames, and no fault bits.
+- The heartbeat stayed at 50.6 Hz and the radar's `0x344` at 20 Hz.
 
 **Without the patch:** in `firmware/smart_dsu/main.c`, `CAN3_RX0_IRQ_Handler`, case `DSU_ACC_CONTROL`, comment out the three
 lines that rewrite the radar's ACC frame. Leave the `dat[7] = toyota_checksum(...)` line below them; it then recomputes the same
@@ -310,5 +317,5 @@ From `firmware/smart_dsu/main.c` (●, matches the logs above):
   are not observed here ○.
 - Wiring and connector cavities: from eFiniLan's diagram and the ocelot Pro hardware README; not re-measured here.
 - Flashing: USB flashing from the ocelot repository, not re-run here. Flashing over CAN was run once, on case A's car
-  (2026-12-07, marker `0x14`); the patched firmware is not yet driven.
+  (2026-12-07, marker `0x14`); the patched firmware (switch on, mirror on) has been driven once there (2026-12-09).
 - Credits: the original forum guide, wocsor's `smart_dsu`, RetroPilot's ocelot, and eFiniLan's `radar_acc_filter`.
