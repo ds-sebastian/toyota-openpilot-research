@@ -29,13 +29,13 @@ def radar_343(i, lead=True, pb=0):
 
 
 def bus(t_end=10.0, t_op=4.0, marker_version=2, mirror=True, mirror_stops_at_op=False, bad_mirror_checksum=False,
-        mirror_differs=False):
+        mirror_differs=False, pass_radar_acc_bits=True):
   d = {"hb": [], "radar343": [], "op343": [], "radar344": 400, "radar_uds_sent": [], "aa": 0, "mirror": [], "t_end": t_end}
   n = int(t_end / DT_HB)
   for i in range(n):
     t = i * DT_HB
     state = 0 if t < t_op + 0.5 else 5
-    b1 = (marker_version << 3) | 0x4 if marker_version else 0
+    b1 = (marker_version << 3) | (0x4 if marker_version and pass_radar_acc_bits else 0)
     d["hb"].append((t, frame(0x2FF, [0, b1, (state << 4) | (i & 0xF)])))
   for i in range(int(t_end / DT_ACC)):
     t = i * DT_ACC
@@ -68,6 +68,8 @@ def main():
   m = c["radar_acc_mirror"]
   check(m["verdict"] == "PASS", f"mirror build: PASS ({m})")
   check(m["relayed_frames_matched"].split("/")[0] == m["relayed_frames_matched"].split("/")[1], "every relayed frame has its mirror")
+  check(m["relayed_payload"] == {"exact_matches": 134, "acc_bit_mismatches": 0, "unpaired_frames": 0},
+        "pass-through build: all seven payload bytes match")
   check(m["frames_while_openpilot_sends"] > 150, "mirror keeps coming while openpilot sends")
   under = m["radar_while_openpilot_sends"]
   check(under["accel_cmd_max"] < -0.4 and under["lead_frames"] > 0 and under["permit_braking_frames"] == 0,
@@ -85,6 +87,42 @@ def main():
   check(ccf.check_data(bus(bad_mirror_checksum=True))["checks"]["radar_acc_mirror"]["verdict"] == "FAIL", "bad mirror checksum: FAIL")
   check(ccf.check_data(bus(mirror_differs=True))["checks"]["radar_acc_mirror"]["verdict"] == "FAIL",
         "mirror that does not match the relayed frames: FAIL")
+
+  for byte, mask, field in ((2, 0xC0, "ACC_TYPE"), (3, 0x40, "PERMIT_BRAKING")):
+    d = bus()
+    t, relay = d["radar343"][0]
+    changed = bytearray(relay[:7])
+    changed[byte] ^= mask
+    d["radar343"][0] = (t, frame(0x343, changed))
+    m = ccf.check_data(d)["checks"]["radar_acc_mirror"]
+    check(m["verdict"] == "FAIL" and m["relayed_payload"] == {"exact_matches": 133, "acc_bit_mismatches": 1, "unpaired_frames": 0},
+          f"pass-through build with a relayed {field} change: FAIL with a diagnosed mismatch")
+
+  for marker_version, passthrough, mixed in ((2, False, False), (0, False, False), (2, True, True)):
+    d = bus(marker_version=marker_version, pass_radar_acc_bits=passthrough)
+    if mixed:
+      d["hb"][0] = (0, frame(0x2FF, [0, 0x10, 0]))
+    t, relay = d["radar343"][0]
+    d["radar343"][0] = (t, frame(0x343, relay[:3] + b"\x40" + relay[4:7]))
+    m = ccf.check_data(d)["checks"]["radar_acc_mirror"]
+    check(m["verdict"] == "PASS" and "relayed_payload" not in m,
+          f"masked comparison still applies (marker version {marker_version}, pass-through {passthrough}, mixed {mixed})")
+
+  d = bus()
+  d["mirror"].pop(0)
+  m = ccf.check_data(d)["checks"]["radar_acc_mirror"]
+  check(m["verdict"] == "PASS" and m["relayed_payload"] == {"exact_matches": 133, "acc_bit_mismatches": 0, "unpaired_frames": 1},
+        "a single missing mirror frame counts as unpaired within the existing allowance")
+
+  d = bus()
+  _, y = d["mirror"][0]
+  d["mirror"].insert(0, (0, frame(ccf.MIRROR_ID, y[:3] + b"\x40" + y[4:7])))
+  m = ccf.check_data(d)["checks"]["radar_acc_mirror"]
+  check(m["verdict"] == "PASS" and m["relayed_payload"]["exact_matches"] == 134,
+        "a nearby exact match takes priority over a masked-only candidate")
+
+  m = ccf.check_data(bus(t_op=0))["checks"]["radar_acc_mirror"]
+  check(m["verdict"] == "PASS" and "relayed_payload" not in m, "mirror-only segment has no relay payload comparison")
 
   print(f"\n{len(failures)} failure(s)")
   return 1 if failures else 0

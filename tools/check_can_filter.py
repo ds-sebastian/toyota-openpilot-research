@@ -14,8 +14,9 @@ the rlogs the device records, and compares that with the smart_dsu source (Retro
      bits 3-7 = marker version, bit 2 = radar ACC bits passed unmodified; bits 2-7 all zero = a build without the marker
   6. radar ACC mirror (boards flashed with patches/can_filter/smart_dsu_radar_acc_mirror_*.patch, marker version 2):
      the radar's own 0x343, unmodified, under MIRROR_ID on bus 0. Checks the checksum, that it keeps coming while
-     openpilot drives, and that it matches the frames the board relays before the takeover; summarises the radar's
-     ACCEL_CMD, lead and fault bits from it
+     openpilot drives, and that it matches the frames the board relays before the takeover. With pass-through
+     enabled, compares all seven payload bytes and counts ACC-bit mismatches separately from unpaired frames.
+     Summarises the radar's ACCEL_CMD, lead and fault bits from the mirror.
   7. extras: heartbeat STATE (0 relaying the radar, 5 = relay timeout = normal under openpilot long), ctrl_mode byte,
      follow-distance button presses
 
@@ -101,12 +102,14 @@ def check_data(d):
     res["checks"][name] = {"verdict": verdict, **detail}
 
   # 1 heartbeat
+  heartbeat_valid = False
   if not hb:
     put("board_seen", "FAIL", {"note": "no 0x2FF on bus 0: forks will not detect the board; with openpilot longitudinal on they "
                                       "disable the radar instead" + (" (0x2AA present: a canfilter-type board)" if d["aa"] else "")})
   else:
     ok = sum(x[3] == toyota_checksum(0x2FF, x) for _, x in hb if len(x) == 4)
-    put("board_seen", "PASS" if ok == len(hb) else "WARN",
+    heartbeat_valid = ok == len(hb)
+    put("board_seen", "PASS" if heartbeat_valid else "WARN",
         {"frames": len(hb), "rate_hz": round(len(hb) / dur, 1) if dur else None,
          "lengths": dict(Counter(len(x) for _, x in hb)), "checksum_ok": ok})
 
@@ -152,6 +155,7 @@ def check_data(d):
     put("permit_braking_edit", verdict, {"relayed_frames": len(r343), "PERMIT_BRAKING": dict(pb), "ACC_TYPE": dict(at), "note": note})
 
   # 5 firmware marker in heartbeat byte 1
+  check_relay_payload = False
   if hb:
     b1 = Counter(x[1] for _, x in hb if len(x) > 1)
     markers = Counter(v & 0xFC for v in b1.elements())
@@ -159,7 +163,10 @@ def check_data(d):
       put("firmware_marker", "INFO", {"note": "no marker: firmware built without the heartbeat-marker patch"})
     elif len(markers) == 1:
       m = next(iter(markers))
-      put("firmware_marker", "PASS", {"marker_version": m >> 3, "pass_radar_acc_bits": bool(m & 0x4), "byte1": hex(m)})
+      marker_version = m >> 3
+      pass_radar_acc_bits = bool(m & 0x4)
+      check_relay_payload = heartbeat_valid and marker_version >= 2 and pass_radar_acc_bits
+      put("firmware_marker", "PASS", {"marker_version": marker_version, "pass_radar_acc_bits": pass_radar_acc_bits, "byte1": hex(m)})
     else:
       put("firmware_marker", "WARN", {"note": "byte 1 marker bits change within the log", "values": {hex(k): v for k, v in markers.items()}})
 
@@ -178,23 +185,48 @@ def check_data(d):
     ok = sum(len(x) == 8 and x[7] == toyota_checksum(MIRROR_ID, x) for _, x in mir)
     detail = {"frames": len(mir), "rate_hz": round(len(mir) / dur, 1) if dur else None, "checksum_ok": ok}
     verdict = "PASS" if ok == len(mir) else "FAIL"
-    # before the takeover: every relayed radar frame should have a mirror frame with the same bytes 0-6 (the relayed
-    # copy differs only where PASS_RADAR_ACC_BITS 0 forces ACC_TYPE / PERMIT_BRAKING)
+    # Match on the bits shared by both firmware settings first. A nearby exact match takes priority over a
+    # masked-only match, since two radar cycles can fall inside the timestamp window.
     if r343:
       import bisect
-      mt = [t for t, _ in mir]
+      mir_by_time = sorted(mir)
+      mt = [t for t, _ in mir_by_time]
       matched = 0
+      exact_matches = 0
+      acc_bit_mismatches = 0
       for t, x in r343:
+        if len(x) != 8:
+          continue
+        relay_valid = check_relay_payload and x[7] == toyota_checksum(0x343, x)
+        masked_match = valid_pair = exact_match = False
         i = bisect.bisect_left(mt, t - 0.02)
         while i < len(mt) and mt[i] <= t + 0.02:
-          y = mir[i][1]
-          if y[:2] == x[:2] and y[4:7] == x[4:7] and (y[2] & 0x3F) == (x[2] & 0x3F) and (y[3] & 0xBF) == (x[3] & 0xBF):
-            matched += 1
-            break
+          y = mir_by_time[i][1]
+          if (len(y) == 8 and y[:2] == x[:2] and y[4:7] == x[4:7]
+              and (y[2] & 0x3F) == (x[2] & 0x3F) and (y[3] & 0xBF) == (x[3] & 0xBF)):
+            masked_match = True
+            if not relay_valid:
+              break
+            if y[7] == toyota_checksum(MIRROR_ID, y):
+              valid_pair = True
+              if y[:7] == x[:7]:
+                exact_match = True
+                break
           i += 1
+        matched += masked_match
+        exact_matches += exact_match
+        acc_bit_mismatches += valid_pair and not exact_match
       detail["relayed_frames_matched"] = f"{matched}/{len(r343)}"
       if matched < 0.95 * len(r343):
         verdict = "FAIL"
+      if check_relay_payload:
+        detail["relayed_payload"] = {
+          "exact_matches": exact_matches,
+          "acc_bit_mismatches": acc_bit_mismatches,
+          "unpaired_frames": len(r343) - exact_matches - acc_bit_mismatches,
+        }
+        if acc_bit_mismatches or exact_matches < 0.95 * len(r343):
+          verdict = "FAIL"
     if op:
       t_op0, t_op1 = min(op), max(op)
       under = [x for t, x in mir if t_op0 + 0.3 < t <= t_op1 and ok == len(mir)]
