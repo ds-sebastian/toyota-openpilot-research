@@ -279,6 +279,12 @@ OPENPILOT=/path/to/openpilot python tools/check_can_filter.py rlog.zst
 | `firmware_marker` | PASS with `marker_version` and `pass_radar_acc_bits`: a board flashed with the patch, and its setting | INFO: a build without the marker (every board flashed before it, cases A and B) |
 | `radar_acc_mirror` | `0x543` present with valid checksums, matching the frames relayed before the takeover and still coming while openpilot sends; summarises the radar's `ACCEL_CMD`, lead and fault bits from it | SKIP: no mirror patch. FAIL: a version-2 board with no copy, or a copy that stops or does not match |
 
+When valid heartbeats consistently report a mirror build with pass-through enabled, `radar_acc_mirror` also compares
+all seven payload bytes of the relayed frames with their copies. The checksums use different CAN IDs. The
+`relayed_payload` counts distinguish exact matches, paired frames with different `ACC_TYPE` or `PERMIT_BRAKING` bits,
+and unpaired frames. A bit mismatch fails the check. Unpaired frames use the existing match-rate allowance.
+The field is omitted when the marker is inconclusive or the segment has no relayed `0x343` to compare.
+
 Four logs, checked with the tool ([`can_filter_check.json`](../../data/summaries/can_filter_check.json)):
 
 | case | board | blocked | radar left on | edit |
